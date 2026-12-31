@@ -1,5 +1,5 @@
 name: bugfix-flow
-version: 3
+version: 6
 description: >
   Defect fixes, where the problem is known and the cause is not.
   diagnose -> specs -> tasks -> apply. The fix waits for a red feedback
@@ -68,6 +68,10 @@ artifacts:
       settles. Then fill Domain terms settled from the git diff of
       GLOSSARY.md and docs/adr/. Delete that section when the skill did
       not run.
+
+      Done when the feedback loop has gone red with all four bars ticked,
+      one hypothesis is marked as the survivor with its evidence, and the
+      seam is agreed with the user or reads "No correct seam".
     requires: []
 
   - id: specs
@@ -76,8 +80,9 @@ artifacts:
     template: spec.md
     instruction: |
       Decide whether this fault changes what the system promises, and
-      write the delta when it does. Read the capability's spec under
-      openspec/specs/ and compare it with the fault:
+      write the delta when it does. Read the capability's spec in
+      openspec/specs/, under the root the openspec CLI reports, and
+      compare it with the fault:
       - The spec covered the case and the code disagreed: no delta is
         owed. Set skip_specs: true in the change's .openspec.yaml and write
         no file here. The regression test holds the line.
@@ -97,8 +102,9 @@ artifacts:
       it: the scenario is the reproduction made permanent. Assert the error
       kind, never the wording a user reads.
 
-      Where a delta is written, finish by running
-      `openspec validate <change> --strict` and fixing what it reports.
+      Done when skip_specs: true is set, or the delta is written and
+      `OPENSPEC_TELEMETRY=0 DO_NOT_TRACK=1 openspec validate <change> --strict`
+      passes.
     requires:
       - diagnose
 
@@ -131,6 +137,9 @@ artifacts:
       last group "Surface: <surface>" holding
       `- [ ] N.M impeccable presents <state> from <seam>, audit clean`.
       Impeccable does that group; no other group edits surface files.
+
+      Done when the fix, every same-cause fault under Also found, and every
+      new surface state it names each have a checkbox.
     requires:
       - specs
 
@@ -156,9 +165,10 @@ apply:
        throwaway harness.
     5. Typecheck and run the full suite.
     6. Commit. The message names the hypothesis that turned out correct.
-    7. Call the Skill tool with "code-review". The fixed point is the start
-       commit; the spec source is diagnose.md and the delta specs. Fix the
-       findings in one follow-up commit; do not loop the review.
+    7. Call the Skill tool with "mattpocock-skills:code-review". The fixed point is the start
+       commit; the spec source is diagnose.md and the delta specs. It
+       judges best from a fresh session on a strong model; tell the user so.
+       The review runs once: fix its findings in one follow-up commit.
     8. Call the Skill tool with "code-review-and-quality" over the same
        diff. Have it read the regression test first, then flip one
        condition the fix adds and run the suite: it must go red. A flip
@@ -175,14 +185,15 @@ apply:
     record why in the commit message; the feedback loop still proves the
     fix.
 
-    When the work goes up as a pull request, call the Skill tool with "pr"
-    and give it diagnose.md and the delta specs as well as the diff.
+    When the fix does not hold, diagnose.md is wrong: return to it and find
+    the real cause before touching the code again.
 
-    When the fix does not hold, diagnose.md is wrong. Update it, not the
-    code. code-review judges best from a fresh session on a strong model;
-    tell the user so. Finish by offering the human /retro in this session,
-    framed as "what would have prevented this bug?". Where there was no
-    correct seam, also offer /improve-codebase-architecture. Run neither
-    yourself. Then tick the Ship boxes you completed. When every box is
-    ticked, offer the human /openspec-archive-change <change>; archive
-    nothing yourself.
+    To finish:
+    1. When the work goes up as a pull request, call the Skill tool with
+       "pr" and give it diagnose.md and the delta specs as well as the diff.
+    2. Offer the human /retro in this session, framed as "what would have
+       prevented this bug?". Where there was no correct seam, also offer
+       /improve-codebase-architecture. Only they can run either.
+    3. Tick the Ship boxes you completed.
+    4. When every box is ticked, offer /openspec-archive-change <change>,
+       which is the human's to run.

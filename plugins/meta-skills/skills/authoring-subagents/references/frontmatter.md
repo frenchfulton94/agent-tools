@@ -39,9 +39,9 @@ Plugin-shipped agents support everything above except `hooks`, `mcpServers`, and
 
 ## model
 
-Resolution order, highest first: the `CLAUDE_CODE_SUBAGENT_MODEL` environment variable, the per-invocation model Claude passes, the frontmatter `model`, then the main conversation's model. Setting `CLAUDE_CODE_SUBAGENT_MODEL=inherit` is the same as leaving it unset (v2.1.196+).
+Resolution order, highest first: the per-invocation model Claude passes, the frontmatter `model` (including `inherit`), the `CLAUDE_CODE_SUBAGENT_MODEL` environment variable, then the main conversation's model, or the spawning subagent's for a nested one. Setting `CLAUDE_CODE_SUBAGENT_MODEL=inherit` is the same as leaving it unset (v2.1.196+). `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` (v2.1.257+) makes Claude Code ignore frontmatter `model` and per-invocation models, and run subagents on `CLAUDE_CODE_SUBAGENT_MODEL`, or on the main conversation's model when that is unset.
 
-Values are checked against the organization's `availableModels` allowlist; an excluded value is skipped and the agent runs on the inherited model instead. Subagents inherit the main conversation's extended-thinking configuration (v2.1.198+) — there is no per-subagent thinking setting.
+Values are checked against the `availableModels` allowlist. A blocked model is replaced by the first of these that applies: the newest permitted version in the same family, for a family alias on providers that support it; `CLAUDE_CODE_SUBAGENT_MODEL`, if set; the main conversation's model. An interactive session warns when this happens to a top-level subagent. Subagents inherit the main conversation's extended-thinking configuration (v2.1.198+) — there is no per-subagent thinking setting.
 
 ## permissionMode
 

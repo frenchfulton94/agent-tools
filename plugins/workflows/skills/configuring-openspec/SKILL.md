@@ -1,24 +1,27 @@
 ---
 name: configuring-openspec
-description: Sets up, configures, and customizes OpenSpec (@fission-ai/openspec) — openspec init, project config.yaml context and per-artifact rules, custom workflow schemas and templates under openspec/schemas/, change metadata in .openspec.yaml, and the openspec-* skills (called /opsx commands before 2.0). Use when the user mentions OpenSpec, opsx, spec-driven change folders, or files named openspec/config.yaml, schema.yaml, or .openspec.yaml; when they want to add a workflow artifact such as a research or review step, fork the spec-driven schema, inject tech-stack conventions into generated artifacts, produce artifacts in another language, or adopt OpenSpec on an existing codebase. Also use for symptoms — config or rules ignored, "Unknown artifact ID in rules", "Schema not found", slash commands not appearing, archive failing in CI — even when the user never names OpenSpec.
+description: Configures OpenSpec (@fission-ai/openspec) — project config.yaml context and rules, custom schemas and templates, presets, lifecycle actions, .openspec.yaml metadata, and planning across repositories with stores and worksets. Use when the user mentions OpenSpec, opsx, or a file under openspec/; when they want to add a workflow artifact such as a review step, put project conventions or another language into generated artifacts, adopt OpenSpec on an existing codebase, share one setup across projects, plan one feature that spans several repos, or give each worktree its own plan checkout. Also use for symptoms, even when OpenSpec is not named — proposals that ignore the project's stack or rules, "Unknown artifact ID in rules", "Schema not found", slash commands not appearing, changes landing in the wrong repo, archive failing in CI.
 license: MIT
 ---
 
 # Configuring OpenSpec
 
-OpenSpec is a spec layer between a person and their AI coding assistant: proposals, delta specs, design, and tasks live as Markdown in a change folder, and archiving merges the deltas into `openspec/specs/`. It has two halves that run in different places — the `openspec` CLI in a terminal, and the `openspec-*` skills (`/openspec-propose`, `/openspec-apply-change`, …) in the assistant's chat. Before 2.0 the chat half was `/opsx:*` command files; 2.0 removed them and ships skills only.
+OpenSpec is a spec layer between a person and their AI coding assistant: proposals, delta specs, design, and tasks live as Markdown in a change folder, and archiving merges the deltas into `openspec/specs/`. It has two halves that run in different places — the `openspec` CLI in a terminal, and the `openspec-*` skills (`/openspec-propose`, `/openspec-apply-change`, …) in the assistant's chat. 2.0 removed the older `/opsx:*` command files; `references/using-openspec.md` maps each old name to its skill.
 
-This skill covers the configuration surfaces: project config, custom schemas and templates, change metadata, and the setup/verification commands around them. Facts here were verified against OpenSpec v2.0.0 source, not only its docs; where the two disagree the source wins and the difference is called out.
+Facts here were verified against OpenSpec v2.5.0 source, not only its docs; where the two disagree the source wins and the difference is called out.
 
 ## Establish the ground truth first
 
-Do these before editing anything, because most bad edits come from guessing at state:
+Run these before editing anything. When you run an `openspec` command yourself, prefix it with `OPENSPEC_TELEMETRY=0 DO_NOT_TRACK=1`; the commands in this skill leave that out so a person can copy them:
 
 ```bash
-openspec --version                 # CLI must exist; needs Node >= 20.19.0
+openspec --version                 # CLI must exist; an npm install needs Node >= 22.20.0
+openspec context --json            # which root commands act on here: this repo, or a store
 openspec schemas                   # which schemas exist and where each resolves from
 openspec schema which --all        # project vs user vs package for each
 ```
+
+If `root.path` is not this repository, it plans in a **store**, and OpenSpec reads config and schemas from there. Editing them here changes nothing; read `references/stores-and-worksets.md` first.
 
 Config is read fresh on every command, so there is nothing to restart or reload after an edit.
 
@@ -28,8 +31,8 @@ Config is read fresh on every command, so there is nothing to restart or reload 
 |---|---|---|
 | `openspec/config.yaml` | This project: default schema, injected context, per-artifact rules | YAML |
 | `openspec/schemas/<name>/schema.yaml` + `templates/` | This project: custom workflow definition | YAML + Markdown |
-| `openspec/changes/<change>/.openspec.yaml` | One change: schema, `skip_specs`, `retire_capabilities` | YAML |
-| `~/.config/openspec/config.json` (XDG) | This machine: profile, workflows, `defaultStore`, telemetry (`delivery` is read but ignored since 2.0) | JSON |
+| `openspec/changes/<change>/.openspec.yaml` | One change: schema or preset, `skip_specs`, `retire_capabilities` | YAML |
+| `~/.config/openspec/config.json` (XDG) | This machine: profile, workflows, `defaultStore`, `skillsScope`, workset `openers`, telemetry (`delivery` is read but ignored since 2.0) | JSON |
 
 `openspec config get/set/edit` operates on the **machine-level JSON config only**. It never touches `openspec/config.yaml`, which is edited by hand or created by `openspec init`. Conflating the two is the most common wasted edit.
 
@@ -37,10 +40,10 @@ Config is read fresh on every command, so there is nothing to restart or reload 
 
 ```bash
 npm install -g @fission-ai/openspec@latest
-cd your-project && openspec init            # or: openspec init --tools claude,cursor
+cd your-project && openspec init --scope project --tools claude
 ```
 
-`openspec init` scaffolds `openspec/` and writes the skills once into `.agents/skills/`, then links them from each selected tool's own folder (`.claude/skills/` for Claude Code). `--tools none` writes only `openspec/config.yaml`. To change which skills are installed, set the profile first and then apply it — the config change alone does nothing to the project:
+`openspec init` scaffolds `openspec/` and installs the skills. **Since 2.1 it installs them machine-wide by default** (`~/.agents/skills/`, linked from `~/.claude/skills/`); `--scope project` puts them in the repository's `.agents/skills/`, linked from `.claude/skills/`, where they can be committed. An existing project keeps the skills where they are. `--tools none` sets up no tool. To change which skills are installed, set the profile first and then apply it — the config change alone does nothing to the project:
 
 ```bash
 openspec config profile     # core (default) or a custom workflow selection
@@ -51,19 +54,34 @@ Upgrade the package *before* running `openspec update`: instruction files are ge
 
 Generated skill files are OpenSpec's to own; `openspec update` overwrites edits to the ones in `.agents/skills/` with no backup. Customization belongs in `config.yaml`, schemas, and templates — never in the generated files.
 
-**Moving a project from 1.x to 2.0:** upgrade the CLI, run `openspec update --dry-run`, then `openspec update`, and commit the result. It adds the skills, drops the unedited `/opsx` command files, and keeps any it cannot prove are unedited, so delete those by hand after moving anything worth keeping. `update` also writes the machine-global `config.json` on a first run, migrating the profile from what the project had installed; that is the one way a project command changes machine state. 1.x stays available as `npm install -g @fission-ai/openspec@1`.
+Skills installed machine-wide are refreshed by running `openspec update` outside a project that has its own.
+
+**Moving a project from 1.x to 2.x:** upgrade the CLI, run `openspec update --dry-run`, then `openspec update`, and commit the result. It adds the skills, drops the unedited `/opsx` command files, and keeps any it cannot prove are unedited, so delete those by hand after moving anything worth keeping. `update` also writes the machine-global `config.json` on a first run, migrating the profile from what the project had installed; that is the one way a project command changes machine state. 1.x stays available as `npm install -g @fission-ai/openspec@1`.
 
 ## Project config: what actually reaches the model
 
-`openspec/config.yaml` has exactly these top-level keys: `schema`, `context`, `rules`, `operations`, `references`, `store`, `githubCopilot`. Anything else is ignored.
+`openspec/config.yaml` has exactly these top-level keys: `schema`, `context`, `rules`, `operations`, `references`, `store`, `skillsScope`, `lifecycle`, `presets`, `githubCopilot`. Anything else is ignored.
 
 - **`context`** is injected into *every* artifact's instructions, wrapped in `<context>` tags. Keep it tight — it is a per-request cost, and it is hard-capped at 50KB (over the cap the whole field is dropped).
 - **`rules`** is a map of artifact id → list of strings, injected *only* for the matching artifact. Artifact-specific formatting belongs here, not in `context`.
 - Both are constraints *for the assistant*, never content to copy into the generated artifact.
 
-Parsing is deliberately resilient: an invalid or unparseable field is dropped with a `console.warn` and the rest of the config still loads. **Silence is not success** — a config that "does nothing" is usually a dropped field, a `.yml` extension (only `config.yaml` and `config.yml` are probed, in that order), or a `rules:` key matching no artifact id.
+- **`lifecycle`** (2.3+) attaches named agent instructions to checkpoints such as `change.apply.before`. The agent carries them out; nothing enforces them.
+- **`presets`** (2.4+) links a setup shared between projects. The first one linked becomes the default for new changes, in place of `schema`.
 
-Read `references/config-reference.md` when writing or debugging a `config.yaml`, or when the user asks about operation guidance, referenced stores, or multi-language output.
+Parsing is deliberately resilient for every key except `lifecycle` and `presets`, which are strict: an invalid or unparseable field is dropped with a `console.warn` and the rest of the config still loads. **Silence is not success** — a config that "does nothing" is usually a dropped field, a `.yml` extension (only `config.yaml` and `config.yml` are probed, in that order), or a `rules:` key matching no artifact id.
+
+Read `references/config-reference.md` when writing or debugging a `config.yaml` or `.openspec.yaml`, or when the user asks about operation guidance, lifecycle actions, presets, precedence, or multi-language output.
+
+## Several repositories: stores and worksets
+
+A store moves planning into a repository that several code repositories share. A workset opens those folders together on one machine. Both are beta. Three facts prevent most of the damage:
+
+- **With a `store:` line in force, config and schemas come from the store.** Install and edit them there.
+- **Creating `openspec/specs/` or `openspec/changes/` beside a `store:` line turns the store off**, with only a stderr warning. Write planning files at the absolute paths the CLI returns.
+- **Claude Code cannot open a workset** at present; only VS Code and Cursor can. Use `claude --add-dir <path>` or `/add-dir`.
+
+Registering a store, setting `defaultStore`, and saving a workset change the user's machine: give them the command. Read `references/stores-and-worksets.md` before setting up, joining, or debugging either one.
 
 ## Custom schemas
 
@@ -77,12 +95,12 @@ openspec schema fork spec-driven my-workflow    # → openspec/schemas/my-workfl
 
 Every artifact needs **four** fields — `id`, `generates`, `description`, `template` — plus optional `instruction` and `requires`. The customization doc's table reads as though `template` were optional; the Zod schema rejects an artifact without it.
 
-Two structural rules that break archiving silently if ignored:
+Two structural rules:
 
-- Keep an artifact whose **id is `specs`** and whose **`generates` stays under `specs/`**. Archive and sync find delta specs through the id, while `skip_specs` matches on the path prefix — a schema that satisfies only one of the two archives without merging anything.
+- Keep an artifact whose **id is `specs`** and whose **`generates` stays under `specs/`**. Archive and sync find delta specs through the id, while `skip_specs` matches on the path prefix — a schema that satisfies only one of the two archives without merging anything, and says nothing.
 - `requires` are enablers, not gates; declaration order breaks ties between artifacts that become ready together, so list artifacts in the order you want them written.
 
-Read `references/custom-schemas.md` before creating or editing any `schema.yaml` or template.
+Read `references/custom-schemas.md` before creating or editing any `schema.yaml` or template. It has the field tables and worked examples for a research step, a review gate, and a rapid flow.
 
 ## Verify every change
 
@@ -96,15 +114,15 @@ openspec instructions <artifact> --change <name> --json
 
 The last command is the only way to see what the assistant actually receives — resolved template, injected `context`, matching `rules`, dependency paths. When a user says their config "isn't working", read that output before changing anything else.
 
-There is no bundled validator script here on purpose: the CLI is the authoritative validator, and a reimplementation would drift from the real schema. If the CLI is unavailable, apply the manual checklists in the reference files.
+Done when the validator passes and that payload shows the edit. If the CLI is unavailable, apply the manual checklists in the reference files.
 
 ## Gotchas
 
 - `/openspec-propose` goes in the assistant's chat; `openspec ...` goes in a terminal. Typing a slash command into a shell is the single most common failure.
 - Skill spelling is per tool: `/openspec-propose` in Claude Code, `$openspec-propose` in Codex, `/skill:openspec-propose` in Kimi. Read the "Getting started" line `openspec init` printed rather than guessing. Amazon Q Developer is retired in 2.0 because it cannot load skills; use Kiro.
-- The old names still turn up in user questions. `/opsx:apply` is the `openspec-apply-change` skill, `/opsx:sync` is `openspec-sync-specs`, and `/opsx:bulk-archive` is `openspec-bulk-archive-change`; `references/using-openspec.md` has the full table.
+- `/openspec` (2.2+) is OpenSpec's own router: it answers questions about a project and hands work to the right `openspec-*` skill. It comes with every profile.
 - `openspec change show|list|validate` and `openspec spec show|list|validate` still run but warn; the replacements are `openspec show`, `openspec list`, `openspec validate`, and `openspec list --specs`.
-- Schema selection precedence: `--schema` flag → the change's `.openspec.yaml` → `openspec/config.yaml` → `spec-driven`. A forked schema does nothing until something names it.
+- Schema selection precedence: `--schema` flag → the change's `.openspec.yaml` → the first linked preset → `openspec/config.yaml` → `spec-driven`. A forked schema does nothing until something names it.
 - Schema *resolution* precedence is separate: project `openspec/schemas/` → user `~/.local/share/openspec/schemas/` → package built-ins. Prefer project-local so schemas are version-controlled with the code.
 - Scenarios need exactly four hashes (`#### Scenario:`). Three hashes or a bullet fails silently.
 - A `MODIFIED` requirement replaces the whole block, so it must carry every surviving scenario, not only the edited ones.
@@ -112,14 +130,14 @@ There is no bundled validator script here on purpose: the CLI is the authoritati
 - `openspec archive` asks up to three confirmations. In CI, an agent, or any run with stdin closed, pass the change name and `--yes` or it exits 1.
 - Change names must be lowercase kebab-case; a leading number is allowed (`100-add-feature`).
 
-## Where to look
+## Where else to look
 
-- `references/config-reference.md` — every `config.yaml` and `.openspec.yaml` field, limits, precedence, and the resilient-parsing behavior. Load when writing or debugging config.
-- `references/custom-schemas.md` — schema authoring, required fields, templates, worked examples (research-first, review gate, rapid), and the `specs` contract. Load before touching a schema.
+The sections above name the references for config, stores, and schemas. Three more:
+
 - `references/cli-reference.md` — the commands and flags that matter, including JSON output for agent use. Load when driving the CLI or scripting it.
 - `references/using-openspec.md` — the day-to-day loop, profiles, delta spec format, sync/archive, and brownfield adoption. Load when the question is about workflow rather than configuration.
 - `references/troubleshooting.md` — symptom → cause → fix. Load first whenever something is reported as broken or ignored.
 
 ## Output contract
 
-When changing someone's OpenSpec setup, deliver: the edited file(s) in full, one line naming which precedence rule makes the change take effect, and the exact verify command to run. When diagnosing, report the cause before the fix — most "config ignored" reports are a dropped field or a precedence surprise, and the fix is wrong if the cause is guessed.
+When changing someone's OpenSpec setup, deliver: the edited file(s) in full, one line naming which precedence rule makes the change take effect, and the exact verify command to run. When diagnosing, report the cause, with the output that shows it, before the fix.

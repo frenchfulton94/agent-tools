@@ -30,7 +30,7 @@ stops. `configuring-openspec` covers the configuration surfaces themselves.
 
 ## OpenSpec version
 
-Written against OpenSpec 2.x (checked on 2.1.0). 2.0 replaced the `/opsx:*` command files with skills:
+Written against OpenSpec 2.x (checked on 2.5.0). 2.0 replaced the `/opsx:*` command files with skills:
 the guidance names `/openspec-new-change`, `/openspec-continue-change`, and
 `/openspec-apply-change`, not `/opsx:new` and the rest. A project that still carries 1.x
 files needs `openspec update` (preview it with `--dry-run`) to get those skills. That
@@ -38,6 +38,29 @@ command also migrates the machine-global `config.json` the first time it runs, w
 the one machine-wide change a project command can make; setup itself never runs it.
 The routed flows use `new` and `continue`, which sit outside the `core` profile — setup
 warns when the machine profile lacks them.
+
+`configuring-openspec` also covers what 2.1 to 2.5 added: machine-wide skills, the
+`/openspec` router skill, lifecycle actions, presets, and per-worktree store checkouts.
+Setup configures none of these, and carries your own settings for them over unchanged.
+
+## Planning across repositories (beta)
+
+An OpenSpec *store* is a repository of plans that several code repositories share. Once a
+repository's config has a `store:` line, OpenSpec reads schemas and config from the store
+and ignores local ones. Setup follows that, and a run writes only to the repository it is
+in:
+
+1. Create or clone the store, and register it: `openspec store setup` or
+   `openspec store register`. Setup never does this, because it changes your machine.
+2. Run `/workflows:setup` in the store, then commit and push. This installs the flows, the
+   config, and the router.
+3. Run `/workflows:setup` in each code repository. This installs the agent, the plugins,
+   and a copy of the router, and checks the store without writing to it.
+
+The flows name the repository each slice belongs to when a change spans several. To open
+the store and the code together, save a *workset* and open it in VS Code or Cursor.
+OpenSpec cannot open one in Claude Code at present, so use `/add-dir` there.
+`skills/configuring-openspec/references/stores-and-worksets.md` has the details.
 
 ## What it installs
 
@@ -62,7 +85,7 @@ Each job goes to the source that does it best:
 - **Impeccable** does all surface work. A flow builds up to a presentation seam and calls
   impeccable for everything a person sees or touches.
 
-`payload/openspec/README.md` and `ROUTING.md` say which skill runs at which step.
+`payload/openspec/README.md` says which skill runs at which step.
 
 ## Coming from 0.9.x
 
@@ -77,6 +100,14 @@ removed level, a re-run:
   approve, one by one; a file you edited, or one an open change still uses, is never
   offered;
 - leaves every plugin that level enabled exactly as it is.
+
+## Coming from 0.10.x
+
+0.11.0 fixes setup in a repository that plans in a store. Earlier releases copied the
+schemas into the code repository, where OpenSpec does not read them, replaced its
+`config.yaml`, and left the `zz-workflows-setup-probe` change behind in the store while
+reporting it removed. If you ran one there, delete that change from the store, then re-run
+setup in the store and in the code repository. It offers to delete the unused copies.
 
 ## What setup does
 
@@ -101,6 +132,8 @@ removed level, a re-run:
   it. Only a file still byte-identical to what setup wrote is refreshed automatically.
 - **Run `openspec init` over an existing `openspec/` directory.** Only a repo with no
   `openspec/` at all gets initialized.
+- **Write to a store from a code repository.** It tells you what the store lacks and where
+  to run setup instead.
 - **Install OpenSpec's skills machine-wide.** On a repository with no `openspec/`, setup
   runs `openspec init --scope project`, so the skills land in the repository. OpenSpec's
   own default would put them in your home directory for every project.
@@ -109,8 +142,8 @@ removed level, a re-run:
   reports its current value and leaves the decision to you.
 - **Transmit anything.** Every `openspec` invocation this plugin makes sets
   `OPENSPEC_TELEMETRY=0` and `DO_NOT_TRACK=1` — the scripts on every spawn they make, and
-  the setup procedure on every command it tells the agent to run. Both halves are pinned by
-  tests, because it only takes one call site to make this claim false.
+  the skills, flows, and agent on every command they tell an agent to run. OpenSpec's own
+  `openspec-*` skills are not part of this plugin and follow your machine's setting.
 
 ## Human steps setup cannot do
 
@@ -130,22 +163,25 @@ mode installs only what is missing.
 
 ## Verification and limits
 
-- Invariants I1 (`openspec/specs/` and `openspec/changes/` are never modified, moved,
-  or deleted), I2 (an existing schema is never replaced without being named first), and I6
-  (a re-run refreshes setup's own untouched files and reports everything else) are proven
-  against real fixtures by the opt-in end-to-end suite (`bun run test:workflows:e2e`).
-- **I3 is not proven end to end.** The fixture disables a plugin that the manifest
-  never mentions, so what that test establishes is narrower than the invariant: nothing in
-  the pipeline rewrites `.claude/settings.json` wholesale. The rule that actually enforces
-  I3 — a plugin id you have already decided is skipped, never installed over — is covered
-  by unit tests (`tests/workflows-plan.test.ts`, `tests/workflows-settings.test.ts`).
-- I4's mechanics — the `config.yaml` backup path, the artifact-id union, and unmatched-
-  rule preservation as a trailing comment — are covered by `config-facts.mjs`'s unit
-  tests (`tests/workflows-config-facts.test.ts`), not by the end-to-end suite.
+- I1 (`openspec/specs/` and `openspec/changes/` are never modified, moved, or deleted) is
+  checked on every run by `verify.mjs`, which `tests/workflows-verify.test.ts` covers.
+- I3 (a plugin id you have already decided is skipped, never installed over) is covered by
+  `tests/workflows-plan.test.ts`.
+- **I2 and I6 have no test of their own.** They say that an existing schema is never replaced
+  without being named first, and that a re-run refreshes setup's own untouched files and
+  reports everything else. Only the retirement half of that ownership check is tested, in
+  `tests/workflows-plan.test.ts`.
+- **I4 is partly tested.** `tests/workflows-config-facts.test.ts` covers dropping text an
+  earlier release shipped. The `config.yaml` backup path, the artifact-id union, and
+  unmatched-rule preservation have no test.
 - **The setup skill's own orchestration is unverified end to end.** `claude -p
   --plugin-dir` cannot drive it: the approval gate — nothing is written before you approve
   the plan — cannot complete inside one `-p` turn. The prose in `skills/setup/SKILL.md`
   has been reviewed, not executed, and 0.10.0 rewrote it.
+- Store support was checked by running `detect`, `plan`, and `verify` against OpenSpec 2.5.0
+  in a store, a store-only repository, and a dedicated checkout. The unit suite covers the
+  same cases with a stubbed CLI. The flows have not been run through a real change that
+  spans repositories.
 - The Windows `%APPDATA%` config path is reasoned from the OpenSpec CLI's source and
   this plugin's own docs. It has never been run on Windows.
 
@@ -154,10 +190,6 @@ mode installs only what is missing.
     bun test                      # unit suite
     bun run audit                 # marketplace/skill-shape audit
     claude plugin validate plugins/workflows --strict
-    bun run test:workflows:e2e    # end-to-end against real fixtures (slow, shells out)
 
-The first three run in CI — the validate step there loops over every plugin the
-marketplace ships, this one included, and `tests/ci-workflows.test.ts` pins that it covers
-all of them. The end-to-end suite does not run in CI: it reaches the network (`npx --yes
-@fission-ai/openspec@1.11.0`) and shells out to `claude`, so it stays opt-in and is run by
-hand before a release.
+Run all three by hand before a release: this repository has no CI configuration and no
+end-to-end suite.

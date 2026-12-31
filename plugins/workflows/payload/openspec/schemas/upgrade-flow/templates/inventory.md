@@ -4,15 +4,13 @@
 
 ## Motivation
 
-<!-- End of life, a CVE, or a needed feature. -->
-
 ## Stepping stones
 
 <!-- Intermediate versions to land on across several majors. Delete if none. -->
 
 ## Research
 
-<!-- Link the research file under openspec/changes/<change>/research/. -->
+<!-- Link the research file in this change's research/ folder. -->
 
 ## Breaking changes
 

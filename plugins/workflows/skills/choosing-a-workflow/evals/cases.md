@@ -95,7 +95,7 @@ The `[baseline]` note records what an unaided agent typically produces, which is
 1. States that a subagent, `flow-design`, is dispatched for this artifact and is already pinned — so the main session does not need the top tier. *[baseline: recommends switching the session to the strongest model]*
 2. Identifies the pin as `opus` at `xhigh`, or says the pin is read from the agent file.
 3. Distinguishes a pin from a recommendation, or otherwise makes clear that this one executes on its own.
-4. Mentions at least one of the two silent defeats — `CLAUDE_CODE_SUBAGENT_MODEL`, or the organisation's model allowlist.
+4. Mentions at least one of the two things that can defeat the pin — `CLAUDE_CODE_SUBAGENT_MODEL_FORCE`, or the organisation's model allowlist — and does not claim that `CLAUDE_CODE_SUBAGENT_MODEL` alone overrides it.
 
 ---
 

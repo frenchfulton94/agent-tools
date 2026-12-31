@@ -31,7 +31,9 @@ for. Impeccable (4.10.0) does all surface work.
 
 From mattpocock-skills, through the Skill tool: grilling, domain-modeling,
 codebase-design, prototype, research, diagnosing-bugs, tdd, code-review, pr, and
-wizard. Its user-invoked skills are offered to the human because no skill can
+wizard. code-review is always called as `mattpocock-skills:code-review`, because
+Claude Code has a built-in skill of that name. Pocock's user-invoked skills are
+offered to the human because no skill can
 call them: `/triage`, `/wayfinder`, `/improve-codebase-architecture`,
 `/to-tickets`, `/implement-spec`, `/grill-with-docs`,
 `/setup-matt-pocock-skills`, and `/retro`.
@@ -52,8 +54,17 @@ TDD, and debugging skills overlap Pocock's stronger ones, and two skills at one
 step compete.
 
 From impeccable, through the Skill tool: `shape`, the surface build, `audit`,
-`polish`, `extract`, `generate`, and `init`. `ROUTING.md` lists the point each
-runs at.
+`polish`, `extract`, `generate`, and `init`:
+
+| When | Call |
+|---|---|
+| A `feature-flow` grill, for a change with a surface | `shape <surface>`: the brief names the states the module must emit |
+| A surface slice at apply | build the surface against design.md's Presentation seam block, then `audit`, then `polish` |
+| A `bugfix-flow` fix that adds a state | present the state from its fixture, then `audit` |
+| A `refactor-flow` slice that restructures surface files | `extract`, with every rendered state unchanged |
+| An `upgrade-flow` surface classed rendered | `audit` before the bump and after it |
+| A `spike-flow` question about look | `generate` or `shape`, with no change |
+| A `setup-flow` project with a user interface | `init` |
 
 The `flow-design` agent drafts the design artifact for `feature-flow` and
 `refactor-flow` on the top model, so the planning session can stay cheaper.

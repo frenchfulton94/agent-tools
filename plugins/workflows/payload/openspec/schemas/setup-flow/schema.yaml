@@ -1,5 +1,5 @@
 name: setup-flow
-version: 2
+version: 4
 description: >
   Bootstrapping a new project: stack decisions, the first glossary terms,
   standards, a written quality bar, and a walking skeleton green in CI.
@@ -38,8 +38,9 @@ artifacts:
         dashboards. Each becomes a wizard stage.
       - Deferred decisions, and what will trigger each.
 
-      Done when the user confirms, and Domain terms settled matches the git
-      diff of GLOSSARY.md and docs/adr/, or says "none".
+      Done when the user confirms, every choice under Stack links its ADR,
+      CONSTRAINTS.md exists, and Domain terms settled matches the git diff
+      of GLOSSARY.md and docs/adr/, or says "none".
     requires: []
 
   - id: tasks
@@ -52,9 +53,12 @@ artifacts:
       publishes to a tracker before it has run. The exit criterion is a
       walking skeleton: the thinnest end-to-end slice, with one real test,
       building and passing in CI. Keep the impeccable item only when the
-      project has a user interface. Finish by running
-      `openspec validate <change> --strict`. Checkboxes take the exact
-      "- [ ] " form.
+      project has a user interface. Checkboxes take the exact "- [ ] " form.
+
+      Done when every human-only step in decisions.md is covered by the
+      wizard item, and
+      `OPENSPEC_TELEMETRY=0 DO_NOT_TRACK=1 openspec validate <change> --strict`
+      passes.
     requires:
       - decisions
 
@@ -77,8 +81,8 @@ apply:
       check against a deliberate violation and a clean control: the
       violation fails, the control passes, and a check that cannot run
       fails too. A row is enforced only once all three hold.
-    - Call the Skill tool with "wizard" for the human-only steps. Hand the
-      script over and never run it.
+    - Call the Skill tool with "wizard" for the human-only steps, and hand
+      the script over for the human to run.
     - Write CODING_STANDARDS.md from the Standards section.
     - Add navigation pointers to CLAUDE.md, and only pointers: to
       GLOSSARY.md, docs/adr/, CODING_STANDARDS.md, and openspec/ROUTING.md.
@@ -89,10 +93,15 @@ apply:
       on every surface is built through impeccable.
 
     Commit as each task lands. Prove the skeleton green in CI before
-    ticking its box. Then call the Skill tool with "code-review" over the
-    whole bootstrap, from the first commit, with decisions.md as the spec
-    source. It judges best from a fresh session on a strong model; tell the
-    user so. Fix the findings in one follow-up commit. Do not loop the
-    review. Offer the human /retro; never run it yourself. Then tick the
-    Ship boxes you completed, and when every box is ticked offer
-    /openspec-archive-change <change>.
+    ticking its box.
+
+    To finish:
+    1. Call the Skill tool with "mattpocock-skills:code-review" over the
+       whole bootstrap, from the first commit, with decisions.md as the
+       spec source. It judges best from a fresh session on a strong model;
+       tell the user so. The review runs once: fix its findings in one
+       follow-up commit.
+    2. Offer the human /retro, which only they can run.
+    3. Tick the Ship boxes you completed.
+    4. When every box is ticked, offer /openspec-archive-change <change>,
+       which is the human's to run.

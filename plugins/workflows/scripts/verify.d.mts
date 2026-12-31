@@ -58,6 +58,11 @@ export interface VerifyResult {
  * directory directly — never via `openspec archive`, which would merge delta specs into
  * `openspec/specs/` and violate I1 — at both its active path and any archived path found
  * by suffix match; a survivor at either, or any thrown error along the way, is reported
- * as a failed check rather than allowed to propagate.
+ * as a failed check rather than allowed to propagate. The path the CLI reported is cleaned
+ * up too, and a probe that was created and cannot be found fails the check.
+ *
+ * In a repository that plans in a store, no probe is created. The checks only read: every
+ * shipped flow resolves from the store, and no local specs/ or changes/ folder appeared,
+ * since either one makes OpenSpec ignore the store.
  */
 export function verify(repoRoot: string, options: VerifyOptions): VerifyResult;

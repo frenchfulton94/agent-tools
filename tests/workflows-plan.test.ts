@@ -213,3 +213,90 @@ describe('retirement', () => {
 		expect(plan.retire.schemas).toEqual({ retire: [], keep: [{ name: 'mattpocock-bridge', reason: 'an open change uses it' }] });
 	});
 });
+
+describe('a repository that plans in a store', () => {
+	const FLOWS = ['bugfix-flow', 'feature-flow', 'rapid-flow', 'refactor-flow', 'setup-flow', 'spike-flow', 'upgrade-flow'];
+	const inStore = (planning: Record<string, unknown> = {}, openspec: Record<string, unknown> = {}, rest: Record<string, unknown> = {}) =>
+		makeDetection({
+			openspec: {
+				present: true, hasSpecs: false, hasChanges: false, schemas: [], schemaHashes: {}, changeSchemas: {},
+				configPath: '/tmp/fake/openspec/config.yaml', configKeys: ['store'], ...openspec,
+			},
+			planning: {
+				kind: 'store', isStore: false, storeId: 'team-plans', root: '/stores/team-plans', schemas: FLOWS, schemaHashes: {},
+				pointerIgnored: false, error: null, ...planning,
+			},
+			...rest,
+		});
+	const text = (p: { warnings: string[]; humanSteps: string[] }) => [...p.warnings, ...p.humanSteps].join('\n');
+
+	test('plans no schema and no config rewrite, and still plans the agent and plugins', () => {
+		const plan = buildPlan(inStore());
+		expect(plan.schemas).toEqual({ copy: [], update: [], collide: [] });
+		expect(plan.config).toEqual({ action: 'keep', backupTo: null });
+		expect(plan.openspecInit).toBe(false);
+		expect(plan.agents.copy).toEqual(['flow-design.md']);
+		expect(plan.plugins.install).toHaveLength(3);
+		expect(plan.store).toMatchObject({ id: 'team-plans', root: '/stores/team-plans', missing: [] });
+	});
+
+	test('a store without the flows sends the user to run setup there', () => {
+		const plan = buildPlan(inStore({ schemas: ['feature-flow'] }));
+		expect(plan.store.missing).toEqual(FLOWS.filter((f) => f !== 'feature-flow'));
+		expect(plan.humanSteps.join('\n')).toContain('/stores/team-plans');
+	});
+
+	test('config keys OpenSpec reads only from the store are named; the ones it reads here are not', () => {
+		const warnings = buildPlan(inStore({}, { configKeys: ['store', 'skillsScope', 'context', 'lifecycle'] })).warnings.join('\n');
+		expect(warnings).toContain('`context`, `lifecycle`');
+		expect(warnings).not.toContain('skillsScope');
+		expect(warnings).not.toContain('urgent');
+		expect(buildPlan(inStore({}, { configKeys: ['store', 'presets'] })).warnings.join('\n')).toContain('urgent');
+	});
+
+	test('flows an earlier run copied here are dead, and offered for deletion only when ours and unedited', () => {
+		const plan = buildPlan(
+			inStore(
+				{},
+				{ schemas: ['feature-flow', 'rapid-flow', 'mine'], schemaHashes: { 'feature-flow': 'a', 'rapid-flow': 'edited', mine: 'm' } },
+				{ priorRun: true, prior: { level: 'minimal', schemas: { 'feature-flow': 'a', 'rapid-flow': 'b' }, agents: {} } },
+			),
+		);
+		expect(plan.retire.schemas).toEqual({
+			retire: ['feature-flow'],
+			keep: [{ name: 'rapid-flow', reason: 'edited since this plugin installed it' }],
+		});
+	});
+
+	test('a retired agent stays while the store still ships a retired schema', () => {
+		const agents = { files: ['design-gate.md'], hashes: { 'design-gate.md': 'g' } };
+		const prior = { level: 'advanced', schemas: {}, agents: { 'design-gate.md': 'g' } };
+		expect(buildPlan(inStore({ schemas: [...FLOWS, 'feature'] }, {}, { agents, priorRun: true, prior })).retire.agents.retire).toEqual([]);
+		expect(buildPlan(inStore({}, {}, { agents, priorRun: true, prior })).retire.agents.retire).toEqual(['design-gate.md']);
+	});
+
+	test('an unresolved store leads the warnings with the CLI fix, and never plans a local setup', () => {
+		const plan = buildPlan(inStore({ kind: 'unresolved', root: null, schemas: [], error: { code: 'unknown_store', message: 'Unknown store', fix: 'openspec store register <path>' } }));
+		expect(plan.warnings[0]).toContain('openspec store register <path>');
+		expect(plan.schemas.copy).toEqual([]);
+		expect(plan.config.action).toBe('keep');
+	});
+
+	test('a store checkout plans like any repository, and says what comes next', () => {
+		const plan = buildPlan(inStore({ kind: 'repo', isStore: true, root: null }, { hasSpecs: true }));
+		expect(plan.schemas.copy).toEqual(FLOWS);
+		expect(plan.config.action).toBe('replace');
+		expect(plan.store).toBeNull();
+		expect(plan.humanSteps.join('\n')).toContain('push');
+	});
+
+	test('an ignored store: line, a linked preset, and a machine default store each warn', () => {
+		expect(text(buildPlan(inStore({ kind: 'repo', storeId: null, pointerIgnored: true })))).toContain('`store:` line');
+		expect(text(buildPlan(inStore({ kind: 'repo', storeId: null }, { configKeys: ['schema', 'presets'] })))).toContain('preset');
+		const fresh = makeDetection({
+			openspec: { present: false, hasSpecs: false, hasChanges: false, schemas: [], schemaHashes: {}, configPath: null },
+			openspecCli: { version: '2.5.0', profile: 'custom', workflows: ['new', 'continue'], defaultStore: 'team-plans' },
+		});
+		expect(text(buildPlan(fresh))).toContain('store: team-plans');
+	});
+});

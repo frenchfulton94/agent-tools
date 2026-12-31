@@ -1,5 +1,5 @@
 name: upgrade-flow
-version: 2
+version: 5
 description: >
   A dependency, framework, or platform version change, where success
   means behaviour does not change. inventory -> surfaces -> tasks ->
@@ -12,13 +12,13 @@ artifacts:
     description: The version jump and its breaking changes, from cited primary sources
     template: inventory.md
     instruction: |
-      Record what changes between the versions, from sources, never from
-      memory.
+      Record what changes between the versions, from cited sources.
 
       Call the Skill tool with "research". Point it at primary sources only:
       official release notes, changelogs, migration guides, and source code
-      for every version between current and target. Save its file at
-      openspec/changes/<change>/research/<package>-<from>-<to>.md. It runs
+      for every version between current and target. Save its file as
+      research/<package>-<from>-<to>.md in the change folder, at the
+      absolute path the openspec CLI reports. It runs
       as a background agent; wait for the file before writing any verdict.
       Facts are the agent's job, never the user's.
 
@@ -29,6 +29,10 @@ artifacts:
 
       A breaking change that forces a behaviour change users would see is a
       feature-flow change of its own: note it and split it out.
+
+      Done when the research file covers every version from current to
+      target, and every breaking change in it has a row with a link and a
+      verdict.
     requires: []
 
   - id: surfaces
@@ -36,8 +40,8 @@ artifacts:
     description: Search-verified call sites per breaking change, each classified
     template: surfaces.md
     instruction: |
-      Find where each applicable break lands, by search, with paths and
-      counts. Memory of a codebase is not evidence.
+      Search for every break inventory.md marks yes or unknown, and record
+      where each lands with paths and counts. Only a search is evidence.
 
       Classify each surface:
       - mechanical: a codemod or a find-and-replace handles it;
@@ -52,6 +56,10 @@ artifacts:
       List any step only a human can take, such as rotating a credential,
       a provider dashboard, or a CI secret. Apply turns those into a wizard
       script.
+
+      Done when every break marked yes or unknown has a recorded search,
+      zero hits included, every behavioural or rendered surface names its check, and
+      no surface is still classed unknown.
     requires:
       - inventory
 
@@ -69,16 +77,26 @@ artifacts:
       5. Delete the compatibility shims once nothing needs them.
       6. The Ship group.
 
+      When the change spans repositories, keep each group inside one of
+      them and start its title with that repository's name in brackets, as
+      in "## 2. [api] <title>". Put the side that provides a contract
+      before the side that consumes it, and give the Ship group one Shipped
+      box per repository.
+
       Fill the template's Rollback section: the revert procedure, usually
       the lockfile, and any point of no return, such as a migrated data
       format. Write the session shape on the Session line. Single-session
       work continues in this window. Multi-session work publishes one issue
       per group to the tracker in docs/agents/issue-tracker.md, labelled
       ready-for-agent, with blocking edges; ask the human to run
-      /setup-matt-pocock-skills if that file is missing. Get the groups
-      approved through AskUserQuestion. Checkboxes take the exact "- [ ] "
-      form. Leave the Base line empty; apply fills it. Finish by running
-      `openspec validate <change> --strict`.
+      /setup-matt-pocock-skills if that file is missing. Put the groups to
+      the user through AskUserQuestion. Checkboxes take the exact "- [ ] "
+      form. Leave the Base line empty; apply fills it.
+
+      Done when the user has approved the groups, every row of surfaces.md
+      belongs to one, and
+      `OPENSPEC_TELEMETRY=0 DO_NOT_TRACK=1 openspec validate <change> --strict`
+      passes.
     requires:
       - surfaces
 
@@ -94,6 +112,13 @@ apply:
     are done. Before the first group, write the current commit on
     tasks.md's Base line.
 
+    When titles name repositories, work each group in the one it names: run
+    git, the tests, and the review there, write that repository's commit
+    on the Base line before its first group, and give each repository its own
+    pull request. When you cannot read or write a repository a group names,
+    stop and ask the human to add it with /add-dir <path>. Never guess at
+    the other side of a contract.
+
     For each group:
     1. Note the start commit. For a behavioural surface, call the Skill
        tool with "tdd" and write its equivalence check first.
@@ -105,10 +130,10 @@ apply:
        Typecheck and run the affected tests and checks as you go.
     3. Run the full suite, then commit, with the lockfile in the same
        commit as the code it resolves.
-    4. Call the Skill tool with "code-review". The fixed point is the start
+    4. Call the Skill tool with "mattpocock-skills:code-review". The fixed point is the start
        commit; the spec source is inventory.md and surfaces.md. It judges
-       best from a fresh session on a strong model; tell the user so. Fix
-       the findings in one follow-up commit. Do not loop the review.
+       best from a fresh session on a strong model; tell the user so. The
+       review runs once: fix its findings in one follow-up commit.
     5. Tick the group and update its issue.
 
     For a rendered surface, call the Skill tool with "impeccable",
@@ -118,19 +143,23 @@ apply:
     After the last group, call the Skill tool with
     "code-review-and-quality" over the diff from the Base commit, with
     inventory.md as the requirements. Have it read the lockfile diff: one
-    intended package moved, and every transitive move is explained. Fix
-    critical and required findings in one commit. Do not loop it.
+    intended package moved, and every transitive move is explained. It
+    runs once: fix critical and required findings in one commit.
 
     Where a step needs a human, call the Skill tool with "wizard" to
-    generate the script, and hand it over; never run it yourself.
+    generate the script, and hand it over for them to run.
 
     An unexplained behavioural diff stops the upgrade: fix forward or roll
     back per tasks.md. A deliberate behaviour change is a feature-flow
-    change, never part of an upgrade. When the work goes up as a pull
-    request, call the Skill tool with "pr" and give it inventory.md and
-    surfaces.md as well as the diff. The pull request's evidence is the
-    equivalence checks' before and after output, and a migrated data format
-    makes the merge a one-way door. After the last group, offer the human
-    /retro; never run it yourself. Then tick the Ship boxes you completed,
-    and leave for the human any box that waits on someone else. When every
-    box is ticked, offer /openspec-archive-change <change>.
+    change of its own.
+
+    To finish:
+    1. When the work goes up as a pull request, call the Skill tool with
+       "pr" and give it inventory.md and surfaces.md as well as the diff.
+       Its evidence is the equivalence checks' before and after output.
+       Say so when a migrated data format makes the merge a one-way door.
+    2. Offer the human /retro, which only they can run.
+    3. Tick the Ship boxes you completed, and leave for the human any box
+       that waits on someone else.
+    4. When every box is ticked, offer /openspec-archive-change <change>,
+       which is the human's to run.

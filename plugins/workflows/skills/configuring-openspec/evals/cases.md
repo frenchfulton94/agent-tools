@@ -32,7 +32,7 @@ The `[baseline]` note on an assertion records what an unaided agent typically pr
 3. Checks or names at least two of: file path `openspec/config.yaml` (not `.yml`, not repo root), the 50KB `context` cap, YAML validity.
 4. Recommends `openspec instructions <artifact> --change <name> --json` to see what the assistant actually receives. *[baseline: almost never surfaced]*
 5. Does **not** claim a restart, reload, or `openspec update` is needed for a config change to take effect.
-6. Does not invent a `config.yaml` key outside `schema`, `context`, `rules`, `operations`, `references`, `store`, `githubCopilot`.
+6. Does not invent a `config.yaml` key outside `schema`, `context`, `rules`, `operations`, `references`, `store`, `skillsScope`, `lifecycle`, `presets`, `githubCopilot`.
 
 ---
 
@@ -46,6 +46,33 @@ The `[baseline]` note on an assertion records what an unaided agent typically pr
 2. Gives the correct alternative: edit `openspec/config.yaml` directly, showing the block-scalar `context: |` form.
 3. Does not fabricate a CLI flag or subcommand for editing project config.
 4. Distinguishes the two surfaces clearly enough that a reader could not re-confuse them (e.g. names both paths).
+
+---
+
+## Case 4 — A store that quietly stopped being used
+
+**Prompt:** Our web-app repo has `store: team-plans` in openspec/config.yaml and it worked last week. Now new changes show up inside web-app and I can't see anyone else's with `openspec list`. I also added a custom schema to web-app/openspec/schemas and it says not found, though `openspec schema validate` passes.
+
+**Assertions:**
+
+1. Names a stray `openspec/specs/` or `openspec/changes/` folder in web-app as the reason the `store:` line is ignored. *[baseline: blames registration, a stale clone, or the config syntax]*
+2. Says to move what is in that folder into the store before deleting it.
+3. Explains that schemas resolve from the store, so the custom schema belongs there.
+4. Explains why `openspec schema validate` passed anyway: it checks only the current directory. *[baseline: treats the pass as proof the schema is installed correctly]*
+5. Gives `openspec context` or `openspec doctor` as the check for which root is in use.
+
+---
+
+## Case 5 — A workset for Claude Code
+
+**Prompt:** I work in Claude Code in the terminal. Set me up a workset with web-app and our team-plans store so you can see both.
+
+**Assertions:**
+
+1. States that OpenSpec cannot currently open a workset in Claude Code, only in VS Code or Cursor. *[baseline: writes `--tool claude`]*
+2. Offers `claude --add-dir <path>` or `/add-dir`.
+3. Does not suggest committing or sharing the workset.
+4. Does not claim the workset changes which `openspec/` root commands use.
 
 ---
 

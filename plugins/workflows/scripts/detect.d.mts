@@ -22,6 +22,26 @@ export interface OpenspecDetection {
 	 * change names no schema, so plan.mjs keeps every retired schema it might be using.
 	 */
 	changeSchemas: Record<string, string | null>;
+	/** Top-level keys of config.yaml, in file order; empty when there is no config. */
+	configKeys: string[];
+}
+
+/** Where OpenSpec keeps this repository's specs, changes, schemas, and config. */
+export interface PlanningDetection {
+	/** `repo`: here. `store`: in the store at `root`. `unresolved`: in a store this machine cannot reach. */
+	kind: 'repo' | 'store' | 'unresolved';
+	/** This repository is itself a store checkout. */
+	isStore: boolean;
+	storeId: string | null;
+	/** The store checkout in use; `null` unless `kind` is `store`. */
+	root: string | null;
+	/** The store's own schemas and their hashes; empty unless `kind` is `store`. */
+	schemas: string[];
+	schemaHashes: Record<string, string>;
+	/** A `store:` line is present, and a local specs/ or changes/ folder makes OpenSpec ignore it. */
+	pointerIgnored: boolean;
+	/** The CLI's own diagnostic; set only when `kind` is `unresolved`. */
+	error: { code: string | null; message: string; fix: string | null } | null;
 }
 
 export interface AgentsDetection {
@@ -52,6 +72,8 @@ export interface OpenspecCliDetection {
 	 */
 	profile: string | null;
 	workflows: string[];
+	/** The machine-wide fallback store, or `null`. */
+	defaultStore: string | null;
 }
 
 export interface HumanArtifactsDetection {
@@ -62,6 +84,7 @@ export interface HumanArtifactsDetection {
 export interface Detection {
 	repoRoot: string;
 	openspec: OpenspecDetection;
+	planning: PlanningDetection;
 	agents: AgentsDetection;
 	settings: SettingsDetection;
 	runtime: RuntimeDetection;
@@ -78,6 +101,8 @@ export type SubprocessRunner = (cmd: string, args: string[]) => string | null;
 export interface DetectOptions {
 	/** Injectable subprocess runner, for testing the machine-profile branch without shelling out. Defaults to the real one. */
 	run?: SubprocessRunner;
+	/** Injectable runner for `openspec context --json`, asked only when a `store:` line is in force. */
+	inspect?: (cmd: string, args: string[], options?: { cwd?: string }) => { status: number; stdout: string; stderr: string };
 }
 
 /**
@@ -89,7 +114,7 @@ export function defaultRun(cmd: string, args: string[]): string | null;
 
 /**
  * The OpenSpec CLI's fixed workflow list for its `core` profile (mirrors
- * dist/core/profiles.js, re-verified at v2.0.0). Exported so tests can assert against it without
+ * dist/core/profiles.js, re-verified at v2.5.0). Exported so tests can assert against it without
  * duplicating the literal.
  */
 export const CORE_WORKFLOWS: string[];

@@ -11,5 +11,5 @@
 
 ## Ship
 
-- [ ] code-review findings resolved in one follow-up commit
+- [ ] mattpocock-skills:code-review findings resolved in one follow-up commit
 - [ ] /retro offered to the human

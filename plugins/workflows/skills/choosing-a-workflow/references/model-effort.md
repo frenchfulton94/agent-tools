@@ -1,7 +1,7 @@
 # Model and effort per phase
 
-Which model and effort a phase of a change wants, the one pin already in a file, and the
-two settings that silently defeat it.
+Which model and effort a phase of a change wants, the one pin already in a file, and what
+can defeat it.
 
 Contents:
 
@@ -9,7 +9,7 @@ Contents:
 - [The one pin](#the-one-pin)
 - [What is recommended](#what-is-recommended)
 - [Tier changes the budget, not the pick](#tier-changes-the-budget-not-the-pick)
-- [Two silent defeats](#two-silent-defeats)
+- [What can defeat the pin](#what-can-defeat-the-pin)
 - [Answering a model question](#answering-a-model-question)
 
 ## The rule
@@ -44,7 +44,7 @@ whether or not anyone reads this file.
   for a one-module change. `flow-design` stays pinned because the hard cases still arrive
   there, and dispatching it lets the planning session stay on a cheaper tier.
 - **Nothing else is pinned.** The design challenge (`doubt-driven-development`) spawns its
-  own reviewer from the main session. Per-slice review is `code-review`'s own two
+  own reviewer from the main session. Per-slice review is `mattpocock-skills:code-review`'s own two
   sub-agents on the session's model, which is why apply tells the user to review from a
   fresh session on a strong model. The closing `code-review-and-quality` pass, once per
   change, runs in the main session and wants the same strong model: it is the only review
@@ -71,35 +71,34 @@ bugfix root cause. The plugin pins the first two.
 
 ## Tier changes the budget, not the pick
 
-All three consumer tiers can select every model; the differences are the weekly usage
-bucket and how Fable is billed.
-
-| Tier | Fable 5 | Adaptation |
-|---|---|---|
-| Pro | Not in-plan — usage credits only | Opus 5 xhigh at design, which is what this plugin ships. `opusplan` for planning-heavy flows. Protect bugfix root cause at xhigh; drop marginal `refactor-flow`/`upgrade-flow` planning to Sonnet when the bucket is tight |
-| Max 5x | In-plan, ≤50% of weekly limits | Opus 5 default; Opus-plan plus Sonnet-implement holds across a disciplined workweek. A Fable session weighs about twice an Opus one, so the cap arrives in roughly half the sessions the figure suggests — gates only |
-| Max 20x | In-plan, same 50% cap | Nothing downgraded; Opus planning daily is fine. Gate-only Fable stays inside the cap |
+The picks above hold on every plan; the plan decides how much of them fits in a week. When
+the budget is tight, protect design and bugfix root cause, and drop marginal `refactor-flow`
+and `upgrade-flow` planning to Sonnet first. Keep Fable for a single gate: depending on the
+plan it can bill to usage credits, and the `/model` picker says when it does.
 
 `opusplan` — Opus in plan mode, Sonnet in execution, switched at the boundary — is rules 1
-and 2 expressed as one alias, and the first burn control to reach for on Pro. Default
-effort is `high` on every current model and `xhigh` must be opted into, so the deliberate
-moves are down to `medium` for mechanical loops and up to `xhigh` at a gate. Hitting a
-usage limit never triggers a model switch: rate-limit, billing, auth, request-size and
-transport errors are all excluded from the fallback machinery.
+and 2 expressed as one alias, and the first burn control to reach for when the budget is
+tight. Default effort is `medium` on the current model families, so the deliberate moves are
+up: to `high` for planning, and to `xhigh` at a gate. Hitting a usage limit never triggers a
+model switch: rate-limit, billing, auth, request-size and transport errors are all excluded
+from the fallback machinery.
 
-## Two silent defeats
+## What can defeat the pin
 
-- **`CLAUDE_CODE_SUBAGENT_MODEL`** sits at the top of the resolution order, above the
-  per-invocation model and above frontmatter `model:`. Set it and the design pin collapses
-  to that tier, with no warning. `inherit` is equivalent to unset.
-- **The organisation's model allowlist.** A `model:` value is checked against
-  `availableModels`, and an excluded value is *skipped*: the agent runs on the inherited
-  model instead. If `opus` is unavailable, a design gate runs on the session's model while
-  the schema still reads as though a stronger one had judged it. There is no fallback
-  ladder.
+- **`CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1`** makes Claude Code ignore frontmatter `model:` and
+  run subagents on `CLAUDE_CODE_SUBAGENT_MODEL`, or on the main conversation's model when that
+  is unset. Setting it for cheap fan-out is common advice; in a repository this plugin
+  configured it collapses the design pin, so say so if the user raises it. Without the force
+  flag, `CLAUDE_CODE_SUBAGENT_MODEL` only supplies a model to agents that name none, and the
+  pin wins.
+- **The organisation's model allowlist.** When `availableModels` blocks `opus`, the agent runs
+  on the first of these that applies: the newest permitted Opus, on providers that support the
+  substitution; `CLAUDE_CODE_SUBAGENT_MODEL`, if set; the main conversation's model. An
+  interactive session warns and names the replacement, but the schema still reads as though
+  the pinned model had drafted the design.
 
-Resolution order, highest first: `CLAUDE_CODE_SUBAGENT_MODEL` → the per-invocation model →
-frontmatter `model:` → the main conversation's model. Subagents inherit the main
+Resolution order, highest first: the per-invocation model → frontmatter `model:` →
+`CLAUDE_CODE_SUBAGENT_MODEL` → the main conversation's model. Subagents inherit the main
 conversation's extended-thinking configuration; there is no per-subagent thinking setting.
 
 `/status` reports the live model and effort, which is the cheapest available check that a
@@ -110,35 +109,26 @@ switch actually took.
 Name the phase first, then the model and effort, then whether it is a pin or a
 recommendation. Conflating those two is the error worth avoiding: a pin runs on its own,
 while a recommendation needs the user to set it at an artifact boundary. Mention their
-subscription tier only if it changes the answer — on Pro it does, at design.
+subscription tier only if it changes the answer.
 
 **How a recommendation is actually applied**, when they ask or when the answer is "switch":
 
-1. `/clear` — **first**, not after. A model or effort switch made inside a full window
-   still drags that window into every following turn, so switching without clearing buys
-   much less than it looks like.
+1. `/clear` — **first**, because a switch made inside a full window drags that window into
+   every following turn. Skip this step between planning artifacts, and before a
+   single-session apply: both continue in the planning window.
 2. `/model` — model with up/down, that model's effort with left/right, one dialog.
    `/effort` alone covers the common case where only the depth is wrong.
 3. The `openspec-*` skill, **with the change name** — `/openspec-apply-change <change>` or
-   `/openspec-continue-change <change>`. Both infer the change from the conversation when the name is
-   omitted, and clearing is precisely what removes what they infer from.
+   `/openspec-continue-change <change>`. Clearing removed the conversation they would
+   otherwise infer it from.
 
 The biggest single switch in any chain is the gap between the last planning artifact and
-the first line of code — rules 1 and 2 above are that gap. A flow follows `tasks.md`'s
-Session line there: single-session apply continues in the planning window, so skip step 1,
-and multi-session runs each slice in a fresh session. Between *planning* artifacts, only
-step 2 travels alone: re-picking is always free, while the flows want their planning run
-in one unbroken window. Clearing costs the chain nothing either way, because artifact
-status is pure filesystem existence. Confirm the result on the status line rather than
-assuming it.
+the first line of code — rules 1 and 2 above are that gap. Inside the planning window, an
+effort change normally keeps the prompt cache on current models; a model change re-reads the
+whole window uncached, so switch models only when the next artifact needs it.
 
-One piece of general tier advice does **not** apply in a repository this plugin configured:
-setting `CLAUDE_CODE_SUBAGENT_MODEL=claude-sonnet-5` for cheap fan-out would collapse the
-design pin. Say so if the user raises it.
-
-Sources: `payload/agents/flow-design.md`;
-`plugins/meta-skills/skills/authoring-subagents/references/frontmatter.md` for the
-resolution order, allowlist behaviour, and the `AskUserQuestion` restriction; and the
-tier adaptation and burn-control facts from the Claude Code subscription-tier guide. Usage
-limits, prices and promotional windows in that guide are dated — point the user at
-`/usage` and Anthropic's own pages rather than quoting figures.
+Sources: `payload/agents/flow-design.md`, and the Claude Code docs under
+<https://code.claude.com/docs/en/>: `sub-agents` for the resolution order and the allowlist,
+`model-config` for aliases and default effort, `prompt-caching` for what a switch costs.
+Model versions, usage limits, and prices change: point the user at `/usage` and those pages
+rather than quoting figures.

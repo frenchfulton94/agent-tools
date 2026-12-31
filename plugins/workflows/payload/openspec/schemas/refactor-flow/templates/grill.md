@@ -12,12 +12,11 @@
 
 ## Module and seam
 
-<!-- The module being deepened, what moves behind its seam, and the dependency
-     category: in-process, local-substitutable, ports and adapters, or mock. -->
+- **Module:**
+- **Moves behind the seam:**
+- **Dependency category:**
 
 ## Must not change
-
-<!-- The external behaviour the guard tests pin, stated so a test can assert it. -->
 
 ## Domain terms settled
 

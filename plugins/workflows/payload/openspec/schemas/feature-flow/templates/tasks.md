@@ -1,5 +1,5 @@
 **Session:** <!-- single-session | multi-session -->
-**Base:** <!-- the commit before the first slice; apply fills it -->
+**Base:** <!-- the commit before the first slice, one per repository; apply fills it -->
 
 ## 1. <!-- slice title --> (<!-- tracker reference, or local -->)
 <!-- Blocked by: none -->
@@ -17,7 +17,7 @@
 
 ## Ship
 
-- [ ] code-review findings resolved in one follow-up commit per slice
+- [ ] mattpocock-skills:code-review findings resolved in one follow-up commit per slice
 - [ ] code-review-and-quality run over the whole change: critical and required findings fixed
 - [ ] Shipped: a PR whose body came from the pr skill, or a direct merge (say which)
 - [ ] /retro offered to the human

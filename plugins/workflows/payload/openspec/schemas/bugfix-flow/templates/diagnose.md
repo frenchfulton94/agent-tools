@@ -1,8 +1,6 @@
 ## Incident
 
-<!-- Only when production broke and someone already mitigated. Delete otherwise.
-     Timeline (detected, mitigated, stable), the mitigation taken, and who
-     approved it. -->
+<!-- Timeline as detected, mitigated, stable. Delete when nobody had to mitigate. -->
 
 ## Feedback loop
 
@@ -19,40 +17,29 @@
 
 ## Minimised reproduction
 
-<!-- Every remaining element is load-bearing: removing any one turns the loop green. -->
-
 **Observed:**
 
 **Expected:**
 
 ## Hypotheses
 
-<!-- Three to five, ranked, each falsifiable: "If <X> is the cause, then changing
-     <Y> makes the bug disappear." Shown to the user on <date> before testing.
-     Mark the survivor and the evidence that confirmed it. -->
+<!-- Each as "If <X> is the cause, then changing <Y> makes the bug disappear."
+     Shown to the user on <date>. -->
 
 1.
 
 ## Debug tag
 
-<!-- The [DEBUG-xxxx] prefix every temporary log carries. -->
-
 ## Fix layer
-
-<!-- Symptom or cause, with the reasoning. A symptom fix states what the cause
-     fix needs. -->
 
 ## Seam
 
-<!-- The correct seam for the regression test, agreed with the user on <date>,
-     or "No correct seam" and why. -->
+<!-- Agreed with the user on <date>. -->
 
 ## Also found
 
-<!-- Same-cause faults, which become task groups; unrelated faults, filed with
-     their references; a new state the surface must show. Delete if none. -->
+<!-- Delete if none. -->
 
 ## Domain terms settled
 
-<!-- Only when domain-modeling ran: the terms and ADRs written, matching the git
-     diff of GLOSSARY.md and docs/adr/. Delete otherwise. -->
+<!-- Delete when domain-modeling did not run. -->

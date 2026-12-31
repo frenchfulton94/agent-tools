@@ -1,12 +1,10 @@
 name: feature-flow
-version: 2
+version: 5
 description: >
-  A new capability or an intentional behaviour change, in the shape of
-  Matt Pocock's main flow: grill -> proposal -> specs -> design -> tasks
-  -> apply. Pocock's skills drive every step; agent-skills adds the
-  threat model, the design challenge, and the bug-hunting review;
-  impeccable does all surface work, on the far side of a presentation
-  seam. The config default. Written against mattpocock-skills 1.3.2,
+  A new capability or an intentional behaviour change, removals included.
+  grill -> proposal -> specs -> design -> tasks -> apply. The config
+  default. Impeccable does all surface work, on the far side of a
+  presentation seam. Written against mattpocock-skills 1.3.2,
   agent-skills 0.6.17, and impeccable 4.10.0.
 
 artifacts:
@@ -47,8 +45,9 @@ artifacts:
         Skill tool with "prototype". It keeps the code on a prototype/<name>
         branch. Record the verdict, the question it settled, and the branch.
       - A question that needs facts from outside the repository: call the
-        Skill tool with "research". Save its file at
-        openspec/changes/<change>/research/<topic>.md and cite it.
+        Skill tool with "research". Save its file as
+        research/<topic>.md in the change folder, at the absolute path the
+        openspec CLI reports, and cite it.
 
       Ask what changes the shape of the problem. Module placement, typing,
       and seams belong to design; slicing and sequencing belong to tasks.
@@ -57,9 +56,9 @@ artifacts:
 
       Close by restating the intent in six lines under Intent: outcome,
       user, why now, success, constraint, and out of scope. State success
-      as something a test or a measurement could show. Only an explicit yes
-      confirms it. "Sounds good" and "whatever you think" are not a yes:
-      ask what is still unsure.
+      as something a test or a measurement could show. The user's agreement
+      confirms it. Where the reply leaves a line open, or hands the choice
+      back to you ("whatever you think"), ask about that line only.
 
       Done when the user confirms the Intent, and Domain terms settled
       matches the git diff of GLOSSARY.md and docs/adr/, or says "none".
@@ -70,20 +69,20 @@ artifacts:
 
   - id: proposal
     generates: proposal.md
-    description: Why and what, in the /to-spec shape, kept inside the change
+    description: Why and what, from the user's side, with the capabilities touched
     template: proposal.md
     instruction: |
-      Synthesise grill.md into the proposal without a new interview. A
-      statement the user never made is a defect: every statement must trace
-      to grill.md.
+      Synthesise grill.md into the proposal. The interview is over: a
+      statement that does not trace to grill.md is a defect.
 
       Sections:
       - Problem and Solution, from the user's perspective.
-      - User Stories: a long numbered list, "As a <actor>, I want <feature>,
-        so that <benefit>", covering every behaviour this change adds. Specs
+      - User Stories: a numbered list, "As a <actor>, I want <feature>,
+        so that <benefit>", one for each behaviour this change adds. Specs
         turns each story into requirements, so a missing story is a missing
         requirement.
-      - Capabilities: read openspec/specs/ first. Each new capability
+      - Capabilities: read the main specs first, in openspec/specs/ under
+        the root the openspec CLI reports. Each new capability
         becomes specs/<capability-path>/spec.md, kebab-case, following the
         existing layout. Each modified capability names its exact existing
         path and which requirement changes or goes. A change with no
@@ -95,12 +94,15 @@ artifacts:
 
       Use GLOSSARY.md's terms. Describe modules and behaviour, not file
       paths, which go stale. Inline a prototype snippet only when it encodes
-      a decision more precisely than prose can. Keep it to one or two
-      pages: why and what, never how.
+      a decision more precisely than prose can. Cover why and what, at the
+      length the change needs; how belongs to design.
 
-      This is /to-spec's shape, kept in the change folder so it archives
-      with the change. Do not offer /to-spec here: it publishes a
-      ready-for-agent issue that AFK pollers would build.
+      The proposal lives in the change folder and archives with it. Leave
+      /to-spec alone: it publishes a ready-for-agent issue that AFK pollers
+      would build.
+
+      Done when every statement traces to grill.md, every behaviour grill.md
+      settled has a story, and every story falls under a named capability.
     requires:
       - grill
 
@@ -119,7 +121,8 @@ artifacts:
         at least one requirement, and every ADDED requirement traces to a
         story. Walk both directions before finishing.
       - MODIFIED and REMOVED requirements come from the main spec at
-        openspec/specs/<capability-path>/spec.md.
+        openspec/specs/<capability-path>/spec.md, under the root the
+        openspec CLI reports.
 
       A spec states observable behaviour: inputs, outputs, error kinds, and
       constraints such as security and compatibility. If the implementation
@@ -154,9 +157,10 @@ artifacts:
 
       Write each scenario so it could become a test at a seam.
 
-      Done when `openspec validate <change> --strict` passes. It catches
-      the dropped scenario and the half-copied MODIFIED block that reading
-      does not.
+      Done when
+      `OPENSPEC_TELEMETRY=0 DO_NOT_TRACK=1 openspec validate <change> --strict`
+      passes. It catches the dropped scenario and the half-copied MODIFIED
+      block that reading does not.
     requires:
       - proposal
 
@@ -197,10 +201,13 @@ artifacts:
       If the agent is missing or fails, say so, call the Skill tool with
       "codebase-design", and draft the same sections inline.
 
-      Never skip this artifact. A one-module change shrinks design.md to the
-      Seams table, because apply cannot test without agreed seams. Fill
-      Domain terms settled from the git diff of GLOSSARY.md and docs/adr/,
-      or write "none".
+      Every change gets this artifact, because apply cannot test without
+      agreed seams. A one-module change shrinks it to the Seams table.
+
+      Done when the user has approved the Seams table, every scenario in
+      specs/ sits in exactly one of its rows, no open question would change
+      the specs or the tasks, and Domain terms settled matches the git diff
+      of GLOSSARY.md and docs/adr/, or says "none".
     requires:
       - proposal
       - specs
@@ -250,8 +257,15 @@ artifacts:
       7. Keep the template's Ship group, and leave the Base line empty;
          apply fills it.
 
+      When the change spans repositories, keep each slice inside one of
+      them and start its title with that repository's name in brackets, as
+      in "## 2. [api] <title>". Put the side that provides a contract
+      before the side that consumes it, and give the Ship group one Shipped
+      box per repository.
+
       Done when every slice has a group, every multi-session group names a
-      real tracker reference, and `openspec validate <change> --strict`
+      real tracker reference, and
+      `OPENSPEC_TELEMETRY=0 DO_NOT_TRACK=1 openspec validate <change> --strict`
       passes.
     requires:
       - specs
@@ -267,12 +281,17 @@ apply:
     Multi-session: work one slice per fresh session, and fetch its tracker
     issue for the acceptance criteria. Take any slice whose blockers are
     done. The human may run /implement-spec over the whole ticket graph
-    instead; after it returns, tick tasks.md from the closed tickets. For
-    most unattended work, Matt Pocock recommends a deterministic loop that
-    runs one slice per fresh session over /implement-spec.
+    instead; after it returns, tick tasks.md from the closed tickets.
 
     Before the first slice, write the current commit on tasks.md's Base
     line. The closing review diffs from it.
+
+    When titles name repositories, work each slice in the one it names: run
+    git, the tests, and the review there, write that repository's commit
+    on the Base line before its first slice, and give each repository its own
+    pull request. When you cannot read or write a repository a slice names,
+    stop and ask the human to add it with /add-dir <path>. Never guess at
+    the other side of a contract.
 
     For each slice behind the seam:
     1. Note the start commit. Call the Skill tool with "tdd". Write tests
@@ -281,10 +300,10 @@ apply:
     2. Typecheck and run the affected tests as you go.
     3. Run the full suite.
     4. Commit.
-    5. Call the Skill tool with "code-review". The fixed point is the start
+    5. Call the Skill tool with "mattpocock-skills:code-review". The fixed point is the start
        commit; the spec source is proposal.md and the delta specs. It
        judges best from a fresh session on a strong model; tell the user so.
-    6. Fix the findings in one follow-up commit. Do not loop the review.
+    6. The review runs once: fix its findings in one follow-up commit.
     7. Tick the slice's boxes and update its issue.
 
     For a surface slice, impeccable does the work and you do not write
@@ -302,24 +321,25 @@ apply:
        and fix what it reports through impeccable. Then pass
        `polish <surface>`.
     4. Run the full suite and commit. Call the Skill tool with
-       "code-review" as above; the spec source adds the surface brief.
+       "mattpocock-skills:code-review" as above; the spec source adds the surface brief.
     5. Tick the slice's boxes and update its issue.
 
     After the last slice, review the whole change once for defects. Call
     the Skill tool with "code-review-and-quality" over the diff from the
-    Base commit, with the delta specs as the requirements. code-review
-    asked whether the code matches the standards and the spec; this asks
-    whether it is correct. Have it read the tests first and prove at least
-    one new test can fail. Fix every critical and required finding in one
-    commit and answer the rest. Do not loop it.
+    Base commit, with the delta specs as the requirements. Its question is
+    whether the code is correct. Have it read the tests first and prove at
+    least one new test can fail. It runs once: fix every critical and
+    required finding in one commit and answer the rest.
 
-    When the work goes up as a pull request, call the Skill tool with "pr"
-    and give it the delta specs as well as the diff.
+    To finish:
+    1. When the work goes up as a pull request, call the Skill tool with
+       "pr" and give it the delta specs as well as the diff.
+    2. Offer the human /retro, which only they can run.
+    3. Tick the Ship boxes you completed.
+    4. When every box is ticked, offer the human
+       /openspec-verify-change <change> where it is installed, then
+       /openspec-archive-change <change>, which merges the delta specs into
+       openspec/specs/. Both are the human's to run.
 
-    Then offer the human /retro; never run it yourself. Tick the Ship
-    boxes you completed. When every box is ticked, offer the human
-    /openspec-verify-change <change> where it is installed, then
-    /openspec-archive-change <change>, which merges the delta specs into
-    openspec/specs/. Archive nothing yourself. Pause and ask when a slice
-    is unclear, when the design proves wrong (name the artifact to update),
-    or when an error will not resolve.
+    Pause and ask when a slice is unclear, when the design proves wrong
+    (name the artifact to update), or when an error will not resolve.

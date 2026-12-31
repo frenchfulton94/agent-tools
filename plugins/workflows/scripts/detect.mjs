@@ -45,7 +45,7 @@ function dirNames(dir) {
 /**
  * Fixed workflow list for the CLI's `core` profile. Mirrors the installed CLI's own
  * resolution. Verified against dist/core/global-config.js (DEFAULT_CONFIG) and
- * dist/core/profiles.js (CORE_WORKFLOWS), re-verified at v2.0.0. If the CLI changes these, this
+ * dist/core/profiles.js (CORE_WORKFLOWS), re-verified at v2.5.0. If the CLI changes these, this
  * drifts — which is the price of not shelling out to a command that writes and
  * transmits.
  */
@@ -103,6 +103,7 @@ export function machineConfigPath() {
 function openspecCli(run) {
 	let profile = null;
 	let workflows = [];
+	let defaultStore = null;
 	try {
 		const cfg = JSON.parse(readFileSync(machineConfigPath(), 'utf8'));
 		profile = cfg.profile || 'core';
@@ -112,10 +113,11 @@ function openspecCli(run) {
 					? cfg.workflows.filter((w) => typeof w === 'string')
 					: []
 				: CORE_WORKFLOWS;
+		if (typeof cfg.defaultStore === 'string' && cfg.defaultStore) defaultStore = cfg.defaultStore;
 	} catch {
 		// Absent or unreadable machine config: genuinely unknown, report nothing rather than guessing.
 	}
-	return { version: run('openspec', ['--version']), profile, workflows };
+	return { version: run('openspec', ['--version']), profile, workflows, defaultStore };
 }
 
 /** File names (not directories) directly under a directory, sorted; `[]` if unreadable. */
@@ -168,18 +170,104 @@ function openChangeSchemas(openspecDir) {
 	return out;
 }
 
+/** File text, or `''` when it is absent or unreadable. */
+function readText(path) {
+	try {
+		return readFileSync(path, 'utf8');
+	} catch {
+		return '';
+	}
+}
+
 /**
+ * The top-level keys of a config.yaml. A key at column 0 is the only thing this needs, and
+ * block-scalar text is always indented, so prose inside `context: |` never matches.
+ */
+function topLevelKeys(yaml) {
+	return [...yaml.matchAll(/^([A-Za-z_][\w-]*)[ \t]*:/gm)].map((m) => m[1]);
+}
+
+/**
+ * Where OpenSpec keeps this repository's specs, changes, schemas, and config.
+ *
+ * Usually the repository itself (`repo`). A repository whose `openspec/` holds no `specs/`
+ * or `changes/` and whose config has a `store:` line plans in a store, a separate OpenSpec
+ * repository (`store`), and OpenSpec then reads schemas and config from there and nowhere
+ * else: anything setup wrote here would be dead on arrival, with `openspec schema validate`
+ * still calling it valid, because that one command only looks at the current directory.
+ *
+ * The store's location is the CLI's to answer. It depends on the machine's registry and, for
+ * `checkout: dedicated`, on a per-worktree binding, so re-deriving it here would drift. The
+ * CLI is asked only when the pointer is in force; for every other repository detection
+ * still spawns nothing but `--version`. An answer that names no root is `unresolved`,
+ * never quietly treated as `repo`: that would plan schemas into a place nothing reads.
+ */
+function planningRoot(repoRoot, openspecDir, configKeys, inspect) {
+	const storeYaml = readText(join(repoRoot, '.openspec-store', 'store.yaml'));
+	const isStore = storeYaml !== '';
+	const local = {
+		kind: 'repo',
+		isStore,
+		storeId: storeYaml.match(/^id:[ \t]*['"]?([^'"\s#]+)/m)?.[1] ?? null,
+		root: null,
+		schemas: [],
+		schemaHashes: {},
+		pointerIgnored: false,
+		error: null,
+	};
+	if (!configKeys.includes('store')) return local;
+	if (existsSync(join(openspecDir, 'specs')) || existsSync(join(openspecDir, 'changes'))) {
+		return { ...local, pointerIgnored: true };
+	}
+
+	const result = inspect('openspec', ['context', '--json'], { cwd: repoRoot });
+	let payload = null;
+	try {
+		payload = JSON.parse(result.stdout);
+	} catch {
+		// Not JSON: reported below as unresolved, with whatever the CLI said on stderr.
+	}
+	const root = payload?.root;
+	if (typeof root?.path !== 'string') {
+		const status = payload?.status?.[0];
+		return {
+			...local,
+			kind: 'unresolved',
+			error: {
+				code: status?.code ?? null,
+				message: status?.message ?? (result.stderr?.trim().split('\n')[0] || '`openspec context --json` named no root'),
+				fix: status?.fix ?? null,
+			},
+		};
+	}
+	const schemas = dirNames(join(root.path, 'openspec', 'schemas'));
+	return {
+		...local,
+		kind: 'store',
+		storeId: root.store_id ?? null,
+		root: root.path,
+		schemas,
+		schemaHashes: hashesFor(schemas, (name) => join(root.path, 'openspec', 'schemas', name)),
+	};
+}
+
+/**
+ * `inspect` is the same seam for the one call whose failure detail matters: `run` answers
+ * `null` for any failure, and an unresolved store is only useful with the CLI's own fix.
+ *
  * `run` is injectable so tests can exercise the machine-profile branch without
  * shelling out. Every real call site defaults to `defaultRun`, so production
  * behaviour is unchanged; only tests pass a stub.
  */
-export function detect(repoRoot, { run = defaultRun } = {}) {
+export function detect(repoRoot, { run = defaultRun, inspect = runCommand } = {}) {
 	repoRoot = resolve(repoRoot);
 	const settingsState = readSettingsFile(repoRoot);
 	const settings = settingsState.settings;
 	const openspecDir = join(repoRoot, 'openspec');
 	const configYaml = join(openspecDir, 'config.yaml');
 	const configYml = join(openspecDir, 'config.yml');
+	const configPath = existsSync(configYaml) ? configYaml : existsSync(configYml) ? configYml : null;
+	const configKeys = configPath ? topLevelKeys(readText(configPath)) : [];
 	const bun = run('bun', ['--version']);
 	const schemas = dirNames(join(openspecDir, 'schemas'));
 	const agentFiles = fileNames(join(repoRoot, '.claude', 'agents'), '.md');
@@ -195,9 +283,11 @@ export function detect(repoRoot, { run = defaultRun } = {}) {
 			// tell a schema this plugin installed and nobody has touched (safe to update on a
 			// re-run) from one the user wrote or edited (never replaced without approval).
 			schemaHashes: hashesFor(schemas, (name) => join(openspecDir, 'schemas', name)),
-			configPath: existsSync(configYaml) ? configYaml : existsSync(configYml) ? configYml : null,
+			configPath,
+			configKeys,
 			changeSchemas: openChangeSchemas(openspecDir),
 		},
+		planning: planningRoot(repoRoot, openspecDir, configKeys, inspect),
 		agents: {
 			files: agentFiles,
 			hashes: hashesFor(agentFiles, (name) => join(repoRoot, '.claude', 'agents', name)),
