@@ -1,18 +1,10 @@
 ## Question
 
-<!-- One primary question. -->
-
 ## Decision it informs
-
-<!-- The decision this answer feeds. -->
 
 ## Timebox
 
-<!-- A hard limit. At expiry, write findings.md with whatever evidence exists. -->
-
 ## Answer criteria
-
-<!-- What evidence would count as an answer. -->
 
 ## Experiments
 
@@ -21,5 +13,4 @@
 
 ## Domain terms settled
 
-<!-- Only when grilling ran: terms and ADRs written, matching the git diff. Delete
-     otherwise. -->
+<!-- Delete when grilling did not run. -->

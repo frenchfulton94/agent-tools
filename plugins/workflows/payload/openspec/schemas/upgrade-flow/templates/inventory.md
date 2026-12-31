@@ -4,8 +4,6 @@
 
 ## Motivation
 
-<!-- End of life, a CVE, or a needed feature. -->
-
 ## Stepping stones
 
 <!-- Intermediate versions to land on across several majors. Delete if none. -->

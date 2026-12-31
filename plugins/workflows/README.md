@@ -85,7 +85,7 @@ Each job goes to the source that does it best:
 - **Impeccable** does all surface work. A flow builds up to a presentation seam and calls
   impeccable for everything a person sees or touches.
 
-`payload/openspec/README.md` and `ROUTING.md` say which skill runs at which step.
+`payload/openspec/README.md` says which skill runs at which step.
 
 ## Coming from 0.9.x
 

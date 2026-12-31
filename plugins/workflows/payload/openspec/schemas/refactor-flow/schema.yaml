@@ -1,5 +1,5 @@
 name: refactor-flow
-version: 4
+version: 5
 description: >
   Structure changes while behaviour at the external seam does not:
   deepening a module, in codebase-design's deep-module vocabulary.
@@ -80,8 +80,12 @@ artifacts:
       hypothetical seam and two mean a real one, so introduce no seam that
       nothing varies across. And replace, don't layer: list the shallow
       tests that the new interface tests make redundant, for deletion once
-      their replacements pass. Fill Domain terms settled from the git diff,
-      or write "none".
+      their replacements pass.
+
+      Done when the user has approved the seam and the guard tests, every
+      behaviour under grill.md's Must not change is pinned by a guard test
+      that exists or that the first task writes, and Domain terms settled
+      matches the git diff of GLOSSARY.md and docs/adr/, or says "none".
     requires:
       - grill
 
@@ -117,11 +121,14 @@ artifacts:
       box per repository.
 
       Every slice's last criterion is "Guard tests green, no guard
-      assertion changed". Present the slices as a numbered list and get
-      them approved through AskUserQuestion. Checkboxes take the exact
-      "- [ ] " form. Leave the Base line empty; apply fills it. Finish by
-      running
-      `OPENSPEC_TELEMETRY=0 DO_NOT_TRACK=1 openspec validate <change> --strict`.
+      assertion changed". Present the slices as a numbered list and put the
+      verdict to the user through AskUserQuestion. Checkboxes take the exact
+      "- [ ] " form. Leave the Base line empty; apply fills it.
+
+      Done when the user has approved the slices, everything under
+      design.md's Tests to replace is deleted by a named slice, and
+      `OPENSPEC_TELEMETRY=0 DO_NOT_TRACK=1 openspec validate <change> --strict`
+      passes.
     requires:
       - design
 
@@ -156,8 +163,8 @@ apply:
     4. Run the full suite, then commit.
     5. Call the Skill tool with "mattpocock-skills:code-review". The fixed point is the start
        commit; the spec source is grill.md and design.md. It judges best
-       from a fresh session on a strong model; tell the user so. Fix the
-       findings in one follow-up commit. Do not loop the review.
+       from a fresh session on a strong model; tell the user so. The
+       review runs once: fix its findings in one follow-up commit.
     6. Tick the slice and update its issue.
 
     A slice that restructures surface files goes through impeccable: call
@@ -168,12 +175,16 @@ apply:
     After the last slice, call the Skill tool with
     "code-review-and-quality" over the diff from the Base commit. Its
     question here is whether the restructure removed complexity or only
-    moved it, and whether any guard test could no longer fail. Fix
-    critical and required findings in one commit. Do not loop it.
+    moved it, and whether any guard test could no longer fail. It runs
+    once: fix critical and required findings in one commit.
 
     A refactor that leaves both the old and the new form is unfinished;
-    the contract slice deletes the old one. When the work goes up as a pull
-    request, call the Skill tool with "pr" and give it grill.md and
-    design.md as well as the diff. After the last slice, offer the human
-    /retro; never run it yourself. Then tick the Ship boxes you completed,
-    and when every box is ticked offer /openspec-archive-change <change>.
+    the contract slice deletes the old one.
+
+    To finish:
+    1. When the work goes up as a pull request, call the Skill tool with
+       "pr" and give it grill.md and design.md as well as the diff.
+    2. Offer the human /retro, which only they can run.
+    3. Tick the Ship boxes you completed.
+    4. When every box is ticked, offer /openspec-archive-change <change>,
+       which is the human's to run.

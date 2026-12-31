@@ -1,20 +1,18 @@
 ---
 name: choosing-a-workflow
-description: Routes a piece of work to the right OpenSpec workflow schema among the seven this plugin installs — feature-flow, bugfix-flow, refactor-flow, spike-flow, upgrade-flow, setup-flow, and rapid-flow — or to impeccable when the work is only about how a surface looks or reads, and returns the change-creation command, the artifact chain it commits you to, and the guardrail most likely to force a reclassification later. Use when an OpenSpec change is about to be created, when asked which workflow or schema a task belongs to, when a change already underway now looks like the wrong kind of work, or on the raw request with no workflow named at all — an outage or a bug, a version bump, a cleanup or missing tests, a comparison between options, a small fix, a page that looks or reads wrong — because nothing selects a schema automatically. For editing config.yaml, authoring a new schema, or CLI setup, prefer configuring-openspec.
+description: Routes a piece of work to the right OpenSpec schema — feature, bugfix, refactor, spike, upgrade, setup, or rapid flow — or to impeccable when only a surface's look or wording changes. Use when an OpenSpec change is about to be created, when asked which workflow or schema fits, when a change already underway looks like the wrong kind of work, or on a raw request that names no workflow, because nothing selects a schema automatically. Raw requests include an outage or bug, something too slow, a new capability or a removal, a version bump, a cleanup or missing tests, a comparison between options, a small fix, and a page that looks or reads wrong. For editing config.yaml, authoring a schema, or CLI setup, use configuring-openspec.
 license: MIT
 compatibility: Requires the openspec CLI and a repository configured by /workflows:setup.
 metadata:
   author: workflows
-  version: "2.1"
+  version: "2.2"
 ---
 
 # Choosing a workflow
 
-Nobody remembers seven artifact chains and the work that belongs to none of them, so ask.
-
 OpenSpec has **no schema auto-selection**. The schema is fixed at the moment a change is created, and everything downstream — which artifacts exist, which gates must pass, what apply tracks — follows from that one word. A change created without a schema silently gets the project default, `feature-flow`, whatever kind of work it actually is.
 
-**This skill recommends and stops.** It returns the schema, the command to type, what the chain will ask, and the guardrail to watch. It does not create the change, write an artifact, or start the work.
+**This skill recommends and stops.** Its output is the answer under "What to return". Creating the change, writing an artifact, and starting the work are the person's to choose.
 
 ## Preflight
 
@@ -31,7 +29,7 @@ The list comes from wherever this repository plans, which may be a store: a sepa
 - **The command is missing or errors otherwise** → the repository is not set up. Say so and point at `/workflows:setup`, then stop.
 - **The seven `-flow` schemas are present** → route below.
 - **Only other schemas are present** (`feature`, `hotfix`, `craft-driven`, and the like) → the repository was set up by a release before 0.10.0, which shipped two more levels. Those schemas still work and this skill no longer routes to them. Say so, and point at `/workflows:setup` to install the seven flows.
-- **A schema you were about to recommend is absent** → recommend the nearest one that is present and say which is missing, rather than naming a schema that does not exist here.
+- **A schema you were about to recommend is absent** → recommend the nearest one the list shows, and say which is missing.
 
 Read `openspec/ROUTING.md` when it exists. A repository may have edited its own router, and the edited version wins over this skill.
 
@@ -49,7 +47,7 @@ Check this first.
 
 ## Route — first match wins
 
-The order is triage order, not preference. Take the first branch that matches and stop reading.
+The order is triage order, not preference. Classify by what changes, not by how the request is phrased: "add tests" is a `refactor-flow`, "make it faster" is a `bugfix-flow`, and "rework the layout" is impeccable's.
 
 1. **Production is broken now** — incident, outage, users blocked → mitigate first (roll back or flip the flag), then `bugfix-flow` with its Incident section
 2. **New repository or project bootstrap** — "init", "scaffold", "set up the project" → `setup-flow`
@@ -64,12 +62,16 @@ The order is triage order, not preference. Take the first branch that matches an
 
 Two branches catch most misroutes. An incident is also a bug, and rule 1 comes first because mitigation comes before diagnosis. A removal feels like a deletion, and rule 7 owns it because removing a capability changes promised behaviour.
 
+When two branches genuinely both match, ask **one** multiple-choice question naming the two candidates and what distinguishes them, then route.
+
+**Work that spans repositories is still one change with one schema.** Classify the whole behaviour, not each repository's share, and create it in the store those repositories share. Say that apply needs every named repository open: a workset in VS Code or Cursor, or `/add-dir` in Claude Code. With no shared store, it becomes one change per repository, each naming the others.
+
 ## What to return
 
-Return these five things in this order, each in a line or so, and stop. The guardrail is the part that saves the person, so nothing should bury it.
+Return these five things in this order, each in a line or so:
 
 1. **The schema**, and the rule number that chose it.
-2. **The command**, filled in — never a template:
+2. **The command**, filled in with this work and this schema:
    ```
    /openspec-new-change <the work, in a sentence>, using <schema>
    ```
@@ -80,34 +82,24 @@ Return these five things in this order, each in a line or so, and stop. The guar
 
 For work that never becomes a change, the answer is shorter: where it goes, the command, and what would turn it into a change.
 
-Then offer the next step rather than taking it: creating the change is one command, and it is theirs to run. If they ask what follows, it is `/openspec-continue-change <change>` once per artifact — one line, not a walkthrough.
-
-**Work that spans repositories is still one change with one schema.** Classify the whole behaviour, not each repository's share, and create it in the store those repositories share. Say that apply needs every named repository open: a workset in VS Code or Cursor, or `/add-dir` in Claude Code. With no shared store, it becomes one change per repository, each naming the others.
-
-When two branches genuinely both match, ask **one** multiple-choice question naming the two candidates and what distinguishes them, then route. Do not route on a guess and do not present a survey.
+Done when all five are given; the command is theirs to run. If they ask what follows, it is `/openspec-continue-change <change>` once per artifact — one line, not a walkthrough.
 
 ## Guardrails — the reclassifications
 
-Routing is not a decision to defend. Say which of these is most likely to fire, because the cost of missing one is an entire chain done under the wrong discipline.
+Missing one of these costs an entire chain done under the wrong discipline.
 
 - **`rapid-flow` → `feature-flow`** the moment a contract appears (specified behaviour, a public API, a data schema, a config key) or a decision grows real alternatives. Stop and recreate.
 - **`refactor-flow` → `feature-flow`** when a guard assertion at the external seam has to change. Shallow tests are replaced by design, so only guard tests count.
 - **`bugfix-flow` → `feature-flow`** when the fix changes promised behaviour rather than restoring it.
 - **`upgrade-flow` → `feature-flow`** for any deliberate behaviour change; an unknown surface gets a `spike-flow` change first.
 - **`spike-flow`** code is throwaway and never merges. Learnings graduate through a new `feature-flow` change.
-- **Any flow → impeccable** for the surface: a flow builds up to its presentation seam and calls impeccable for everything in front of it. A flow that starts writing surface code itself has left its lane.
+- **Any flow → impeccable** for the surface: a flow builds up to its presentation seam and calls impeccable for everything in front of it, in a slice of its own. A `feature-flow` grill opens with impeccable's `shape`.
 
-De-escalate as readily as you escalate. A `feature-flow` grill that shrinks to one decision should be recreated as `rapid-flow`; one that reveals a question in disguise, as `spike-flow`. One command against hours of ceremony.
+De-escalate as readily as you escalate. A `feature-flow` grill that shrinks to one decision should be recreated as `rapid-flow`; one that reveals a question in disguise, as `spike-flow`.
 
 ## Where to look
 
-- `references/chains.md` — the seven chains: artifacts and their real `requires` edges, the gate, the escape hatches, which skill each step calls, and the subagent it dispatches. Load once a schema is chosen and the person wants to run it, or to fill in the chain and gate lines of the answer above.
+- `references/chains.md` — each flow's chain, gate, and escape hatch, and the rules for driving a chain across sessions and stores. Load once a schema is chosen, to fill in the chain and gate lines of the answer above.
 - `references/model-effort.md` — which model and effort each phase wants, the one pin that already executes, and the settings that can defeat it. Load when asked about models, effort, cost, or why a gate produced something shallow.
 
 For configuring OpenSpec itself — `config.yaml` fields, authoring a schema, `.openspec.yaml`, CLI setup, or a config that is being ignored — hand over to `configuring-openspec` rather than answering here.
-
-## Guardrails for this skill
-
-- **Never invent a schema name.** Seven exist. If nothing fits, say the work does not match any installed schema and name the closest.
-- **Route on the work, not the words.** "Add tests" sounds like new work and is a `refactor-flow`; "make it faster" sounds like a feature and is a `bugfix-flow`; "rework the layout" sounds like a feature and is impeccable's. The classification follows what changes, not how the request is phrased.
-- **Recommend, then stop.** Creating the change, writing an artifact, and starting the work are separate acts the person chooses. This skill ends at the command.

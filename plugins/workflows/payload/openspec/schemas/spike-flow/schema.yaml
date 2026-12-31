@@ -1,5 +1,5 @@
 name: spike-flow
-version: 3
+version: 4
 description: >
   A timeboxed question answered by building or reading: logic, state,
   feasibility, library choice, or outside facts. question -> findings,
@@ -38,6 +38,9 @@ artifacts:
       Keep the template's last box, "Write findings.md". Archive warns while
       it is open, which is what stops a spike ending with no findings.
       Checkboxes take the exact "- [ ] " form.
+
+      Done when there is one question, the timebox is a duration or a
+      date, and every answer criterion has an experiment that could meet it.
     requires: []
 
   - id: findings
@@ -55,7 +58,9 @@ artifacts:
       - name any validated pure module worth lifting into real code;
       - name the follow-up change, usually feature-flow, or record a
         decision not to proceed.
-      Tick question.md's last box only once this file exists.
+      Done when every answer criterion in question.md is met or marked
+      unmet at expiry, and the disposition names a follow-up change or a
+      decision not to proceed. Tick question.md's last box then.
     requires:
       - question
 

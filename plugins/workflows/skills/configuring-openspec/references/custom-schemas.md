@@ -279,7 +279,7 @@ If a project schema is not picked up: confirm the directory is `openspec/schemas
 
 ## Community schemas
 
-Community schemas are distributed as standalone repositories, not vendored into OpenSpec. Install by copying the bundle into `openspec/schemas/<schema-name>/` and following that repo's README. Published examples include `intent-driven` (adds ADR review), `superpowers-bridge` (bridges to obra/superpowers execution skills, adds a retrospective artifact), `nanopm` (PM-first planning pipeline upstream of implementation), `e2e-runbooks` (capability-level test runbooks with timestamped run records), and `anvil` (TDD plus an adversarial review step emitting a `VERDICT:` line). Verify the current catalog in the project's customization docs before recommending one — the list moves.
+Community schemas are distributed as standalone repositories, not vendored into OpenSpec. Install by copying the bundle into `openspec/schemas/<schema-name>/` and following that repo's README. The current catalog is in the project's customization docs; read it there before recommending one, because the list moves.
 
 ## Manual validation checklist
 

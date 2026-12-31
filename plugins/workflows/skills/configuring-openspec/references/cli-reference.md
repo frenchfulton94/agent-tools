@@ -58,15 +58,7 @@ openspec validate --archived        # fail if any archived change has unchecked 
 
 `validate` options also include `--changes`, `--specs`, `--type`, `--json`, `--concurrency <n>` (default 6, or `OPENSPEC_CONCURRENCY`), and `--no-interactive`. It exits 1 when any item fails.
 
-A change with zero spec deltas fails validation unless its `.openspec.yaml` declares `skip_specs: true`.
-
-One message worth recognizing:
-
-```
-MODIFIED "<requirement>" omits scenario(s) the current spec still has: "<scenario>"
-```
-
-A `MODIFIED` requirement replaces the whole block, so it must carry every surviving scenario. Copy the named scenarios back into the delta from `openspec/specs/<capability-path>/spec.md`.
+`troubleshooting.md` explains the messages it prints.
 
 ## Workflow commands
 
@@ -128,7 +120,7 @@ A capability whose last requirement the change removes is retired and its spec f
 
 **Non-interactive runs:** an agent, a CI job, or any shell with stdin closed cannot answer the confirmation, so archive stops before touching anything and exits 1, naming the command to rerun. Pass the change name and `--yes` up front, carrying any other flags you were already using — `--skip-specs` and `--no-validate` change behavior, so a bare `--yes` rerun is not the same command.
 
-A change that permanently has no deltas should declare `skip_specs: true` rather than pass `--skip-specs` every time; it then archives with no flag at all.
+A change marked `skip_specs: true` archives with no flag at all.
 
 ## Stores, doctor, context, worksets
 

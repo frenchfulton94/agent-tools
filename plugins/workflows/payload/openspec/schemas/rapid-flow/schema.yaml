@@ -1,5 +1,5 @@
 name: rapid-flow
-version: 3
+version: 4
 description: >
   A small code change, one decision wide, touching no contract, done in
   one context window. proposal -> tasks -> apply. No specs artifact.
@@ -25,6 +25,8 @@ artifacts:
       needs no change at all: call the Skill tool with "impeccable",
       passing the command that fits and the surface, and delete this
       change.
+
+      Done when the Contract check line reads "No contract touched".
     requires: []
 
   - id: tasks
@@ -36,6 +38,8 @@ artifacts:
       a test where the behaviour is testable. A copy or configuration change
       may have none; say so. Checkboxes take the exact "- [ ] " form. Keep
       the template's Ship group.
+
+      Done when every step has a criterion someone else could check.
     requires:
       - proposal
 
@@ -43,18 +47,23 @@ apply:
   requires: [tasks]
   tracks: tasks.md
   instruction: |
-    Do it in this window. Note the start commit. Where behaviour is
-    testable, call the Skill tool with "tdd" and write the test first.
-    Typecheck and run the affected tests as you go. Run the full suite,
-    then commit. Call the Skill tool with "mattpocock-skills:code-review", with the start
-    commit as the fixed point and proposal.md as the spec source. It judges
-    best from a fresh session on a strong model; tell the user so. Fix the
-    findings in one follow-up commit. Do not loop the review. When the
-    change goes up as a pull request, call the Skill tool with "pr" and
-    give it proposal.md as well as the diff. Tick each step's box as it
-    lands, and the Ship boxes you completed at the end; leave for the human
-    any box that waits on someone else. If the change grew a contract or a
-    real decision on the way, stop and recreate it under feature-flow.
-    Offer the human /retro only if the change went sideways; never run it
-    yourself. When every box is ticked, offer
-    /openspec-archive-change <change>.
+    Do it in this window. If the change grows a contract or a real decision
+    on the way, stop and recreate it under feature-flow.
+
+    1. Note the start commit. Where behaviour is testable, call the Skill
+       tool with "tdd" and write the test first.
+    2. Typecheck and run the affected tests as you go, ticking each step's
+       box as it lands.
+    3. Run the full suite, then commit.
+    4. Call the Skill tool with "mattpocock-skills:code-review". The fixed
+       point is the start commit; the spec source is proposal.md. It judges
+       best from a fresh session on a strong model; tell the user so. The
+       review runs once: fix its findings in one follow-up commit.
+    5. When the change goes up as a pull request, call the Skill tool with
+       "pr" and give it proposal.md as well as the diff.
+    6. Tick the Ship boxes you completed, and leave for the human any box
+       that waits on someone else.
+    7. Where the change went sideways, offer the human /retro, which only
+       they can run.
+    8. When every box is ticked, offer /openspec-archive-change <change>,
+       which is the human's to run.

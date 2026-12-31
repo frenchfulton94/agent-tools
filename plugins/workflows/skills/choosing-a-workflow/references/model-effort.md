@@ -87,8 +87,10 @@ from the fallback machinery.
 
 - **`CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1`** makes Claude Code ignore frontmatter `model:` and
   run subagents on `CLAUDE_CODE_SUBAGENT_MODEL`, or on the main conversation's model when that
-  is unset. Without the force flag, `CLAUDE_CODE_SUBAGENT_MODEL` only supplies a model to
-  agents that name none, and the pin wins.
+  is unset. Setting it for cheap fan-out is common advice; in a repository this plugin
+  configured it collapses the design pin, so say so if the user raises it. Without the force
+  flag, `CLAUDE_CODE_SUBAGENT_MODEL` only supplies a model to agents that name none, and the
+  pin wins.
 - **The organisation's model allowlist.** When `availableModels` blocks `opus`, the agent runs
   on the first of these that applies: the newest permitted Opus, on providers that support the
   substitution; `CLAUDE_CODE_SUBAGENT_MODEL`, if set; the main conversation's model. An
@@ -111,28 +113,19 @@ subscription tier only if it changes the answer.
 
 **How a recommendation is actually applied**, when they ask or when the answer is "switch":
 
-1. `/clear` — **first**, not after. A model or effort switch made inside a full window
-   still drags that window into every following turn, so switching without clearing buys
-   much less than it looks like.
+1. `/clear` — **first**, because a switch made inside a full window drags that window into
+   every following turn. Skip this step between planning artifacts, and before a
+   single-session apply: both continue in the planning window.
 2. `/model` — model with up/down, that model's effort with left/right, one dialog.
    `/effort` alone covers the common case where only the depth is wrong.
 3. The `openspec-*` skill, **with the change name** — `/openspec-apply-change <change>` or
-   `/openspec-continue-change <change>`. Both infer the change from the conversation when the name is
-   omitted, and clearing is precisely what removes what they infer from.
+   `/openspec-continue-change <change>`. Clearing removed the conversation they would
+   otherwise infer it from.
 
 The biggest single switch in any chain is the gap between the last planning artifact and
-the first line of code — rules 1 and 2 above are that gap. A flow follows `tasks.md`'s
-Session line there: single-session apply continues in the planning window, so skip step 1,
-and multi-session runs each slice in a fresh session. Between *planning* artifacts, skip
-step 1: the flows want their planning run in one unbroken window. An effort change there
-normally keeps the prompt cache on current models; a model change re-reads the whole window
-uncached, so switch models only when the next artifact needs it. Clearing never loses chain
-state, because artifact status is pure filesystem existence. Confirm the result on the
-status line rather than assuming it.
-
-One piece of general tier advice does **not** apply in a repository this plugin configured:
-setting `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` for cheap fan-out would collapse the design
-pin. `CLAUDE_CODE_SUBAGENT_MODEL` on its own does not. Say so if the user raises it.
+the first line of code — rules 1 and 2 above are that gap. Inside the planning window, an
+effort change normally keeps the prompt cache on current models; a model change re-reads the
+whole window uncached, so switch models only when the next artifact needs it.
 
 Sources: `payload/agents/flow-design.md`, and the Claude Code docs under
 <https://code.claude.com/docs/en/>: `sub-agents` for the resolution order and the allowlist,

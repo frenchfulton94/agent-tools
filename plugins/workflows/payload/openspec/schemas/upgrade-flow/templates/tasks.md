@@ -13,7 +13,8 @@
 
 ## Rollback
 
-<!-- The revert procedure, usually the lockfile, and any point of no return. -->
+- **Revert:**
+- **Point of no return:**
 
 ## Ship
 

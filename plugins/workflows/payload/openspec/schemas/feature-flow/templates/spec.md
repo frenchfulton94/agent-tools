@@ -5,7 +5,7 @@
 ## ADDED Requirements
 
 ### Requirement: <!-- requirement name -->
-<!-- The behaviour, using SHALL or MUST. Assert error kinds, never user-facing wording. -->
+<!-- The behaviour, using SHALL or MUST. -->
 
 #### Scenario: <!-- scenario name -->
 - **WHEN** <!-- condition -->

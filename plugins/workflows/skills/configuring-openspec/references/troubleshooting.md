@@ -1,6 +1,6 @@
 # OpenSpec Troubleshooting
 
-Symptom first, then the cause, then the fix. Diagnose before editing — most "config ignored" reports are a dropped field or a precedence surprise, and a guessed fix leaves the real cause in place.
+Symptom first, then the cause, then the fix. Diagnose before editing: a guessed fix leaves the real cause in place.
 
 Contents:
 - [Diagnosing in three commands](#diagnosing-in-three-commands)
@@ -150,6 +150,6 @@ Do not edit the generated skill files: `openspec update` overwrites them.
 
 **Commands missing after migrating** — restart the IDE; skills are detected at startup. Then `openspec update`.
 
-**`openspec/project.md` was not migrated** — intentional, because it may hold hand-written content. Move the useful parts into `config.yaml`'s `context:` and `rules:`, then delete it. The change exists for reliability: `project.md` was passively read, while `context` is actively injected into every planning request.
+**`openspec/project.md` was not migrated** — intentional, because it may hold hand-written content. `config-reference.md` has the recipe for moving it.
 
 **Wanting a dry run** — run `openspec init` and decline the cleanup prompt to see the full detection summary with nothing changed.
