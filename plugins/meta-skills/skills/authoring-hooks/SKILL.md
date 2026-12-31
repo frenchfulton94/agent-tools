@@ -1,12 +1,12 @@
 ---
 name: authoring-hooks
-description: Creates, audits, and debugs Claude Code hooks — event selection, matcher syntax, handler configuration in settings.json or a plugin hooks.json, and the exit-code and JSON output contracts. Use when the user wants something to happen automatically at a point in the agent loop, wants to enforce a rule that plain instructions keep failing to enforce, wants to block or rewrite a tool call, wants to inject context at session start, wants to review or tighten hooks they already have, or has a hook that silently never fires, fires too often, or fires but does not block. Also use when the user says Claude keeps doing something despite being told not to, even if they never say "hook".
+description: Creates, audits, and debugs Claude Code hooks, in settings.json or a plugin's hooks.json. Use when the user wants something to happen automatically at a point in the agent loop, wants to block or rewrite a tool call, wants context injected at session start, wants existing hooks reviewed, or has a hook that never fires, fires too often, or fires but does not block. Also use when Claude keeps doing something despite being told not to, even if the user never says "hook".
 license: MIT
 ---
 
 # Authoring Hooks
 
-A hook is a handler Claude Code runs at a fixed point in the agent loop. Skills and memory files are advisory — a model can reason around them. A hook is executed by the harness, so it happens whether or not the model cooperates. That is the whole reason to reach for one.
+A hook is a handler Claude Code runs at a fixed point in the agent loop. Skills and memory files are advisory — a model can reason around them. A hook is executed by the harness, so it happens whether or not the model cooperates.
 
 Most broken hooks are not broken scripts. They are configured against the wrong event, matched with a pattern that never matches, or written to signal a decision in a way the harness ignores.
 
@@ -16,7 +16,7 @@ Most broken hooks are not broken scripts. They are configured against the wrong 
 |---|---|
 | A rule that holds every time, with no chance of being reasoned around | A hook |
 | A hard allow/deny on tools or paths | The permission system — `permissions.deny` in settings, not a hook |
-| Repeated multi-step know-how applied with judgment | A skill |
+| Repeated multi-step know-how applied with judgment | A skill — see `authoring-skills` |
 | A project fact the agent should always know | The project memory file |
 
 Hooks and permissions overlap but are not interchangeable. A `PreToolUse` hook that denies is a policy check that can be written in code; `permissions.deny` is a static rule the harness enforces without running anything. Prefer permissions when the rule is expressible as a pattern, and a hook when the decision needs to look at the file, the repository, or the command.
@@ -67,19 +67,23 @@ Three levels: event → matcher group → handler.
 }
 ```
 
-The same object goes in `~/.claude/settings.json`, `.claude/settings.json`, `.claude/settings.local.json`, a plugin's `hooks/hooks.json` (wrapped in an outer object that may add a `description`), or skill and agent frontmatter. Hooks from every source merge; they never replace each other. All matching hooks run in parallel, so a `deny` from one does not suppress another's side effects.
+The same object goes in `~/.claude/settings.json`, `.claude/settings.json`, `.claude/settings.local.json`, a plugin's `hooks/hooks.json` (wrapped in an outer object that may add a `description`; `authoring-plugins` covers the packaging), or skill and agent frontmatter. Hooks from every source merge; they never replace each other. All matching hooks run in parallel, so a `deny` from one does not suppress another's side effects.
+
+Start from a complete recipe in `references/patterns.md` when the task resembles one: format-on-write, blocking a dangerous command, session-start context, a test gate on `Stop`, protecting generated files, notifications, or a plugin-bundled hook.
 
 ## Exit codes
 
 | Exit | Meaning |
 |---|---|
-| `0` | Success. Stdout is parsed as JSON if it starts with `{` |
-| `2` | Blocking error. Stdout and any JSON are ignored; stderr is fed back to Claude |
-| anything else | Non-blocking error. Execution continues; the transcript shows a hook-error line |
+| `0` | Success. Stdout is applied as JSON when it is exactly one JSON object |
+| `2` | Blocking error, on events that can block. Stderr is the reason. JSON on stdout is still read, but it cannot turn a blocked tool call into an allowed one |
+| anything else | Non-blocking error; execution continues. Two exceptions: valid JSON on stdout decides the outcome, and `onFailure: "block"` makes the failure block |
 
 Exit `1` does not block. This is the single most common hook bug: the script uses the conventional Unix failure code, the tool runs anyway, and nothing looks wrong. Use `exit 2` to enforce policy. (`WorktreeCreate` is the exception — any non-zero exit aborts creation there.)
 
-Do not mix the two channels. Either exit with a code and write a message to stderr, or exit 0 and print a JSON object as the entire contents of stdout. JSON printed alongside exit 2 is discarded.
+A hook that crashes, times out, or has a wrong path also lets the action through. For a policy hook, set `"onFailure": "block"` on the `command`, `http`, or `mcp_tool` handler (v2.1.295+; v2.1.328+ for `mcp_tool`).
+
+Do not mix the two channels. Either exit with a code and write a message to stderr, or exit 0 and print a JSON object as the entire contents of stdout. Mixing them gives results that differ by event.
 
 ## JSON output
 
@@ -100,7 +104,7 @@ Decision fields differ by event family:
 - `PreToolUse` uses `hookSpecificOutput.permissionDecision` (`allow`, `deny`, `ask`, `defer`) with `permissionDecisionReason`. Across hooks, precedence is deny > defer > ask > allow. A hook can tighten permissions but never loosen them — `allow` does not override a deny rule.
 - `PermissionRequest` uses `hookSpecificOutput.decision.behavior`.
 
-Universal fields: `continue: false` stops Claude entirely and takes precedence over any decision field, with `stopReason` shown to the user (not to Claude); `systemMessage` surfaces a warning to the user; `suppressOutput` hides stdout from the transcript. Every output string is capped at 10,000 characters — longer content is written to a file and replaced with a preview and path.
+Universal fields: `continue: false` ends the turn after the hook runs, with `stopReason` shown to the user. It does not block a `PreToolUse` call, so return `permissionDecision: "deny"` as well. `systemMessage` surfaces a warning to the user, though some events discard it. `suppressOutput` has no effect. `additionalContext`, `systemMessage`, and plain stdout are each capped at 10,000 characters — longer content is written to a file and replaced with a preview and path.
 
 ## Matchers
 
@@ -109,7 +113,7 @@ A matcher is compared one of two ways, and which one it gets depends on the char
 - Only letters, digits, `_`, `-`, spaces, `,`, or `|` → **exact string**, or a `|`- or `,`-separated list of exact strings. `Bash`, `Edit|Write`.
 - Any other character → **unanchored JavaScript regex**. `^Notebook`, `mcp__memory__.*`.
 
-Consequences worth internalizing:
+Consequences:
 
 - `Edit.*` is a regex and matches `NotebookEdit` too. Write `^Edit$` when you mean only `Edit`.
 - `mcp__memory` contains only exact-match characters, so it is compared as a literal string and matches nothing. MCP matchers need the regex form: `mcp__memory__.*`.
@@ -135,7 +139,7 @@ Command hooks run with full user permissions and can touch anything the user can
 |---|---|
 | Never fires | Event name casing; matcher class (exact vs. regex); `if` set on a non-tool event, where the hook never runs; the plugin not reloaded after an edit; `/hooks` to confirm it registered at all |
 | Fires but does not block | `exit 1` instead of `exit 2`; an event that cannot block regardless of exit code |
-| Runs, but its output is ignored | JSON printed alongside exit 2; `additionalContext` not nested in `hookSpecificOutput`; anything other than the JSON object on stdout, including shell-profile banners |
+| Runs, but its output is ignored | `additionalContext` not nested in `hookSpecificOutput`; anything other than the JSON object on stdout, including shell-profile banners |
 | Fires far too often | An unanchored regex matcher — `Edit.*` catching `NotebookEdit`, or a bare `.*` |
 | Blocks forever | A `Stop` hook without a `stop_hook_active` guard; the harness overrides it after 8 consecutive blocks |
 | Reported as "command not found" | A relative path — use an absolute one, `${CLAUDE_PROJECT_DIR}`, or `${CLAUDE_PLUGIN_ROOT}` in a plugin; also check `chmod +x` |
@@ -150,18 +154,15 @@ Then run `bun scripts/validate_hooks.ts <config> --strict` for the configuration
 
 ## Auditing existing hooks
 
-- [ ] Every event name is spelled and cased exactly as documented
-- [ ] Every matcher is in the class its author intended, and anchored if it names a tool
-- [ ] Handler types are supported by their events (`SessionStart` and `Setup` accept only `command` and `mcp_tool`)
-- [ ] `if` appears only on tool events, where it is evaluated
-- [ ] Scripts signal blocking with exit 2, and never print JSON alongside it
-- [ ] `additionalContext` is nested inside `hookSpecificOutput`
-- [ ] Paths are absolute or go through `${CLAUDE_PROJECT_DIR}` / `${CLAUDE_PLUGIN_ROOT}`, and shell-form commands quote them
-- [ ] `Stop` and `SubagentStop` hooks check `stop_hook_active` before blocking
+Check every hook against every row of the debugging table above, then against these, which the table does not cover:
+
+- [ ] Handler types are supported by their events (`SessionStart` accepts only `command` and `mcp_tool`, and `Setup` only `command`)
+- [ ] `if` sits on the handler, and only on tool events and `PreSkillShellCommand`
+- [ ] Scripts that block with exit 2 print no JSON alongside it; policy hooks set `onFailure: "block"`
+- [ ] Shell-form commands quote their path placeholders
+- [ ] `SubagentStop` hooks check `stop_hook_active` too, not only `Stop`
 - [ ] No two `PreToolUse` hooks write `updatedInput` for the same tool — they run in parallel and the last to finish wins
 - [ ] Deletion pass, last: hooks that no longer fire on anything, and hooks whose rule is now covered by a permission rule
-
-Silent no-ops deserve their own line in the report. A hook that never fires reads exactly like a hook that is working.
 
 ## Verify
 
@@ -170,12 +171,4 @@ Before reporting done: the configuration validates, the handler was run against 
 ## Output contract
 
 - **Creating:** the configuration block and any script, plus one line stating what fires it, what it does, and what it blocks.
-- **Auditing:** findings per hook keyed to the debugging table above, then the diffs. Call out silent no-ops explicitly. If the configuration is sound, say so and stop.
-
-`references/patterns.md` has complete worked recipes — format-on-write, blocking a dangerous command, session-start context injection, a test gate on `Stop`, and a plugin-bundled hook. Start from one when the task resembles it.
-
-## Related skills
-
-- `authoring-plugins` — for bundling hooks into a distributable plugin. This skill is self-contained without it.
-- `authoring-skills` — for the advisory counterpart, when a rule does not need enforcing. Self-contained without it.
-- `authoring-subagents` — for hooks scoped to a single subagent. Self-contained without it.
+- **Auditing:** findings per hook keyed to the debugging table and checklist above, then the diffs. Give silent no-ops their own line: a hook that never fires reads exactly like one that works. If the configuration is sound, say so and stop.

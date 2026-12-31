@@ -14,7 +14,7 @@
  * --simulate spawns each command handler registered for <Event> with a synthetic payload on
  * stdin, then reports the exit code, whether stdout parsed as valid hook JSON, and what
  * Claude Code would do with the result. This catches the two faults static analysis cannot
- * see: a script that exits 1 expecting to block, and JSON printed alongside exit 2.
+ * see: a script that exits 1 expecting to block, and JSON mixed with a non-zero exit.
  *
  * Exit codes: 0 = clean (warnings allowed unless --strict), 1 = errors found (or warnings
  * found with --strict), 2 = usage error.
@@ -31,6 +31,7 @@ const EVENTS = [
 	'InstructionsLoaded',
 	'UserPromptSubmit',
 	'UserPromptExpansion',
+	'PreSkillShellCommand',
 	'MessageDisplay',
 	'PreToolUse',
 	'PermissionRequest',
@@ -40,6 +41,7 @@ const EVENTS = [
 	'PostToolBatch',
 	'Stop',
 	'StopFailure',
+	'Interrupt',
 	'SubagentStart',
 	'SubagentStop',
 	'TaskCreated',
@@ -48,11 +50,14 @@ const EVENTS = [
 	'Notification',
 	'ConfigChange',
 	'CwdChanged',
+	'DirectoryAdded',
 	'FileChanged',
 	'WorktreeCreate',
 	'WorktreeRemove',
 	'PreCompact',
 	'PostCompact',
+	'PreModelSwitch',
+	'PostModelSwitch',
 	'SessionEnd',
 	'Elicitation',
 	'ElicitationResult',
@@ -75,19 +80,24 @@ const NO_MATCHER = new Set<string>([
 	'CwdChanged',
 ]);
 
-/** Tool events — the only ones where an `if` condition is evaluated. */
-const TOOL_EVENTS = new Set<string>([
+/** The only events where an `if` condition is evaluated. */
+const IF_EVENTS = new Set<string>([
 	'PreToolUse',
 	'PostToolUse',
 	'PostToolUseFailure',
 	'PermissionRequest',
 	'PermissionDenied',
+	'PreSkillShellCommand',
 ]);
 
-/** Events where exit 2 blocks something. Everything else ignores it. */
+/**
+ * Events where exit 2 blocks something. Everything else ignores it, `PermissionRequest`
+ * included: it is decided only by the JSON `decision` object.
+ */
 const BLOCKING = new Set<string>([
 	'PreToolUse',
-	'PermissionRequest',
+	'PreSkillShellCommand',
+	'PreModelSwitch',
 	'UserPromptSubmit',
 	'UserPromptExpansion',
 	'Stop',
@@ -101,6 +111,7 @@ const BLOCKING = new Set<string>([
 	'Elicitation',
 	'ElicitationResult',
 	'WorktreeCreate',
+	'WorktreeRemove',
 ]);
 
 const ALL_TYPES = new Set(['command', 'http', 'mcp_tool', 'prompt', 'agent']);
@@ -108,21 +119,25 @@ const ALL_TYPES = new Set(['command', 'http', 'mcp_tool', 'prompt', 'agent']);
 const NO_MODEL_HANDLERS = new Set<string>([
 	'ConfigChange',
 	'CwdChanged',
+	'DirectoryAdded',
 	'Elicitation',
 	'ElicitationResult',
 	'FileChanged',
 	'InstructionsLoaded',
+	'Interrupt',
+	'MessageDisplay',
 	'Notification',
 	'PreCompact',
 	'PostCompact',
+	'PreModelSwitch',
+	'PostModelSwitch',
+	'PreSkillShellCommand',
 	'SessionEnd',
 	'StopFailure',
 	'SubagentStart',
 	'WorktreeCreate',
 	'WorktreeRemove',
 ]);
-/** Events that accept only `command` and `mcp_tool`. */
-const COMMAND_OR_MCP_ONLY = new Set<string>(['SessionStart', 'Setup']);
 
 /** Matchers compared as exact strings rather than regexes contain only these characters. */
 const EXACT_MATCH_RE = /^[A-Za-z0-9_\-, |]+$/;
@@ -237,13 +252,17 @@ function checkHandler(event: string, handler: Handler, source: string): void {
 		return;
 	}
 
-	if (COMMAND_OR_MCP_ONLY.has(event) && type !== 'command' && type !== 'mcp_tool') {
+	if (event === 'Setup' && type !== 'command') {
+		errors.push(`${event}: accepts only command handlers, not '${type}'`);
+	} else if (event === 'SessionStart' && type !== 'command' && type !== 'mcp_tool') {
 		errors.push(`${event}: accepts only command and mcp_tool handlers, not '${type}'`);
+	} else if (event === 'PermissionRequest' && type === 'agent') {
+		errors.push(`${event}: skips 'agent' handlers — use command, http, or mcp_tool to decide`);
 	} else if (NO_MODEL_HANDLERS.has(event) && (type === 'prompt' || type === 'agent')) {
 		errors.push(`${event}: does not accept '${type}' handlers`);
 	}
 
-	if (handler.if !== undefined && !TOOL_EVENTS.has(event)) {
+	if (handler.if !== undefined && !IF_EVENTS.has(event)) {
 		errors.push(
 			`${event}: \`if\` is evaluated only on tool events, so this handler never runs — remove it or move the hook to a tool event`,
 		);
@@ -256,6 +275,14 @@ function checkHandler(event: string, handler: Handler, source: string): void {
 		warnings.push(`${event}: \`once\` is honored only in skill frontmatter and is ignored here`);
 	}
 
+	if (
+		handler.onFailure !== undefined &&
+		handler.onFailure !== 'continue' &&
+		handler.onFailure !== 'block'
+	) {
+		errors.push(`${event}: \`onFailure\` accepts only 'continue' or 'block'`);
+	}
+
 	if (type === 'command') {
 		const command = str(handler.command);
 		if (!command) {
@@ -265,7 +292,7 @@ function checkHandler(event: string, handler: Handler, source: string): void {
 				`${event}: command '${command}' is a relative path and resolves against an unpredictable cwd — use an absolute path, \${CLAUDE_PROJECT_DIR}, or \${CLAUDE_PLUGIN_ROOT}`,
 			);
 		}
-		if (handler.async === true && BLOCKING.has(event)) {
+		if (handler.async === true && (BLOCKING.has(event) || event === 'PermissionRequest')) {
 			warnings.push(
 				`${event}: an async handler cannot block or return a decision, so its blocking output is discarded`,
 			);
@@ -307,14 +334,6 @@ function checkHandler(event: string, handler: Handler, source: string): void {
 	const timeout = handler.timeout;
 	if (timeout !== undefined && (typeof timeout !== 'number' || timeout <= 0)) {
 		errors.push(`${event}: \`timeout\` must be a positive number of seconds`);
-	}
-	if (typeof timeout === 'number') {
-		if (event === 'UserPromptSubmit' && timeout > 30) {
-			warnings.push(`${event}: timeout ${timeout}s exceeds this event's 30s cap`);
-		}
-		if (event === 'MessageDisplay' && timeout > 10) {
-			warnings.push(`${event}: timeout ${timeout}s exceeds this event's 10s cap`);
-		}
 	}
 }
 
@@ -466,15 +485,22 @@ async function simulate(
 		} else if (exitCode === 2) {
 			if (looksJson) {
 				warnings.push(
-					`--simulate ${event}: '${label}' printed JSON alongside exit 2, where JSON is discarded — stderr is used as the reason`,
+					`--simulate ${event}: '${label}' printed JSON alongside exit 2 — the fields are still read, and the result differs by event; use one channel`,
 				);
-				lines.push('- **verdict:** blocks via exit 2; the JSON on stdout is discarded');
-			} else if (BLOCKING.has(event)) {
+			}
+			if (BLOCKING.has(event)) {
 				lines.push('- **verdict:** blocks, with stderr as the reason');
 			} else {
 				warnings.push(`--simulate ${event}: '${label}' exits 2, but ${event} cannot block`);
 				lines.push(`- **verdict:** exits 2, but ${event} cannot block — stderr is shown and nothing stops`);
 			}
+		} else if (handler.onFailure === 'block') {
+			lines.push(`- **verdict:** exit ${exitCode} is a failure, and onFailure: "block" blocks the action`);
+		} else if (parsed !== null) {
+			warnings.push(
+				`--simulate ${event}: '${label}' exits ${exitCode} with JSON on stdout — the exit code is ignored and the JSON decides; exit 0 instead`,
+			);
+			lines.push(`- **verdict:** exit ${exitCode} is ignored; the JSON output decides`);
 		} else {
 			if (BLOCKING.has(event)) {
 				errors.push(

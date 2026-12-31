@@ -1,5 +1,7 @@
 # Plugin manifest reference
 
+Checked on 2026-12-30 against the Claude Code docs. Version notes mark when a behavior arrived.
+
 Contents:
 - [Full schema](#full-schema)
 - [Required and metadata fields](#required-and-metadata-fields)
@@ -41,11 +43,15 @@ Contents:
 | `name` | string | The only required field. Kebab-case, no spaces. Namespaces components as `plugin:component`. If the marketplace entry uses a different name, **the marketplace entry name is what `enabledPlugins` and `/plugin` key on.** |
 | `$schema` | string | Ignored at load time; editor tooling only |
 | `displayName` | string | v2.1.143+. UI only — never used for namespacing or lookup. Falls back to `name` |
-| `version` | string | Optional semver. See versioning in SKILL.md |
+| `version` | string | Optional; not checked against semver. See versioning in SKILL.md |
 | `description` | string | |
 | `author` | object | `{name, email?, url?}` |
 | `homepage`, `repository`, `license`, `keywords` | | `keywords` is an array — a string here is a load error |
 | `defaultEnabled` | boolean | v2.1.154+. Default `true`; `false` installs the plugin disabled |
+| `engines` | object | v2.1.323+. Semver range of Claude Code versions the plugin works on: `{ "claude-code": ">=2.1.323" }`. v2.0.15 through v2.1.75 reject a manifest that has it |
+| `network` | object | v2.1.328+. Declares the hosts the plugin reaches; it allows and blocks nothing |
+| `metadata` | object | Free-form data Claude Code does not read |
+| `icon`, `documentationUrl`, `supportUrl`, `privacyPolicyUrl`, `termsOfServiceUrl` | string | Used only for a listing in Anthropic's plugin directory |
 
 Unrecognized top-level fields are ignored, so one file can double as an npm `package.json` or an MCPB/DXT manifest. `claude plugin validate` reports them as warnings with did-you-mean suggestions; `--strict` promotes those warnings to errors.
 
@@ -56,19 +62,17 @@ Unrecognized top-level fields are ignored, so one file can double as an npm `pac
 | Field | Type | Replace or add? |
 |---|---|---|
 | `skills` | string \| array | **Adds to** the default `skills/` scan |
-| `commands` | string \| array | **Replaces** `commands/` |
-| `agents` | string \| array | **Replaces** `agents/` |
+| `commands` | string \| array \| object | **Replaces** `commands/` |
+| `agents` | string \| array | **Replaces** `agents/`. Entries are `.md` files, not directories |
 | `workflows` | string \| array | **Replaces** `workflows/` |
 | `outputStyles` | string \| array | **Replaces** `output-styles/` |
-| `hooks` | string \| array \| object | Own merge rules |
-| `mcpServers` | string \| array \| object | Own merge rules |
-| `lspServers` | string \| array \| object | Own merge rules |
+| `hooks` | string \| array \| object | Loads together with `hooks/hooks.json` |
+| `mcpServers` | string \| array \| object | Loads together with `.mcp.json`; a later server of the same name wins |
+| `lspServers` | string \| array \| object | Loads together with `.lsp.json` |
 | `experimental.themes` | string \| array | **Replaces** |
 | `experimental.monitors` | string \| array | **Replaces** |
 
 All paths are relative to the plugin root and must start with `./`. Absolute paths fail with `Path errors → All paths must be relative and start with ./`.
-
-To keep a default directory *and* add another for a replacing field, list both: `"commands": ["./commands/", "./extras/"]`.
 
 One exception to the `skills` add-behavior: for a marketplace entry whose `source` resolves to the marketplace root, declaring specific subdirectories replaces the default scan instead of adding to it.
 
@@ -87,7 +91,7 @@ Values prompted at enable time and substituted into configs.
 }
 ```
 
-Keys must be valid identifiers. Per-key fields: `type` (required — `string`, `number`, `boolean`, `directory`, `file`), `title` (required), `description` (required), plus optional `sensitive`, `required`, `default`, `multiple`, `min`, `max`.
+Keys must be valid identifiers. Per-key fields: `type` (required — `string`, `number`, `boolean`, `directory`, `file`), `title` (required), `description` (required), plus optional `sensitive`, `required`, `default`, `options` (v2.1.271+), `multiple`, `min`, `max`.
 
 Substitution is `${user_config.KEY}` in MCP and LSP configs and in hook commands; non-sensitive values also substitute in skill and agent content. Every value is exported to hook processes as `CLAUDE_PLUGIN_OPTION_<KEY>` with the key uppercased.
 
@@ -109,7 +113,7 @@ Storage: non-sensitive values land in `pluginConfigs[<plugin-id>].options` in us
 { "dependencies": ["helper-lib", { "name": "secrets-vault", "version": "~2.1.0" }] }
 ```
 
-Entries are a bare plugin name or `{name, version}`. Installing or enabling a plugin writes `true` into `enabledPlugins` for its dependencies. Cross-marketplace dependencies require the depended-on marketplace to list the dependent in `allowCrossMarketplaceDependenciesOn`.
+Entries are `"name"`, `"name@marketplace"`, or `{name, marketplace, version}`. Installing or enabling a plugin writes `true` into `enabledPlugins` for its dependencies. Cross-marketplace dependencies require the depended-on marketplace to list the dependent in `allowCrossMarketplaceDependenciesOn`.
 
 ## Per-component config files
 
@@ -127,7 +131,7 @@ Entries are a bare plugin name or `{name, version}`. Installing or enabling a pl
 }
 ```
 
-A malformed `hooks/hooks.json` prevents the entire plugin from loading, not just its hooks.
+With a malformed `hooks/hooks.json`, the plugin loads without the hooks in that file and reports the error in the `/plugin` **Errors** tab.
 
 **`.mcp.json`** — standard MCP server definitions. Plugin-bundled tools are exposed under a scoped name: plugin `my-plugin` + server key `db` + tool `query` becomes `mcp__plugin_my-plugin_db__query`. A hook matcher written against the bare server key never fires; use `mcp__plugin_my-plugin_db__.*`. An `mcp_tool` hook's `server` field takes `plugin:my-plugin:db`.
 
@@ -139,4 +143,4 @@ A malformed `hooks/hooks.json` prevents the entire plugin from loading, not just
 
 **`themes/*.json`** — `{name, base, overrides}`, persisted as `custom:<plugin-name>:<slug>` and read-only.
 
-**Plugin agent frontmatter** supports `name`, `description`, `model`, `effort`, `maxTurns`, `tools`, `disallowedTools`, `skills`, `memory`, `background`, and `isolation`. `hooks`, `mcpServers`, and `permissionMode` are ignored for plugin-shipped agents for security reasons. A same-named agent in `.claude/agents/` or `~/.claude/agents/` overrides the plugin's.
+**Plugin agent frontmatter** supports `name`, `description`, `model`, `effort`, `maxTurns`, `tools`, `disallowedTools`, `skills`, `memory`, `background`, `omitClaudeMd`, and `isolation`. `hooks`, `mcpServers`, `permissionMode`, and `initialPrompt` are ignored for plugin-shipped agents for security reasons. A same-named agent in `.claude/agents/` or `~/.claude/agents/` overrides the plugin's.

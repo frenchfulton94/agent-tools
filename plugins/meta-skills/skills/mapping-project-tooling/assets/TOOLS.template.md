@@ -1,8 +1,8 @@
 # TOOLS.md
 
 Canonical map of this project's stack, commands, and agent capabilities. Every entry
-cites the file it came from. Read this before changing dependencies, scripts, build
-config, test setup, or deployment.
+cites the file it came from. Read this before starting work in this repo, and again
+before changing dependencies, scripts, build config, test setup, or deployment.
 
 Last verified: [YYYY-MM-DD] against [commit sha, or "working tree"]
 

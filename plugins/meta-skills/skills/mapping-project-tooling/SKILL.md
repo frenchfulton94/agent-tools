@@ -1,6 +1,6 @@
 ---
 name: mapping-project-tooling
-description: Creates and maintains TOOLS.md, a repo-root assistant-neutral map of a project's package manager, framework and layout conventions, commands, key dependencies, and available agent capabilities, derived from evidence found in the repository. Use when the user wants a TOOLS.md or tools.md stack-context file for coding agents, wants one audited or refreshed after it drifted from the code, or is swapping the package manager, replacing a dependency, or migrating framework, router, or deploy target in a repo that has one. Also use on symptoms where the file is never named — agents running the wrong package manager, writing to the wrong directory for the project's router, installing a deprecated or duplicate library when one is already installed, or re-asking about the stack every session. Also for setting up shared project context across Claude Code, Codex, and Cursor.
+description: Creates and maintains TOOLS.md, a repo-root map of a project's package manager, layout conventions, commands, key dependencies, and agent capabilities, derived from evidence in the repository and readable by any coding agent. Use when the user wants a TOOLS.md or one shared stack file for Claude Code, Codex, and Cursor, wants it refreshed after it drifted, or is swapping the package manager, a dependency, the framework, router, or deploy target in a repo that has one. Also use on symptoms where the file is never named — agents running the wrong package manager, writing to the wrong directory for the router, installing a library the project already has, or re-asking about the stack every session.
 license: MIT
 ---
 
@@ -8,7 +8,7 @@ license: MIT
 
 Produces and maintains `TOOLS.md` at a repository root: a short, assistant-neutral map of the project's package manager, layout conventions, commands, key dependencies, and available agent capabilities. Every line in it is traceable to a file in the repo, so a later agent reads facts instead of guessing defaults.
 
-Three layers stay distinct: **this skill** (how to build the file), **`TOOLS.md`** (the artifact), and **the later agent** that reads `TOOLS.md` before touching dependencies, scripts, or config. Instructions aimed at that later agent belong in the file, not in this skill.
+The reader of `TOOLS.md` is a later agent, about to touch dependencies, scripts, or config, without this skill loaded. Instructions aimed at that agent belong in the file, not in this skill.
 
 ## Artifact name
 
@@ -63,9 +63,9 @@ When evidence is missing, thin, or contradictory, do not settle it by picking th
 
 ## Stage 2: Inventory agent capabilities
 
-Start from what you can actually invoke. The skills, tools, MCP servers, and subagents available to you are already in your context — enumerate those. Do not scan `.claude/` to discover them: a directory scan returns names without descriptions, misses everything provided outside the repo, and lists things that may not be loadable at all.
+Start from what you can actually invoke. The skills, tools, MCP servers, and subagents available to you are already in your context — enumerate those first. A scan of `.claude/` is not a substitute: directory names carry no descriptions, and the scan misses everything provided outside the repo.
 
-The repo answers one question only: whether each capability travels with the project.
+Then read the repo's own config (`.mcp.json`, `.claude/skills/`, `.claude/agents/`) for two things: whether each capability travels with the project, and what the project declares that you cannot load.
 
 | Available to you and… | Record it as |
 |---|---|
@@ -74,7 +74,7 @@ The repo answers one question only: whether each capability travels with the pro
 
 That split matters because `TOOLS.md` is committed. A capability you happen to have is not one a teammate has, and an unconditional entry for it makes the file wrong for every other reader. When such a capability is load-bearing for work here, the fix is to commit it to the repo and then list it.
 
-The reverse case is just as common: repo config declares capabilities your agent cannot load. Record those from the config, marked conditional, because another agent on the same repo will have them.
+The reverse case is just as common: repo config declares capabilities your agent cannot load. Read each one's own description, and record it marked conditional, because another agent on the same repo will have them.
 
 Give each entry this project's policy on when to reach for it rather than a copy of the description you already have — "writing or altering a migration; it enforces the reversible-migration rule this repo requires." An entry you cannot phrase in terms of a task in this repo does not belong in the file.
 
@@ -107,7 +107,7 @@ Default to this advisory pointer rather than a hook. It is the one mechanism tha
 
 ## Keeping it current
 
-A stale `TOOLS.md` is worse than none, because it produces confidently wrong instructions with an authoritative file behind them. The staleness triggers live in the file's own maintenance section, supplied by the template, so the agent making a change reads them there rather than needing this skill loaded. That placement is deliberate: maintenance fires as a side effect of other work, and nobody asks for it by name.
+A stale `TOOLS.md` is worse than none, because it produces confidently wrong instructions with an authoritative file behind them. The staleness triggers live in the file's own maintenance section, supplied by the template, because maintenance happens as a side effect of other work.
 
 When a change you are making hits one of those triggers, update the affected lines in the same change and refresh `Last verified`. Scope the edit to what changed — a full regeneration churns unrelated lines and buries the real diff in review.
 
@@ -115,12 +115,15 @@ When a change you are making hits one of those triggers, update the affected lin
 
 If you can execute code, run `python3 scripts/check_tools_md.py <repo-root>` (stdlib only, no install). It reports commands that no longer exist, dependency and version mismatches, package-manager contradictions, directory claims that do not match the tree, and whether the manifest changed more recently than `TOOLS.md`. Exit 0 clean, 1 drift found, 2 error. Add `--json` for machine-readable output.
 
-Otherwise, or as a final pass, check by hand:
+If you cannot run it, check what it covers by hand:
 
 - [ ] Every command in the file exists in the manifest scripts, Makefile, or task file
 - [ ] The package manager matches the lockfile, and no command anywhere in the file uses a different one
 - [ ] Every dependency named is in the manifest, at the version the lockfile resolved
 - [ ] Every directory convention named matches directories that exist
+
+Either way, check what no script can see:
+
 - [ ] Each capability entry has a when-to-reach-for-it line
 - [ ] Unknowns are marked unknown, not filled with a plausible default
 - [ ] Nothing is addressed to one assistant by name; no product-specific frontmatter or syntax

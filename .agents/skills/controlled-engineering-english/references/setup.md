@@ -9,8 +9,7 @@ Steps 1 to 3 produce proposals. Step 4 is the only step that writes.
 
 ## Step 1: Locate
 
-Follow the discovery chain first: an `AGENTS.md` pointer line (or the
-harness's memory-file equivalent), then `docs/GLOSSARY.md`.
+Follow the chain in SKILL.md Step 2 first.
 
 - **A glossary exists.** Read it. Extend it; do not restructure it. If another
   skill owns it, say so and hand the edit to that skill.

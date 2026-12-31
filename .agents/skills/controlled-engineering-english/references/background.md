@@ -11,6 +11,7 @@ Contents:
 - [Why the glossary is a separate file the project owns](#why-the-glossary-is-a-separate-file-the-project-owns)
 - [Why Vale is optional](#why-vale-is-optional)
 - [Standing caveats](#standing-caveats)
+- [Rules version history](#rules-version-history)
 
 ## Where the two-part architecture comes from
 
@@ -88,3 +89,12 @@ another tool's rules could be added without touching the glossary.
 - The published benefit numbers for controlled languages come from aerospace
   and manufacturing documentation. They are suggestive for software
   documentation and not evidence about it.
+
+## Rules version history
+
+| Version | Date | Change |
+|---|---|---|
+| 1.3 | 2026-12-30 | G-S1: the limit is 25 words or fewer everywhere, matching the Vale rule. Some passages said "under 25". The dictionary's separate version line was removed; `rules.md` carries the version for both. |
+| 1.2 | 2026-08-20 | Spec prose: added the boundary rule for tool-owned scenario formats. Dictionary: the modify and remove families moved to a case-sensitive rule so ALL-CAPS delta keywords (OpenSpec's ADDED / MODIFIED / REMOVED / RENAMED) are not rewritten as vocabulary violations. |
+| 1.1 | 2026-08-20 | G-P1: added the hedges the first pilot found in real prose — "probably", "it is recommended", "should be posted". The original token list was written from imagination and caught none of them. |
+| 1.0 | 2026-08-20 | First rule set, drafted from the frozen design. Not yet reviewed line by line. |

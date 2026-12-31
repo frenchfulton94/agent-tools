@@ -1,6 +1,6 @@
 ---
 name: managing-project-memory
-description: Audits, improves, and creates CLAUDE.md files and the rest of a repo's project memory — CLAUDE.local.md, AGENTS.md, .claude/rules — the instruction files coding agents load at session start. Use when the user asks to audit, fix, shrink, restructure, write, or init a CLAUDE.md, when memory files are bloated, stale, or ignored, when deciding whether guidance belongs in memory, a skill, a rules file, or a hook, when capturing what a session revealed so the next session has it, or when setting up a repo so agents behave consistently. Also use on symptoms alone — "the agent keeps forgetting our conventions", "it ignores our style guide", "I repeat the same setup every session".
+description: Audits, trims, and writes the instruction files coding agents load at session start — CLAUDE.md, CLAUDE.local.md, AGENTS.md, .claude/rules. Use when the user asks to create, audit, or shrink one, when deciding whether guidance belongs in memory, a skill, a rules file, or a hook, or when capturing what a session revealed so the next one has it. Also use on symptoms alone — "the agent keeps forgetting our conventions", "it ignores our style guide", "I repeat the same setup every session".
 license: MIT
 ---
 
@@ -19,7 +19,7 @@ Design against the mechanics, not folklore. Read `references/mechanics.md` when 
 - `.claude/rules/*.md` files with `paths:` frontmatter load **only when matching files are touched** — this is the actual context-saving mechanism for path-specific guidance.
 - After context compaction, the root memory file is re-injected, but path-scoped rules are lost until re-triggered — keep universally-critical rules in the root.
 - HTML comments are stripped before the agent sees the file — free for maintainer notes.
-- For cross-agent repos, keep one source of truth: put shared content in AGENTS.md and make CLAUDE.md `@AGENTS.md` plus Claude-specific lines (or symlink).
+- For cross-agent repos, keep one source of truth in AGENTS.md. Claude Code reads it directly when no CLAUDE.md or CLAUDE.local.md exists in the working directory or above (v2.1.277+). **Adding either file switches that off**, so a repo that needs Claude-specific lines puts `@AGENTS.md` at the top of its CLAUDE.md.
 
 ## What belongs
 
@@ -41,9 +41,9 @@ Memory is one of five homes. Route before writing:
 | Content | Home | Why |
 |---|---|---|
 | Facts needed in every session | Memory file | Always loaded, paid on every turn |
-| Multi-step procedures, techniques | A skill | Loads only when triggered |
+| Multi-step procedures, techniques | A skill — see `authoring-skills` | Loads only when triggered |
 | Guidance tied to specific paths | `.claude/rules/` with `paths:` | Loads only with those files |
-| Rules that must never be skipped | A hook | Enforced, not advisory |
+| Rules that must never be skipped | A hook — see `authoring-hooks` | Enforced, not advisory |
 | Personal or machine-specific settings | `CLAUDE.local.md` (gitignored) | Doesn't burden teammates' context |
 
 ## Creating from scratch
@@ -60,8 +60,8 @@ Starter templates by project type, each line pre-justified: `references/template
 Produce the report **before** editing anything — the user decides on evidence, not on a diff fait accompli.
 
 1. **Discover all files:** every `CLAUDE.md` variant across hierarchy levels (user, project, local, subdirectories), `.claude/rules/`, `AGENTS.md`. If you can execute code, `bun scripts/audit_memory.ts <repo-root>` collects inventory, line counts, import graph, and mechanical red flags; otherwise gather the same by hand.
-2. **Score** against the rubric in `references/rubric.md` — six weighted criteria totaling 100 points, plus pass/fail mechanics gates (no cross-level contradictions, local file gitignored, rules path-scoped, imports within depth).
-3. **Report:** score with per-criterion evidence, red flags (stale paths, commands that would fail, template boilerplate, duplicated guidance), and the routing opportunities.
+2. **Rate** against the rubric in `references/rubric.md` — six criteria, each met, partial, or missing, plus pass/fail mechanics gates (no cross-level contradictions, local file gitignored, rules path-scoped, imports within depth).
+3. **Report:** rating with evidence per criterion, red flags (stale paths, commands that would fail, template boilerplate, duplicated guidance), and the routing opportunities.
 4. **Then propose diffs**, each with a one-line why tied to a criterion. Cuts are the usual bulk of the value: worked before/after examples are in `references/examples.md`.
 
 ## Capturing session learnings
@@ -77,13 +77,8 @@ In Claude Code, a quick "remember that…" routes to auto memory while an explic
 ## Verify
 
 - **Always:** cold-read the final file as a brand-new agent would — no repo knowledge, no conversation context. Every line must be actionable without asking a question. Check commands against the repo's actual config files (a documented command that fails teaches the agent to distrust the whole file).
-- **If you can run clean-context agents:** give one the revised file plus a representative task touching a documented convention; check it uses the documented command/convention rather than guessing. An A/B against the old file on the same task is the strongest evidence a trim didn't lose anything load-bearing. (This skill ships its own test material in `evals/` — maintainers rerun it after edits.)
+- **If you can run clean-context agents:** give one the revised file plus a representative task touching a documented convention; check it uses the documented command/convention rather than guessing. An A/B against the old file on the same task is the strongest evidence a trim didn't lose anything load-bearing.
 
 ## Output contract
 
 Deliver, in order: (1) the audit report or discovery summary (for a learnings pass, the specific fact being captured); (2) the new/updated file content, or diffs each with a why; (3) the routed-content list — what moved out to skills/rules/hooks and why; (4) the final line count against the 200-line target. For audits where the file is already lean and current, say so — do not invent cuts to justify the exercise.
-
-## Related skills
-
-- `authoring-skills` — for content routed out of memory into an Agent Skill. Self-contained without it.
-- `improving-prompts` — for system prompts and agent instructions that aren't memory files. Self-contained without it.

@@ -1,5 +1,7 @@
 # Hook handler reference
 
+Checked on 2026-12-30 against the Claude Code docs. Version notes mark when a behavior arrived.
+
 Contents:
 - [Which events accept which handler](#which-events-accept-which-handler)
 - [Fields common to all handlers](#fields-common-to-all-handlers)
@@ -13,33 +15,37 @@ Contents:
 
 ## Which events accept which handler
 
-**All five types** (`command`, `http`, `mcp_tool`, `prompt`, `agent`): `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `PostToolBatch`, `PermissionRequest`, `PermissionDenied`, `Stop`, `SubagentStop`, `TaskCreated`, `TaskCompleted`, `TeammateIdle`, `UserPromptSubmit`, `UserPromptExpansion`.
+**All five types** (`command`, `http`, `mcp_tool`, `prompt`, `agent`): `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `PostToolBatch`, `PermissionDenied`, `Stop`, `SubagentStop`, `TaskCreated`, `TaskCompleted`, `TeammateIdle`, `UserPromptSubmit`, `UserPromptExpansion`.
 
-**`command`, `http`, `mcp_tool` only** (no `prompt` or `agent`): `ConfigChange`, `CwdChanged`, `Elicitation`, `ElicitationResult`, `FileChanged`, `InstructionsLoaded`, `Notification`, `PreCompact`, `PostCompact`, `SessionEnd`, `StopFailure`, `SubagentStart`, `WorktreeCreate`, `WorktreeRemove`.
+**Every type except `agent`**: `PermissionRequest`. An `agent` handler there is skipped, and a `prompt` handler's `ok: false` does not deny the request.
 
-**`command` and `mcp_tool` only**: `SessionStart`, `Setup`.
+**`command`, `http`, `mcp_tool` only** (no `prompt` or `agent`): `ConfigChange`, `CwdChanged`, `DirectoryAdded`, `Elicitation`, `ElicitationResult`, `FileChanged`, `InstructionsLoaded`, `Interrupt`, `MessageDisplay`, `Notification`, `PreCompact`, `PostCompact`, `PreModelSwitch`, `PostModelSwitch`, `PreSkillShellCommand`, `SessionEnd`, `StopFailure`, `SubagentStart`, `WorktreeCreate`, `WorktreeRemove`.
+
+**`command` and `mcp_tool` only**: `SessionStart`. **`command` only**: `Setup`.
 
 ## Fields common to all handlers
 
 | Field | Required | Notes |
 |---|---|---|
 | `type` | yes | `command`, `http`, `mcp_tool`, `prompt`, `agent` |
-| `if` | no | Permission-rule syntax; evaluated only on tool events — see below |
+| `if` | no | Permission-rule syntax; evaluated only on tool events and `PreSkillShellCommand` — see below |
 | `timeout` | no | Seconds. Default 600 for `command`, `http`, `mcp_tool`; 30 for `prompt`; 60 for `agent` |
 | `statusMessage` | no | Replaces the default spinner text |
-| `once` | no | Runs once per session then unregisters. **Honored only in skill frontmatter**; ignored in settings files and agent frontmatter |
+| `once` | no | Unregisters after its first successful run. **Honored only in skill frontmatter**; ignored in settings files and agent frontmatter |
 
-Timeout overrides by event: `UserPromptSubmit` lowers command, HTTP, and MCP handlers to 30 s; `MessageDisplay` lowers them to 10 s; `SessionEnd` runs on a 1.5 s budget.
+Some events have a different default: 30 s for `UserPromptSubmit`, `Interrupt`, `PreModelSwitch`, and `PostModelSwitch`; 10 s for `MessageDisplay`; a shared 1.5 s budget for `SessionEnd`. Set `timeout` to change it.
 
-Identical handlers are deduplicated — command handlers by command string plus `args`, HTTP handlers by URL.
+`command`, `http`, and `mcp_tool` handlers also take `onFailure`: `"continue"` or `"block"`. With `"block"`, a hook that fails or times out blocks the action instead of letting it through (v2.1.295+; v2.1.328+ for `mcp_tool`).
+
+The same handler defined in more than one settings file runs once. A plugin's or skill's copy stays separate.
 
 ## The `if` field
 
 `if` takes exactly one permission rule: `"Bash(git *)"`, `"Edit(*.ts)"`. No `&&`, no `||`, no list syntax.
 
-It is evaluated **only** on `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `PermissionRequest`, and `PermissionDenied`. On any other event, a handler carrying `if` never runs at all — which is a common cause of a hook that appears configured and does nothing.
+It is evaluated **only** on `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `PermissionRequest`, `PermissionDenied`, and `PreSkillShellCommand`. On any other event, a handler carrying `if` never runs at all — which is a common cause of a hook that appears configured and does nothing.
 
-File-tool matching is directory-sensitive: `"Edit(src/**)"` matches only the `src` directory in the working directory (v2.1.214+). Use `"Edit(**/src/**)"` to match at any depth.
+File-tool matching is directory-sensitive: `"Edit(src/**)"` matches only the `src` directory in the working directory (v2.1.214+). Use `"Edit(**/src/**)"` to match at any depth. An `Edit` pattern does not cover `Write`: use two handlers, one per tool.
 
 Bash matching digs into the command string:
 
@@ -51,9 +57,11 @@ Bash matching digs into the command string:
 | `Bash(rm *)` | `echo $(date)` | no | No subcommand matches |
 | `Bash(git push *)` | `echo $(date)` | yes | Patterns naming more than the command run anyway on `$()`, backticks, and `$VAR` |
 
-It fails open when the Bash command cannot be parsed, which is why `if` is a filter for convenience, not a security boundary. Use the permission system for hard allow and deny.
+When the Bash command cannot be parsed, the hook runs without applying the pattern, which is why `if` is a filter for convenience, not a security boundary. Use the permission system for hard allow and deny.
 
 ## Command handlers
+
+A command hook communicates only through stdout, stderr, and its exit code. It cannot trigger a slash command or a tool call.
 
 | Field | Required | Notes |
 |---|---|---|
@@ -94,9 +102,9 @@ and reports a JSON validation failure. Gate profile output on interactivity: `if
 | `headers` | no | Values support `$VAR` and `${VAR}` |
 | `allowedEnvVars` | no | Required for any interpolation to resolve; unlisted references become empty strings |
 
-Response handling: 2xx with an empty body is success; 2xx with plain text adds the text as context; 2xx with JSON is parsed against the same output schema; anything non-2xx, plus connection failures and timeouts, is a non-blocking error and execution continues.
+Response handling: 2xx with an empty body is success; 2xx with a JSON object is parsed against the same output schema; 2xx with any other body, anything non-2xx, and connection failures are non-blocking errors and execution continues.
 
-HTTP status codes alone cannot block. Return 2xx with `decision: "block"` or `hookSpecificOutput.permissionDecision: "deny"`.
+HTTP status codes alone cannot block unless the handler sets `onFailure: "block"`. To return a decision, send 2xx with `decision: "block"` or `hookSpecificOutput.permissionDecision: "deny"`.
 
 The settings keys `allowedHttpHookUrls` and `httpHookAllowedEnvVars` constrain HTTP hooks from every source, including managed ones.
 
@@ -108,7 +116,7 @@ The settings keys `allowedHttpHookUrls` and `httpHookAllowedEnvVars` constrain H
 | `tool` | yes | Tool name |
 | `input` | no | Arguments; string values support `${path}` substitution from the hook input, e.g. `"${tool_input.file_path}"` |
 
-The server must already be connected — the hook never triggers OAuth or a connection. Text content is treated like command stdout; a disconnected server or an `isError: true` result is a non-blocking error. `SessionStart` and `Setup` typically fire before servers connect, so expect "not connected" on the first run.
+The hook never starts an OAuth flow, so authenticate the server first. On events that can block, Claude Code waits for a server that is still connecting. To block or add context, return one text item holding only the JSON output object. A disconnected server or an `isError: true` result is a non-blocking error. `SessionStart` skips `mcp_tool` handlers at launch and runs them only after `/clear` or a compaction, so use `command` for anything the session needs at launch.
 
 ## Prompt and agent handlers
 
@@ -132,7 +140,7 @@ An agent handler is a subagent with Read, Grep, and Glob, capped at 50 tool-use 
 
 - Async hooks cannot block or return decisions — `decision`, `permissionDecision`, and `continue` have no effect.
 - Output is delivered on the next conversation turn, and waits for user interaction if the session is idle. The exception is `asyncRewake`, where exiting 2 wakes Claude immediately and shows stderr (or stdout when stderr is empty) as a system reminder.
-- Only `additionalContext` reaches Claude; `systemMessage` goes to the user.
+- `additionalContext` and `systemMessage` both go to Claude. Neither is shown to the user.
 - JSON is validated against the same schema, and fields with the wrong type are dropped rather than crashing the session (v2.1.202+). `--debug` names what was dropped.
 - Completion notifications are suppressed by default; `Ctrl+O` or `--verbose` shows them.
 - There is no deduplication across firings — each execution is a separate process.
@@ -153,7 +161,3 @@ An agent handler is a subagent with Read, Grep, and Glob, capped at 50 tool-use 
 | `CLAUDE_CODE_DEBUG_LOG_LEVEL=verbose` | Extra matcher and query logging |
 
 `ANTHROPIC_MODEL` is inherited from the shell and does not track `/model`. All `OTEL_*` exporter variables are stripped from every subprocess Claude Code spawns, hooks included.
-
-## Documented limitations
-
-Command hooks communicate only through stdout, stderr, and exit codes — they cannot trigger slash commands or tool calls. `PostToolUse` cannot undo anything, since the tool has already run. And when several `PreToolUse` hooks return `updatedInput` for the same tool, the last to finish wins, non-deterministically, because hooks run in parallel; keep it to one.

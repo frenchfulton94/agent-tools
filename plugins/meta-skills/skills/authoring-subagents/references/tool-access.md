@@ -1,5 +1,7 @@
 # Subagent tool access reference
 
+Checked on 2026-12-30 against the Claude Code docs. Version notes mark when a behavior arrived.
+
 Contents:
 - [Resolution matrix](#resolution-matrix)
 - [Filter 1: never available to subagents](#filter-1-never-available-to-subagents)
@@ -20,29 +22,28 @@ Contents:
 
 Then the two filters below apply on top, which is why a `tools` list is a ceiling rather than a guarantee.
 
-If nothing in `tools` resolves to a real tool, the subagent usually refuses to launch and the Agent tool errors naming the unresolved entries. Before v2.1.208 it launched with no tools at all and returned empty results, which is worth knowing when debugging an older setup.
-
-Syntax differs by source: a comma-separated string in YAML frontmatter (`tools: Read, Grep, Glob, Bash`), a JSON array in `--agents` (`"tools": ["Read","Grep"]`).
+Before v2.1.208 an agent whose `tools` resolved to nothing launched with no tools at all and returned empty results, instead of refusing to launch.
 
 ## Filter 1: never available to subagents
 
 Removed from every subagent even when explicitly listed:
 
-`AskUserQuestion`, `EndConversation`, `EnterPlanMode`, `ExitPlanMode` (unless `permissionMode: plan`), `ScheduleWakeup`, `TaskOutput`, `WaitForMcpServers`, `Workflow`, and `Agent` when the nesting depth limit has been reached (in a fork the tool stays listed but errors instead of spawning).
+`AskUserQuestion`, `CodeHost`, `EndConversation`, `EnterPlanMode`, `ExitPlanMode` (unless `permissionMode: plan`), `propose_skills`, `ScheduleWakeup`, `WaitForMcpServers`, `Workflow`, and `Agent` when the nesting depth limit has been reached (in a fork the tool stays listed but errors instead of spawning).
 
 ## Filter 2: background subagents
 
-Subagents run in the background by default since v2.1.198. A background subagent keeps every MCP tool but only these built-ins:
+Subagents run in the background by default. A background subagent keeps every MCP tool, `Agent` below the depth limit, and these built-ins:
 
 ```text
-Read, Grep, Glob, Bash, PowerShell, Edit, Write, NotebookEdit, WebFetch,
+Read, Grep, Glob, LSP, Bash, PowerShell, Edit, Write, NotebookEdit, WebFetch,
 WebSearch, TodoWrite, Skill, ToolSearch, EnterWorktree, ExitWorktree,
-Monitor, TaskStop, SendMessage, Artifact
+Monitor, TaskStop, SendMessage, Artifact, ListPlugins, ListSkills,
+SearchPlugins, SearchSkills, REPL
 ```
 
-Every other built-in is removed, inherited or listed. The consequence to internalize: **the same definition resolves to different tools in the foreground and the background.** An agent that needs `LSP`, `SendUserFile`, `ReportFindings`, or `PushNotification` will silently lack them when Claude decides to background it.
+Most other built-ins are removed, inherited or listed. (`LSP` is kept from v2.1.280.) The consequence to internalize: **the same definition resolves to different tools in the foreground and the background.** An agent that needs `SendUserFile`, `ReportFindings`, or `PushNotification` will silently lack them when Claude decides to background it.
 
-Agent-team teammates additionally keep `TaskCreate`, `TaskGet`, `TaskList`, `TaskUpdate`, `CronCreate`, `CronDelete`, and `CronList`.
+Agent-team teammates additionally keep `TaskCreate`, `TaskGet`, `TaskList`, `TaskUpdate`, `CronCreate`, `CronDelete`, and `CronList`. The four `Task*` list tools exist only in sessions that have them, which excludes most sessions on models after Opus 4.7.
 
 Forks skip both filters and receive the main conversation's exact tool pool.
 
@@ -81,7 +82,6 @@ The exact strings accepted in `tools`, `disallowedTools`, permission rules, and 
 | `ShareOnboardingGuide` | Yes |
 | `Skill` | Yes |
 | `TaskCreate` / `TaskGet` / `TaskList` / `TaskStop` / `TaskUpdate` | No |
-| `TaskOutput` | No |
 | `TodoWrite` | No |
 | `ToolSearch` | No |
 | `WaitForMcpServers` | No |
@@ -90,9 +90,9 @@ The exact strings accepted in `tools`, `disallowedTools`, permission rules, and 
 | `Workflow` | Yes |
 | `Write` | Yes |
 
-Caveats: `Read`, `Grep`, and `Glob` are marked as not prompting but still prompt for paths outside the working directory and additional directories. `Bash` prompts, but a built-in set of read-only commands runs without one. `TodoWrite` is disabled by default as of v2.1.142 in favor of `TaskCreate` / `TaskList` / `TaskUpdate`. `TaskOutput` is deprecated in favor of `Read` on the task's output file path.
+Claude Code also has tools that appear only in some sessions, among them `CodeHost`, `ListAgents`, `ListConnectors`, `ListPlugins`, `ListSkills`, `McpEvents`, `ReadNotifications`, `REPL`, `SearchPlugins`, `SearchSkills`, `SubagentHandback`, and `SuggestPluginInstall`. The tools reference in the docs has the full list.
 
-To preload skills use the `skills` frontmatter field, not an entry for `Skill` in `tools` — `Skill` grants access, `skills` injects content.
+Caveats: `Read`, `Grep`, and `Glob` are marked as not prompting but still prompt for paths outside the working directory and additional directories. `Bash` prompts, but a built-in set of read-only commands runs without one. `TodoWrite` is disabled by default. `TaskOutput` was removed in v2.1.277; read the task's output file with `Read`.
 
 ## MCP patterns
 

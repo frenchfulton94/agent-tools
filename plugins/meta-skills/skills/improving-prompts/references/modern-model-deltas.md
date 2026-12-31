@@ -1,6 +1,6 @@
 # Modern Model Deltas
 
-What changed in current-generation Claude models (Claude 4.5+, Sonnet 4.6/5, Opus 4.6–4.8, Fable/Mythos 5) versus the models most prompt-engineering advice was written for — and how to migrate prompts.
+What changed in current Claude models versus the models most prompt-engineering advice was written for — and how to migrate prompts. The model lists and effort defaults below were checked on 2026-12-30 against Anthropic's model migration guide. They change with each release, so confirm them in the current docs before telling a user that a request will fail.
 
 Contents:
 - [Removed: assistant prefill](#removed-assistant-prefill)
@@ -12,7 +12,6 @@ Contents:
 - [Behavior shift: over-prescription degrades output](#behavior-shift-over-prescription-degrades-output)
 - [Effort and adaptive thinking](#effort-and-adaptive-thinking)
 - [Tokenizer and budget notes](#tokenizer-and-budget-notes)
-- [What did not change](#what-did-not-change)
 
 ## Removed: assistant prefill
 
@@ -30,7 +29,7 @@ After: instruction "Return only valid JSON matching this schema: ..." (or `outpu
 
 ## Removed: manual thinking budgets
 
-**What changed:** Manual extended-thinking budgets (`budget_tokens`) are deprecated on 4.6-era models and rejected on Opus 4.7+, Sonnet 5, and Fable 5. Adaptive thinking plus the `effort` parameter replaced them, and reliably performs better. On Fable 5, adaptive thinking is always on; on Sonnet 5 it defaults on.
+**What changed:** Manual extended-thinking budgets (`budget_tokens`) are deprecated on Opus 4.6 and Sonnet 4.6, and rejected on Opus 4.7 and later, Sonnet 5 and later, Haiku 5.5, and Fable 5 and later. Adaptive thinking plus the `effort` parameter replaced them. Thinking is always on for Opus 5.5 and the Fable models; it is on by default on Opus 5, Sonnet 5, Sonnet 5.5, and Haiku 5.5.
 
 **Detect:** `thinking: {type: "enabled", budget_tokens: N}`; elaborate `<thinking>`/`<answer>` scaffolds in prompts.
 
@@ -38,17 +37,17 @@ After: instruction "Return only valid JSON matching this schema: ..." (or `outpu
 
 ## Removed: sampling parameters
 
-**What changed:** Non-default `temperature`, `top_p`, or `top_k` return an error on Sonnet 5 (and this direction is spreading). Steer variety and tone with instructions instead.
+**What changed:** Non-default `temperature`, `top_p`, or `top_k` return an error on Opus 4.7 and later, Sonnet 5 and later, Haiku 5.5, and Fable 5 and later. From API version `2026-10-21`, sending any of them returns an error on every model. Steer variety and tone with instructions instead.
 
 **Migrate:** delete the parameters; for creative variety, ask for it ("Propose 4 distinct directions before committing to one").
 
 ## New refusal: reasoning extraction
 
-**What changed:** On Fable 5, instructions telling the model to echo, transcribe, or explain its internal reasoning as response text can trigger a `reasoning_extraction` refusal (and fallbacks to other models in some deployments).
+**What changed:** On Fable 5 and later, Opus 5 and 5.5, and Sonnet 5.5, instructions telling the model to echo, transcribe, or explain its internal reasoning as response text can trigger a `reasoning_extraction` refusal. That refusal is not retried on a fallback model.
 
 **Detect:** "show your thinking", "explain your chain of thought", "walk me through your internal reasoning", "output your thought process".
 
-**Migrate:** ask for the result plus a *stated* rationale: "Give your answer, then briefly justify it with the key evidence." Read structured thinking blocks via the API if you need reasoning visibility. Audit skills and system prompts for show-your-thinking scaffolds when migrating to Fable 5.
+**Migrate:** ask for the result plus a *stated* rationale: "Give your answer, then briefly justify it with the key evidence." Read structured thinking blocks via the API if you need reasoning visibility. Audit skills and system prompts for show-your-thinking scaffolds when migrating to any of these models.
 
 ## Behavior shift: emphasis inflation backfires
 
@@ -72,16 +71,12 @@ After: instruction "Return only valid JSON matching this schema: ..." (or `outpu
 
 For prompts that ship with an API configuration:
 
-- **Effort is the main quality lever.** Opus 4.8: start at `xhigh` for coding/agentic work, minimum `high` for intelligence-sensitive work; `max` can overthink. Fable 5: `high` default, `xhigh` for the hardest work; lower tiers still perform well. Sonnet 5: `high` default.
+- **Effort is the main quality lever.** The API default is `medium` on Opus 5.5 and Haiku 5.5, and `high` on the other current models. Levels do not map one to one between models, so set `effort` explicitly and test the neighboring levels. Starting points: Opus 5.5 `medium`; Fable 5.2 `high`; Sonnet 5.5 `medium` for agentic coding and `low` for chat. Reserve `xhigh` and `max` for a measured gain.
 - With high effort, allow a large output budget (start ~64k tokens for agentic coding).
 - Models at low effort or with thinking disabled reach for tools less — add an explicit nudge if tool use matters.
 - When thinking is off, some models are sensitive to the word "think" — prefer "consider", "evaluate", "reason through" in prose.
 
 ## Tokenizer and budget notes
 
-- Sonnet 5 uses a new tokenizer producing ~30% more tokens for the same text — revisit `max_tokens` limits copied from older configs (risk: truncation at `stop_reason: max_tokens`).
+- Opus 4.7 and later, Sonnet 5 and later, and Fable 5 and later use a newer tokenizer that can produce around 30% more tokens for the same text than earlier models — revisit `max_tokens` limits copied from older configs (risk: truncation at `stop_reason: max_tokens`).
 - Long-context behavior is much improved, but placement still matters: longform data at the top, query at the end (up to ~30% quality difference on long-context tasks); quote-extraction grounding still helps above ~20k tokens.
-
-## What did not change
-
-The durable core that survives every model generation: explicit beats implied; motivation ("why") generalizes better than bare rules; relevant, diverse examples steer format- and judgment-sensitive tasks; XML tags cleanly bound content types in complex prompts; a one-line role in the system prompt helps tone and domain focus; direct action verbs get action ("Change this function", not "Can you suggest changes?"); permission to say "I don't know" reduces fabrication; a closing self-check catches errors; and chaining separates stages that need separate attention.

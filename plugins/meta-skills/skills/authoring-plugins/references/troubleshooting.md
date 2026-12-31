@@ -1,5 +1,7 @@
 # Plugin troubleshooting reference
 
+Checked on 2026-12-30 against the Claude Code docs. Version notes mark when a behavior arrived.
+
 Contents:
 - [Symptom table](#symptom-table)
 - [Verbatim error strings](#verbatim-error-strings)
@@ -11,15 +13,15 @@ Contents:
 | Symptom | Likely cause | Check |
 |---|---|---|
 | Plugin appears in `/plugin` but has no skills, agents, or hooks | Component directories nested inside `.claude-plugin/` | Only `plugin.json` belongs there; everything else at plugin root |
-| Plugin does not load at all | Invalid `plugin.json`, or a malformed `hooks/hooks.json` | `claude plugin validate ./my-plugin` |
+| Plugin does not load at all | Invalid `plugin.json` | `claude plugin validate ./my-plugin` |
+| Plugin loads but none of its hooks register | Malformed `hooks/hooks.json`, a missing top-level `hooks` key, or another enabled plugin with the same name | `claude plugin validate ./my-plugin`, then the `/plugin` **Errors** tab |
 | Skills missing but commands present | A `commands` or `agents` manifest key replaced the default directory | Component path fields replace, except `skills` which adds |
 | Hooks never fire | Script not executable, or event name miscased | `chmod +x`, and check `PostToolUse` not `postToolUse` — names are case-sensitive |
 | MCP server fails to start after install | Relative or absolute path instead of `${CLAUDE_PLUGIN_ROOT}` | Every bundled path goes through the placeholder |
 | MCP hook matcher never matches | Bare server key used instead of the scoped plugin name | `mcp__plugin_<plugin>_<server>__.*` |
 | Works locally, breaks after install | A path escaping the plugin directory (`../shared`) | Installed plugins are copied to the cache and cannot reach outside themselves |
-| Agent frontmatter silently ignored | `hooks`, `mcpServers`, or `permissionMode` in a plugin-shipped agent | Those three are dropped for plugin agents; copy the agent to `.claude/agents/` if you need them |
-| `/plugin update` says "already at the latest version" | An explicit `version` in `plugin.json` that was not bumped | Bump it, or omit `version` entirely to track commits |
-| Users never receive an update | Same as above | |
+| Agent frontmatter silently ignored | `hooks`, `mcpServers`, `permissionMode`, or `initialPrompt` in a plugin-shipped agent | Those four are dropped for plugin agents; copy the agent to `.claude/agents/` if you need them |
+| Users never receive an update, or `/plugin update` says "already at the latest version" | An explicit `version` in `plugin.json` that was not bumped | Bump it, or omit `version` entirely to track commits |
 | LSP server silently skipped | `restartOnCrash` or `shutdownTimeout` set on a version below v2.1.205 | Remove the field or raise the version floor |
 | Single-skill plugin invoked under a version-string name | No frontmatter `name` in the root `SKILL.md` | Marketplace installs use a version-string directory that changes on every update — always set `name` |
 

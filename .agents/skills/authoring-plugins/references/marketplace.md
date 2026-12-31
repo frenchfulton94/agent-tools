@@ -1,5 +1,7 @@
 # Marketplace and distribution reference
 
+Checked on 2026-12-30 against the Claude Code docs. Version notes mark when a behavior arrived.
+
 Contents:
 - [marketplace.json top level](#marketplacejson-top-level)
 - [Plugin entries](#plugin-entries)
@@ -36,7 +38,7 @@ Required: `name` (kebab-case, public-facing — one marketplace per name per use
 
 Optional: `$schema`, `description`, `version`, `metadata.pluginRoot` (a base directory prepended to relative plugin sources), `allowCrossMarketplaceDependenciesOn`, and `renames` (v2.1.193+, mapping an old plugin name to a new one, or to `null` when removed). `description` and `version` are also accepted under `metadata` for backward compatibility.
 
-A set of marketplace names is reserved for first-party use and rejected for third parties — anything in the `claude-*`, `anthropic-*`, `agent-skills`, or first-party vertical families (`life-sciences`, `healthcare`, `claude-for-legal`, and similar), plus impersonating variants like `official-claude-plugins`. The check runs on every load, not only when the marketplace is added, so a rename does not grandfather in.
+Some marketplace names are reserved and rejected for third parties: the official names (`claude-plugins-official`, `anthropic-plugins`, `agent-skills`, `life-sciences`, `healthcare`, `claude-for-legal`, and similar), impersonating variants like `official-claude-plugins`, anything starting with `claudeai-`, and the internal names `inline`, `builtin`, `skills-dir`, and `synced`. The check runs on every load, not only when the marketplace is added, so a rename does not grandfather in.
 
 ## Plugin entries
 
@@ -54,7 +56,9 @@ Component config fields (`skills`, `commands`, `agents`, `hooks`, `mcpServers`, 
 | `github` | object | `repo`, `ref?`, `sha?` | `repo` is `owner/repo` |
 | `url` | object | `url`, `ref?`, `sha?` | Any git URL; `.git` suffix optional |
 | `git-subdir` | object | `url`, `path`, `ref?`, `sha?` | Sparse partial clone; `url` accepts `owner/repo` shorthand or SSH |
-| `npm` | object | `package`, `version?`, `registry?` | Installed via npm |
+| `npm` | object | `package`, `version?`, `registry?` | Fetched with npm; install scripts do not run |
+| `archive` | object | `url`, `sha256?` | Zip archive over HTTPS |
+| `command` | object | `command`, `timeout?`, `mode?` | Directory printed by a command run on the user's machine. v2.1.229+ |
 
 When both `ref` and `sha` are present, `sha` is the effective pin.
 
@@ -67,7 +71,7 @@ When both `ref` and `sha` are present, `sha` is the effective pin.
 
 Two distinctions worth holding onto:
 
-- **Marketplace source and plugin source are different things.** The marketplace source (where `marketplace.json` itself lives, set by `claude plugin marketplace add`) supports `ref` but not `sha`. A plugin entry's source supports both.
+- **Marketplace source and plugin source are different things.** The marketplace source (where `marketplace.json` itself lives, set by `claude plugin marketplace add`) has no `sha` field, but its `ref` accepts a full commit SHA (v2.1.324+). A plugin entry's git source supports both fields.
 - **Relative paths break in URL-hosted marketplaces.** Adding `https://example.com/marketplace.json` downloads only that one file, so relative sources fail with "path not found". Host the marketplace as a git repository, or use github/git/npm sources for its entries.
 
 ## Strict mode
@@ -90,6 +94,9 @@ claude plugin update <plugin>
 claude plugin list [--json] [--available]
 claude plugin details <name>
 claude plugin validate ./my-plugin [--strict]
+claude plugin eval [target]
+claude plugin prune [--dry-run]
+claude plugin tag [path] [--push] [--dry-run]
 claude plugin marketplace add <source> [--scope <scope>] [--sparse <paths...>]
 claude plugin marketplace list|remove|update [name]
 ```
