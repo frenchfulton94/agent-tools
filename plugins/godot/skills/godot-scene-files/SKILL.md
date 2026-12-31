@@ -1,6 +1,6 @@
 ---
 name: godot-scene-files
-description: Works with Godot's .tscn and .tres files and the uid:// identity system underneath them. Use when a scene will not load, a resource reference is broken or orphaned, files need moving, renaming, or deleting inside a project, a .tscn needs reading or editing directly, or .uid and .import sidecars need explaining. For writing the GDScript a scene attaches, use gdscript; for running or screenshotting a scene, use godot-testing-and-debugging.
+description: Works with Godot's .tscn and .tres files and the uid:// identity system underneath them. Use when a scene will not load, a resource reference is broken or orphaned, files need moving, renaming, or deleting inside a project, a .tscn needs reading or editing directly, or ext_resource and sub_resource lines, .uid files, or .import files need explaining. For writing the GDScript a scene attaches, use gdscript; for running or screenshotting a scene, use godot-testing-and-debugging.
 license: MIT
 compatibility: Godot 4.x. Reference diagnosis uses the bundled MCP server, which needs no Godot binary for this skill's tools.
 ---

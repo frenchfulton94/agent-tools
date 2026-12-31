@@ -1,6 +1,6 @@
 # Framework recipes
 
-Verified: from docs.dokploy.com, retrieved 2026-09-09, not observed against a running instance.
+Verified: from docs.dokploy.com, retrieved 2026-12-31 (v0.32.2), not observed against a running instance.
 
 Contents:
 - [How to read this table](#how-to-read-this-table)
@@ -10,11 +10,12 @@ Contents:
 
 ## How to read this table
 
-Dokploy publishes one short guide per framework. Every guide deploys from the same example repository, `https://github.com/Dokploy/examples.git`
-on branch `main`, and differs only in the build path. Read the row for the framework at
+Dokploy publishes one short guide per framework. Every guide deploys from the same example
+repository, `https://github.com/Dokploy/examples.git` on branch `main`, and differs only in
+the build path and the settings below. Read the row for the framework at
 hand, then treat the build path as the directory inside your own repository.
 
-"Domain port" is the `Container Port` on the domain, not the port the framework's dev
+"Domain port" is the `Container port` on the domain, not the port the framework's dev
 server uses. Where a guide does not state one, the cell says so rather than guessing:
 use the port the process actually listens on.
 
@@ -26,7 +27,7 @@ use the port the process actually listens on.
 | Astro | `/astro` | Nixpacks | `./dist` | 80 |
 | Astro SSR | `/astro-ssr` | Nixpacks, `NIXPACKS_START_CMD="pnpm run preview"` | — | Not stated in the guide |
 | Deno | `/deno` | Dockerfile, `Dockerfile Path` = `Dockerfile` | — | 8080 |
-| HTML | `/html` | Static | — | 80 |
+| HTML | `/html` | Static, and `Internal path` `/html` on the domain | — | 80 |
 | Lit | `/lit` | Nixpacks | `./dist` | 80 |
 | Nest.js | `/nestjs` | Nixpacks | — | Not stated in the guide |
 | Next.js | `/nextjs` | Nixpacks | — | Not stated in the guide; 3000 elsewhere in the docs |
@@ -60,7 +61,9 @@ The gotcha is the same for all nine: the domain port is **80**, not 3000 and not
 Pointing the domain at the framework's dev-server port is one of the ways a deployment
 that reports success serves nothing. HTML's own variation is that `Static` copies the
 `Root` directory as it stands and builds nothing, so a project with a build step belongs
-on Nixpacks with a `Publish Directory` rather than on `Static`.
+on Nixpacks with a `Publish Directory` rather than on `Static`. If the app routes on the
+client, as React and Vue apps usually do, also turn on the single-page-app checkbox (see
+`build-types.md`), or every route except the home page returns 404 on reload.
 
 **A long-running server** — seven rows. Nest.js, Next.js, Remix, Tanstack, Turborepo,
 Astro SSR, and Qwik. Nixpacks builds and starts the application, and the domain
@@ -88,4 +91,4 @@ leave out:
 | Astro (dev server) | 4321 |
 | Laravel | 8000 |
 
-Changing the application's port means updating the domain's `Container Port` to match.
+Changing the application's port means updating the domain's `Container port` to match.

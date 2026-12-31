@@ -1,6 +1,6 @@
 ---
 name: bits-ui
-description: 'Builds, styles, and wraps accessible components with Bits UI, the headless Svelte 5 library. Use when writing Svelte or SvelteKit code for an interactive component such as an accordion, dialog, menu, navigation menu, command palette, select, combobox, popover, tooltip, calendar, date or time picker, slider, switch, checkbox, radio group, pin input, tabs, pagination, or progress bar, even if the user never says "bits-ui" or "headless". Also use for the `child` snippet, the `ref` prop, function bindings, `forceMount` with Svelte transitions, or wrapping a primitive into a design-system component. Not for shadcn-svelte, Melt UI, or Skeleton unless Bits UI is also involved, or for plain native form elements.'
+description: 'Builds, styles, and wraps accessible components with Bits UI, the headless Svelte 5 library. Use when writing Svelte or SvelteKit code for an interactive component such as an accordion, dialog, menu, navigation menu, command palette, select, combobox, popover, tooltip, calendar, date or time picker, slider, switch, checkbox, radio group, pin input, tabs, pagination, or progress bar, even if the user never says "bits-ui" or "headless". Also use for reading or controlling the open or value state of a component, the `child` snippet, the `ref` prop, `forceMount` with Svelte transitions, or wrapping a primitive into a design-system component. Not for shadcn-svelte, Melt UI, or Skeleton unless Bits UI is also involved, or for plain native form elements.'
 ---
 
 # Bits UI (Svelte 5)

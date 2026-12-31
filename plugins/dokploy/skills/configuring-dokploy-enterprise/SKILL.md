@@ -1,14 +1,15 @@
 ---
 name: configuring-dokploy-enterprise
-description: Configures Dokploy's paid enterprise tier — licence activation, single sign-on over OIDC or SAML, SCIM provisioning, custom roles, audit logs, whitelabeling, and gating deployed applications behind SSO. Use when the user wants to connect Dokploy to an identity provider such as Microsoft Entra ID, Okta, Keycloak, Auth0, or Zitadel, provision or deprovision panel users automatically, define a custom role with permissions beyond Owner/Admin/Member, trace who deployed or changed what, put an internal app behind SSO login, rebrand the panel, or asks which Dokploy features require a licence. For free-tier access control — 2FA, passkeys, the built-in Owner/Admin/Member roles, and scoping one of those roles to particular projects or environments — use hardening-dokploy.
+description: Configures Dokploy's paid enterprise tier — licence activation, single sign-on over OIDC or SAML, SCIM provisioning, custom roles, audit logs, resource limits per server, whitelabeling, and gating deployed applications behind SSO. Use when the user wants to connect Dokploy to an identity provider such as Microsoft Entra ID, Okta, Keycloak, Auth0, or Zitadel, provision or deprovision panel users automatically, define a custom role with permissions beyond Owner/Admin/Member, trace who deployed or changed what, put an internal app behind SSO login, cap the CPU and memory members can use, rebrand the panel, or asks which Dokploy features require a licence. For free-tier access control — 2FA, passkeys, the built-in Owner/Admin/Member roles, and scoping one of those roles to particular projects or environments — use hardening-dokploy.
 license: MIT
 ---
 
 # Configuring Dokploy Enterprise
 
-Everything here comes from docs.dokploy.com and has not been checked against a running
-instance. Use only the field names, endpoints, and setup steps shown in this skill or in
-the docs.
+Everything here comes from docs.dokploy.com, or from Dokploy's source where it says so, and
+has not been checked against a running instance. Use only the field names, endpoints, and
+setup steps shown in this skill or in the docs. Panel paths are for v0.32: Enterprise settings
+are under **Settings → Enterprise**, and roles under **Settings → Organization → Members**.
 
 Scripting any of this from the CLI or API is `automating-dokploy`'s job. This skill owns
 what each feature does and how it is configured from the panel.
@@ -17,36 +18,36 @@ what each feature does and how it is configured from the panel.
 
 The sharpest way to get this wrong is answering a free-tier question with a paywall.
 
-| Feature | Free self-hosted | Plain Dokploy Cloud | Enterprise |
+| Feature | Free self-hosted | Dokploy Cloud (Hobby, Startup) | Enterprise |
 |---|---|---|---|
-| 2FA, passkeys, the Owner/Admin/Member roles, and scoping a Member to particular projects, services, or environments | Yes | Yes | Yes |
-| SSO, SCIM, audit logs, Application Authentication | No | No | Yes |
-| Custom roles | No | Depends on the plan | Yes |
-| Whitelabeling | No | No, but see [Whitelabeling](#whitelabeling) | Self-hosted only |
+| 2FA, passkeys, requiring either for the whole organization, the Owner/Admin/Member roles, and scoping a Member to particular projects, services, or environments | Yes | Yes | Yes |
+| SSO, SCIM, custom roles, audit logs, resource limits, Application Authentication | No | No | Yes |
+| Assigning particular Git providers or servers to a Member, and hiding repositories from a Git provider | No | No | Yes |
+| Whitelabeling, Enforce SSO, Remote servers only | No | No | Self-hosted only |
 
 Two requests sound like Enterprise work and are not. Both belong to `hardening-dokploy`:
 
 - **"Restrict a contractor to one project's staging environment."** This scopes a role
-  Dokploy already has, through the free "Project Permissions" feature. Enterprise Custom
-  Roles are for *defining a new role*.
-- **"Force 2FA for every panel user."** No tier has an organization-wide "require 2FA"
-  toggle. Each user enrolls from Settings → Profile, so forcing it is a policy to
-  communicate and audit. Forcing SSO organization-wide is a different, Enterprise lever.
+  Dokploy already has, through the member's free **Edit permissions** dialog. Enterprise
+  Custom Roles are for *defining a new role*.
+- **"Force 2FA for every panel user."** From v0.31.11 the owner can require 2FA or a passkey
+  for the whole organization under **Settings → Organization → Members → Security**, on every
+  tier. Forcing SSO is a different, Enterprise lever.
 
-Inviting a user through Settings → Users, with no custom role or automatic provisioning, is
-ordinary panel administration and belongs to `operating-dokploy-servers`.
+Inviting a user, with no custom role or automatic provisioning, is ordinary panel
+administration and belongs to `operating-dokploy-servers`.
 
 ## Two ways to unlock Enterprise
 
-- **Enterprise Self-Hosted** — a license key on your own instance: Settings → License →
-  enter the key → Activate. The license is validated daily against Dokploy's servers, which
-  receive only your server's IP address. This is also the one that supports air-gapped
+- **Enterprise Self-Hosted** — a license key on your own instance: **Settings → Enterprise →
+  License**, which only the owner can open. The key is checked against Dokploy's servers every
+  three days, and is tied to the server's IP address. This is the one that supports private
   networks and whitelabeling.
 - **Enterprise Cloud** — a custom Dokploy Cloud plan, with the control plane managed by
   Dokploy.
 
 Read `references/scim-and-roles.md#license-keys` when activating a key, comparing the two,
-or after the server's IP address changes.
+before blocking the server's outbound traffic, or before its IP address changes.
 
 ## Single sign-on (OIDC or SAML)
 
@@ -55,20 +56,25 @@ Zitadel have one for OIDC only. Any other OIDC- or SAML-compliant provider works
 configured by hand against the same flow.
 
 Read `references/sso-providers.md` before setting up any of them: it has the per-provider
-steps and field names. **Register the callback URL that Dokploy's own setup screen shows for
-that provider.** The pattern differs between providers, and Zitadel's OIDC path does not
-match the other four.
+steps and field names. **Choose the Provider ID first.** It is part of the callback URL and
+cannot be changed later, so register the callback URL that Dokploy's own dialog shows.
 
-**Forcing SSO organization-wide removes the password fallback entirely**, and whatever MFA
-the identity provider requires then applies to everyone. Have an Owner sign in through SSO
-successfully before enforcing it, or a broken connection locks everyone out of the panel.
+Everyone who signs in through SSO for the first time joins with the organization's **default
+role**, which is Member unless the owner changed it. Check it before connecting a directory:
+a default of Admin makes every one of those users an admin.
+
+**Enforce SSO** (self-hosted) removes password, passkey, and social sign-in for everyone,
+including the owner, and whatever MFA the identity provider requires then applies to everyone.
+**A broken connection or a lapsed license then locks everyone out of the panel.** Read
+`references/sso-providers.md#enforce-sso-without-locking-everyone-out` before turning it on.
 
 ## SCIM provisioning
 
 SCIM 2.0 creates, deactivates, and removes panel users from the identity provider: Okta,
 Microsoft Entra ID, JumpCloud, or any other SCIM 2.0 provider. It works with or without SSO.
-Every provisioned user arrives as a Member. Suspending a user in the IdP deactivates the
-Dokploy account and revokes its sessions; unassigning a user removes the account.
+Every provisioned user arrives with the default role. Suspending a user in the IdP deactivates
+the Dokploy account and revokes its sessions; unassigning a user removes them from the
+organization.
 
 Three limits shape the setup:
 
@@ -83,32 +89,40 @@ endpoint, the Okta and Entra ID steps, the supported operations, and the user li
 
 ## Custom roles
 
-An Enterprise license builds named roles (for example `developer`, `viewer`, `deployer`)
-from over 25 permission categories, each with its own subset of
-Read/Create/Update/Delete/Deploy/Cancel/Restore/Write. Create one in Settings → Custom
-Roles, and assign it in Settings → Users.
+An Enterprise license builds named roles (for example `developer`, `viewer`, `deployer`) from
+over 30 permission categories, each with its own subset of actions, and can also restrict
+which domains the role's members may use. Create one in **Settings → Organization → Members →
+Roles**, and assign it from the member's `⋯` menu.
 
 Read `references/scim-and-roles.md#custom-roles` for the category table before proposing a
-role.
+role. Four grants reach far past their names, and that section says how: `Docker → Read`,
+`Servers → Terminal`, `Traefik Files → Write`, and `Sandboxes → Create`.
 
 ## Audit logs
 
-Settings → Audit Logs records every create, update, delete, login, logout, deployment, and
-configuration change. It filters by user, name, action, and resource, and not by date: the
-timestamp is a field on each entry. For "who deployed to production last Tuesday", filter
-Action = `Deployed`, narrow by the resource's name, and read the timestamps.
+**Settings → Enterprise → Audit Logs** records every create, update, delete, login, logout,
+deployment, and configuration change. It filters by user, name, action, resource, and date
+range, and exports what matches. For "who deployed to production last Tuesday", filter Action
+= `Deployed`, set the date range, and narrow by the resource's name.
 
-Read `references/scim-and-roles.md#audit-logs` for the full list of fields and logged
-categories.
+Read `references/scim-and-roles.md#audit-logs` for the full list of fields, the logged
+categories, and the export limit.
+
+## Resource limits
+
+**Settings → Enterprise → Resource Limits** (v0.32.0 or newer) caps CPU and memory by service
+type on each server, so members cannot raise them. Read
+`references/scim-and-roles.md#resource-limits` before setting a profile, or when a service's
+limits come out lower than the values entered.
 
 ## Whitelabeling
 
-Settings → Whitelabel rebrands the panel: application name, logos, favicon, custom CSS, page
-title, footer text, sidebar links, and error pages, with a live preview before saving.
+**Settings → Enterprise → Whitelabeling** rebrands the panel: application name, logos,
+favicon, custom CSS, footer text, sidebar links, error pages, and the password reset
+instructions. Only the owner of a self-hosted instance has it. No Dokploy Cloud plan does,
+Enterprise included, because the control plane there is shared.
 
-The docs contradict themselves on Dokploy Cloud. The editions table marks it self-hosted
-only, while the Cloud Plans table includes it on the Enterprise and Agency plans. Read
-`references/scim-and-roles.md#whitelabeling` before answering for a Cloud customer.
+Read `references/scim-and-roles.md#whitelabeling` for the fields.
 
 ## Gating a deployed application behind SSO
 
@@ -117,9 +131,10 @@ panel. Dokploy deploys a `dokploy-forward-auth` service per server, built on oau
 Traefik's `forwardAuth` middleware, and each application domain turns protection on
 separately. Check these limits before promising it:
 
-- **Any user who can sign in to the identity provider gets in.** Dokploy has no allow-list
-  by email, domain, or group, so restrict access on the identity provider side.
-- It covers application domains only, not Compose service domains.
+- **Any user who can sign in to the identity provider gets in** until you set **Access
+  restrictions** on the application, by email, group, or email domain (v0.31.5 or newer). On
+  an older version, restrict access on the identity provider side.
+- It covers application domains and preview deployments, not Compose service domains.
 - It needs an OIDC provider already registered in Dokploy. SAML is not supported.
 - It needs a shared auth domain (such as `auth.acme.com`) on the same base domain as the
   protected application.
@@ -129,11 +144,12 @@ removal.
 
 ## Verify before reporting an enterprise task done
 
-- [ ] The request was actually free-tier (2FA, passkeys, built-in roles, or
+- [ ] The request was actually free-tier (2FA, passkeys, requiring them, built-in roles, or
       project/environment scoping of them) before reaching for a licensed answer
 - [ ] A license or Enterprise Cloud plan is confirmed active, not assumed, before
-      walking through SSO, SCIM, custom roles, audit logs, or whitelabeling setup
-- [ ] A provider's callback URL was read from what Dokploy's own setup screen shows for
-      that provider, not carried over from a different provider's guide
+      walking through setup of any licensed feature
+- [ ] A provider's callback URL was read from what Dokploy's own dialog shows, and its
+      Provider ID segment matches the identity provider exactly
+- [ ] An SSO sign-in as Owner succeeded, and a way back in exists, before Enforce SSO went on
 - [ ] Application Authentication is being set up on an application domain, not a
-      Compose service domain, and the identity provider limits who can sign in
+      Compose service domain, and something limits who can sign in

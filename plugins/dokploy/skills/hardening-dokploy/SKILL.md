@@ -13,12 +13,16 @@ database placement, and backup storage. This skill is the operator's half, organ
 25 numbered controls in Dokploy's own Production Hardening Guide.
 
 **For a review**, open `references/hardening-checklist.md` and go through all 25 controls,
-plus the two the guide's table leaves out. Report each one as met, not met, or not checked,
+plus the four the guide's table leaves out. Report each one as met, not met, or not checked,
 with the command output or panel page that shows it. The guide calls itself "a baseline", so
 report the result as evidence for a compliance conversation, not as proof that the instance
 is secure. The same file has the SOC 2 and ISO/IEC 27001 mapping.
 
 **For one control**, go to its section below.
+
+Read the installed version first (**Settings → Instance → Web Server**), because several
+controls depend on it. Panel paths here are those of v0.32; before v0.32.0 the same tools were
+separate sidebar and Settings pages.
 
 Other skills own the neighbouring work:
 
@@ -31,13 +35,13 @@ Other skills own the neighbouring work:
 
 ## Host OS
 
-Run this on the box before, or immediately after, installing Dokploy, as root or via
-`sudo`. Dokploy's automated security check (Remote Servers → Security) validates most
-of this for servers added that way — OS, UFW status and default policy, SSH key-based
-auth, and Fail2Ban — but only for Ubuntu or Debian, the only families it currently
-targets. Read `references/hardening-checklist.md` before changing SSH or the firewall: it
-has the `sshd_config` edits and the checks to make before and after them so that you keep
-your own access, the Fail2Ban jail, the base UFW rules, and the non-root operator setup.
+Harden the box before, or immediately after, installing Dokploy. A **remote server** has a
+**Security** tab (v0.31.0 and later) for Fail2ban, SSH, and exposed ports, which undoes an SSH
+change that would cut Dokploy off. The Dokploy server has no such tab and is hardened by hand.
+Read `references/hardening-checklist.md` before changing SSH or the firewall either way: it
+has what the tab covers, the `sshd_config` edits and the checks to make before and after them
+so that you keep your own access, the Fail2Ban jail, the base UFW rules, and the non-root
+operator setup.
 
 **Docker writes directly to `iptables` and bypasses UFW's rules.** A container
 published with `-p 3000:3000` stays reachable from the internet no matter what UFW
@@ -68,8 +72,11 @@ rules entirely, so it works even without `ufw-docker` installed.
 
 Keep Dokploy's own UI port, **3000**, closed to the public internet. Reach it through
 Traefik on a domain instead, or behind a VPN such as Tailscale — never `ip:3000`
-directly from the open internet. **Confirm that the panel answers on its domain or over the
-VPN before closing the port; closing it first locks everyone out of the panel.**
+directly from the open internet. **Confirm that you can sign in to the panel on its domain or
+over the VPN before closing the port; closing it first locks everyone out.** Over a VPN address
+the page can load and sign-in still fail, because Dokploy trusts only its own domain and
+`http://<server-ip>:3000`. The fix, and the command that reopens the port, are in
+`operating-dokploy-servers`.
 
 ## Docker
 
@@ -80,95 +87,96 @@ plus `json-file` log rotation so a noisy container can't fill the disk.
 start with it in Swarm mode, and Dokploy runs on Swarm, so it takes down the panel and every
 app. If a host already has it, remove the key before the next Docker restart.
 
-`no-new-privileges` is not a daemon-wide setting — it's set per service, in the Docker
-Compose file or the app's Advanced settings:
+**`no-new-privileges`** goes on each service of a Compose file:
 
 ```yaml
 security_opt:
   - no-new-privileges:true
 ```
 
+Docker ignores `security_opt` in a **Stack**, and the panel has no field for it on an
+Application, although the guide says that it does. To cover those, set
+`"no-new-privileges": true` in `daemon.json`. It then applies to every container created on
+the host and breaks any that needs `sudo` or another setuid binary, so test it first.
+
 **Never expose the Docker socket over TCP** — no `dockerd -H tcp://...`, no port
 2375 or 2376 — on any host Dokploy manages. Dokploy orchestrates remote servers over
 SSH, not the Docker remote API, so a TCP socket isn't needed for it to work, and one
 left open is unauthenticated root on the host.
 
-Configure private registry credentials in Dokploy itself (the fields are documented
-under `deploying-apps-to-dokploy`) rather than leaving `docker login` credentials in
-shell history, and scope the token to pull/push only what's needed. Pin image tags in
-production — avoid `:latest` — so a redeploy doesn't silently pull an untested image.
+Configure private registry credentials in Dokploy itself (**Settings → Integrations →
+Registries**) rather than leaving `docker login` credentials in shell history, and scope the
+token to pull/push only what's needed. Pin image tags in production — avoid `:latest` — so a
+redeploy doesn't silently pull an untested image.
 
 ## Dokploy access
 
-**2FA or passkeys** for every member with panel access, from Settings → Profile.
-Passkeys are phishing-resistant (WebAuthn, bound to the panel's own domain) and
-preferred for day-to-day sign-in; 2FA protects the password fallback. Without SSO,
-there is no organization-wide "require 2FA" toggle — enrollment is per-user, so treat it
-as a policy communicated and audited (via Audit Logs) rather than an enforced setting.
-On an Enterprise license, forcing SSO org-wide removes the password fallback entirely,
-so whatever MFA the identity provider requires becomes mandatory for everyone — see
-`configuring-dokploy-enterprise`. Combine forced SSO with SCIM Provisioning so a member
-who leaves the IdP loses Dokploy access automatically. Without SCIM, removing a departed
-member's access is a manual step in the panel, and their API tokens need revoking too.
+Read `references/panel-access.md` before changing any of these: it has the panel paths, the
+effect on people who are signed in, and what to do before each switch.
 
-**Least-privilege roles.** Three built-in roles: **Owner** (one per organization,
-intransferable, full access), **Admin** (full access except deleting or editing another
-admin or the owner), and **Member**, whose access is exactly the permissions granted:
-Create/Delete Projects, Create/Delete Services, Create/Delete Environments, Access to
-Traefik Files, Access to Docker, Access to API/CLI, Access to SSH Keys, and Access to
-Git Providers, plus per-project or per-environment scoping, which only a Member grant
-carries — restricting a contractor to one project's staging environment means a scoped
-Member, not an Admin. Don't hand out Admin by default. An Enterprise license adds Custom
-Roles with over 25 permission categories across
-Read/Create/Update/Delete/Deploy/Cancel/Restore/Write — see
-`configuring-dokploy-enterprise`.
-
-**API/CLI tokens.** Restrict the `Access to API/CLI` permission to who actually needs
-it. A token minted at `/settings/profile` never expires unless an expiration is set at
-creation — always set one instead of leaving a token to stand forever. Issue a separate
-token per integration (CI, webhook, script) so one can be revoked without breaking the
-others, and regenerate immediately on offboarding or suspected exposure.
+- **Require 2FA or passkeys for everyone**, with the organization's **Sign-in requirement**
+  (v0.31.11 and later, no license needed). Passkeys are phishing-resistant and preferred. **It
+  blocks members who do not comply at once, open sessions included**, and existing API keys keep
+  working through it.
+- **Verify identity for sensitive actions** (v0.31.5 and later), off by default: turn it on.
+- **Offboard promptly.** With forced SSO and SCIM Provisioning, a member who leaves the IdP loses
+  Dokploy access automatically — see `configuring-dokploy-enterprise`. Without SCIM, someone has
+  to delete the user in the panel.
+- **Least-privilege roles.** Make people **Members** with only the permissions they need, not
+  Admins. Only a Member can be scoped, so restricting a contractor to one project's staging
+  environment means a scoped Member. An Enterprise license adds Custom Roles — see
+  `configuring-dokploy-enterprise`.
+- **API/CLI tokens**: always set an expiration, because a key without one never expires; pick the
+  narrowest permissions (v0.32.0 and later); and issue a separate one per integration (CI,
+  webhook, script).
+- **Replace the built-in auth secret.** An installation from before v0.29.3 that never ran the
+  migration script still signs sessions with a secret that is public in Dokploy's source, and
+  updating Dokploy does not fix it.
 
 **Audit Logs**, an Enterprise feature, as the primary who-did-what trail — logins, role
 changes, deployments, and infrastructure changes.
 
 ## Secrets and data
 
-**External secrets providers instead of raw values in environment variables.** Six
-providers are supported as of v0.30.0 — HashiCorp Vault/OpenBao, Infisical, AWS Secrets
-Manager, Doppler, Azure Key Vault, Scaleway Secret Manager. Values are fetched at
-deploy time and never stored in Dokploy's database. Read `references/secrets-providers.md`
-before setting one up or limiting which projects can use it: it has each provider's
-credentials, panel fields, and reference format. Writing the resulting
+**External secrets providers instead of raw values in environment variables.** From v0.30.0,
+values are fetched at deploy time and never stored in Dokploy's database. Nine are supported:
+HashiCorp Vault/OpenBao, Infisical, AWS Secrets Manager, AWS Parameter Store, Doppler, Azure Key
+Vault, Scaleway Secret Manager, Phase, and 1Password. Read `references/secrets-providers.md`
+before setting one up or limiting which projects can use it: it has each provider's credentials,
+panel fields, reference format, and first version. Writing the resulting
 `${{vault.<provider-name>.<ref>}}` reference into an environment editor is covered in
 `deploying-apps-to-dokploy`.
 
-**Internal-only database credentials.** Use **Internal Credentials** for anything an
-application in the same network needs. Never enable **External Credentials** — a
-published port — unless there's a real requirement, and if there is, restrict it with a
-firewall rule or a VPN rather than leaving it open to the internet.
+**Internal-only database credentials.** Use the **Internal connection** on a database's
+**Connection** tab for anything on the same server. Leave **Public access** empty: Docker
+publishes that port, so UFW does not stop it. If there is a real requirement for one, restrict it
+with the provider's firewall or a VPN.
 
-**Backups encrypted at rest.** Dokploy doesn't encrypt the backup archive itself, so
-turn on the S3 destination's own encryption (SSE-S3 or SSE-KMS) and scope its
-credentials to that one bucket.
+**Encrypted backups.** From v0.31.8, turn on **Encrypt backups** on the S3 destination; before
+that, Dokploy uploads the archive as it is. **Save the key outside Dokploy**: without it the
+backups cannot be restored, and Dokploy's own copy is inside the encrypted panel backup. Panel
+backups need it most, because by default they carry the key that decrypts the secrets in them.
+Keep the bucket's own encryption (SSE-S3 or SSE-KMS) as a second layer, and scope the credentials
+to that one bucket.
 
 **Test restores, not just backups.** The guide's own line: "A backup you haven't
 restored isn't a backup." Schedule a periodic restore drill, at least quarterly. The
 restore steps for panel, per-database, and volume backups are in
-`operating-dokploy-servers`. Restoring a panel backup overwrites the installation it runs
-on, so drill on a separate host.
+`operating-dokploy-servers`. **Every one of them overwrites what it restores onto, so drill on a
+separate host.**
 
 ## Traefik and TLS
 
-TLS is automatic for Applications: Let's Encrypt via `certResolver`, with an HTTP
-router that redirects to HTTPS by default. **Docker Compose domains route through
-Traefik labels instead and need that same redirect added explicitly** — nothing
-enforces it for you there.
+**Turn HTTPS on for every domain.** The switch is off by default when a domain is added. Once on,
+Dokploy issues the certificate through Let's Encrypt and redirects HTTP to HTTPS, for
+Applications and Compose services alike. Two routes get no redirect: Traefik labels written by
+hand in a compose file, and a domain with a custom entrypoint.
 
-HSTS and rate limiting have no panel toggle today; both go through a custom middleware
-on the Application's Traefik File System config. Read `references/traefik-middleware.md`
-before adding or removing either: it has the exact YAML, what each key does, how to undo
-it, and what the guide leaves out for Compose services. Two HSTS mistakes are slow to undo:
+HSTS and rate limiting have no panel toggle. Each is a Traefik middleware, defined once per
+server and attached in every domain's **Middlewares** field. Read
+`references/traefik-middleware.md` before adding or removing either: it has the exact YAML, what
+each key does, how to undo it, and why the guide's way of attaching it does not last. Two HSTS
+mistakes are slow to undo:
 
 - **`stsPreload` takes months to reverse.** Set it only when the user wants the domain on
   the browsers' preload lists.
@@ -176,26 +184,34 @@ it, and what the guide leaves out for Compose services. Two HSTS mistakes are sl
   `stsSeconds` lapses. Serve `max-age=0` instead. Start with a short `stsSeconds`, and turn
   on `stsIncludeSubdomains` only once every subdomain is served over HTTPS.
 
-Keep the **Traefik dashboard** off the public internet. It isn't exposed by a default
-Dokploy install, and the control is confirming it stays that way rather than putting it
-behind auth and opening it up.
+Keep the **Traefik dashboard** off. A default install does not expose it, but the server's
+**Traefik** menu can publish it on port 8080 with no login, so confirm that nobody has.
 
-**Isolate networks per project.** By default, applications share `dokploy-network`.
-Enable **Isolated Deployments** on Compose stacks so each gets its own network and
-can't reach unrelated projects by service name. How it works, and one Swarm-restart caveat
-on custom installs, is in `references/traefik-middleware.md`.
+**Isolate networks per project.** By default, every service on a server shares
+`dokploy-network` and can reach every other by name. From v0.30.0, attach services to a custom
+network, and detach those with no domain, such as databases, from the shared one. **Detaching a
+service that has a domain takes the domain offline.** This replaces **Isolated Deployments**,
+which the guide still names. The steps are in `references/traefik-middleware.md`.
+
+**Run untrusted code only in a sandbox, on a server that hosts nothing else.** A Dokploy sandbox
+(v0.31.4 and later) shares the host's kernel unless it uses a runtime such as gVisor.
 
 ## Observability
 
-**Ship logs externally.** Send container and host logs (Docker's log driver, syslog, or a
-log shipper) to something outside the box, so a compromised host can't erase its own trail.
-Dokploy's built-in Monitoring does not cover this: it collects metrics and keeps them on the
-panel.
+**Ship logs externally**, so a compromised host can't erase its own trail. **Logs & Metrics**
+(v0.31.0 and later) sends container logs to a provider such as Loki or Datadog, but it leaves two
+gaps in a security trail: it never sends host logs, so ship SSH and Fail2ban logs with syslog or
+another shipper; and on the Dokploy server it leaves out Dokploy's and Traefik's own logs. The
+setup is in `operating-dokploy-servers`.
+
+**Deploy the monitoring agent** on every server (v0.31.13 and later). It opens no inbound port.
+It keeps its metrics on the panel, so it does not replace shipping logs.
 
 **Alert on auth anomalies** — repeated Fail2Ban bans, spikes in Traefik 401/403
-responses, failed Dokploy logins. Wire up a notification provider (Slack, email,
-webhook) for at least deployment failures and server thresholds as a baseline signal.
-The providers and the actions that can trigger them are in `operating-dokploy-servers`.
+responses, failed Dokploy logins. None of Dokploy's notification events covers these, and its
+server threshold alerts are Cloud-only, so build them in the provider that receives the logs.
+Wire up a notification provider (Slack, email, webhook) for at least deployment failures as a
+baseline signal; `operating-dokploy-servers` has the events and providers.
 
 ## Verify before reporting a hardening task done
 
@@ -208,10 +224,10 @@ Confirm each of these against real command output or the panel, not expectation:
       or Docker change
 - [ ] `/etc/docker/daemon.json` has no `live-restore` key and sets `userland-proxy: false`;
       `docker info` has no field for the second, so the file is the only way to check it
-- [ ] Every member with panel access has 2FA or a passkey registered, checked
-      per-member rather than assumed from one test account
-- [ ] Every long-lived API/CLI token has an expiration set, and each integration holds
-      its own token rather than a shared one
+- [ ] The Sign-in requirement is set and no member shows **Not compliant**; before v0.31.11,
+      each member's 2FA or passkey was checked rather than assumed from one test account
+- [ ] Every API/CLI token has an expiration and the narrowest permissions that work, and each
+      integration holds its own token rather than a shared one
 - [ ] A restore of the most recent backup has actually been run and verified within the
-      last quarter, not only scheduled
-- [ ] The Traefik dashboard returns nothing when hit from outside the host
+      last quarter, not only scheduled, using the encryption key saved outside Dokploy
+- [ ] The Traefik dashboard (port 8080) returns nothing when hit from outside the host

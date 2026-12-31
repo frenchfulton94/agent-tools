@@ -75,13 +75,12 @@ Ask the user, because neither is visible in a filesystem at any read depth.
 - Whether something is a **Project or an Area**. Projects end; areas do not.
 - Whether something is an **Area or a Resource**. Responsibility versus interest.
 
-A file that matches nothing and was used recently goes to `0-Inbox`. That is a
-correct answer, not a failure — a confident wrong move costs the user far more
-than an undecided file. An old one goes to `4-Archives/<year>`.
-
-A file that matches two `PARA.md` entries goes to the first one, in the order
-Projects, Areas, Resources, and the scan does not report the overlap. When two
-entries could claim the same files, say so in the plan and let the user choose.
+When a file matches `PARA.md` entries in different sections, or matches nothing
+and was used recently, it goes to `0-Inbox`. That is a correct answer, not a
+failure — a confident wrong move costs the user far more than an undecided file.
+The scan reports each overlap as an `ambiguous` cluster that names the entries,
+so ask the user which one owns those files before you render the plan. An old
+file that matches nothing goes to `4-Archives/<year>`.
 
 ## Rules that are not negotiable
 

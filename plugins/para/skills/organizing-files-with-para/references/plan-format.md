@@ -26,7 +26,7 @@ commitments and it has no `project-match`, `area-match`, or `resource-match`
 cluster, it is either the wrong scan or a `PARA.md` the parser could not read.
 
 `scan.py` emits **clusters**, each keyed by `kind` (`age`, `project-match`,
-`area-match`, `resource-match`, `unresolved`). Turn them into the plan's
+`area-match`, `resource-match`, `ambiguous`, `unresolved`). Turn them into the plan's
 `groups` like this.
 
 For each cluster you decide to keep, assign a sequential `id` (`g1`, `g2`, …)
@@ -44,6 +44,11 @@ lift those files into a group destined for that entry, and say in the group's
 `reason` that the match came from contents rather than the filename, so the
 user approving the plan can weigh it accordingly. Then drop `peek_hints` from
 the plan's groups, as with `kind`.
+
+An `ambiguous` cluster holds files that entries in different sections both claim.
+Its `reason` names them. When the user has chosen one, change that group's
+`destination` to the chosen entry and its `reason` to say that they chose it.
+Otherwise leave the group going to `0-Inbox`.
 
 ## JSON
 

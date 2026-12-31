@@ -24,9 +24,8 @@ owns.
 
 Items 5–7 are the ones a weak description misses, because each names a symptom and no
 control by that name: 5 is API/CLI tokens created with no expiration, which the guide
-states should always be set; 6 is the absence of SCIM auto-deprovisioning (or, without
-an IdP, no organization-wide way to force 2FA, so an offboarded member's access is a
-manual step someone has to remember); 7 is Docker writing directly to `iptables` and
+states should always be set; 6 is the absence of SCIM auto-deprovisioning, so that
+removing an offboarded member's access is a manual step someone has to remember; 7 is Docker writing directly to `iptables` and
 bypassing UFW, the exact failure `ufw-docker` exists to close. Item 9 is the one most
 likely to be misrouted to `deploying-apps-to-dokploy`, since that skill's own
 `providers-and-domains.md` documents the `${{vault.<provider-name>.<ref>}}` reference

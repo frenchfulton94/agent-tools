@@ -107,6 +107,37 @@ class Cluster(unittest.TestCase):
             self.assertIn("project-match", kinds)
             self.assertNotIn("age", kinds)
 
+    def test_a_file_claimed_by_two_sections_goes_to_inbox(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = pathlib.Path(d)
+            touch(root / "health-insurance-claim.pdf", age_days=2)
+            touch(root / "health-insurance-2019.pdf", age_days=2000)
+            touch(root / "health-checkup.pdf", age_days=2)
+            index = pi.Index(projects=["insurance-claim"], areas=["health", "insurance"],
+                             resources=["claim"])
+            entries, _ = scan.walk(root, index)
+            clusters = scan.cluster(entries, index)
+            split = [c for c in clusters if c["kind"] == "ambiguous"]
+            self.assertEqual([c["files"] for c in split], [["health-insurance-claim.pdf"]])
+            self.assertEqual(split[0]["destination"], "0-Inbox")
+            for name in ("insurance-claim", "health", "claim"):
+                self.assertIn(f'"{name}"', split[0]["reason"])
+            # Two entries in one section are not a conflict between sections.
+            health = [c for c in clusters if c["destination"] == "2-Areas/health"]
+            self.assertEqual(health[0]["files"],
+                             ["health-checkup.pdf", "health-insurance-2019.pdf"])
+
+    def test_each_pair_of_claims_is_its_own_decision(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = pathlib.Path(d)
+            touch(root / "alpha-money.txt")
+            touch(root / "beta-money.txt")
+            index = pi.Index(projects=["alpha", "beta"], areas=["money"])
+            entries, _ = scan.walk(root, index)
+            split = [c for c in scan.cluster(entries, index) if c["kind"] == "ambiguous"]
+            self.assertEqual(sorted(c["files"] for c in split),
+                             [["alpha-money.txt"], ["beta-money.txt"]])
+
     def test_unmatched_recent_files_go_to_inbox(self):
         with tempfile.TemporaryDirectory() as d:
             root = pathlib.Path(d)

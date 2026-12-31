@@ -1,6 +1,6 @@
 ---
 name: debugging-type-errors
-description: Diagnoses TypeScript compiler errors and build-shape problems. Use when tsc reports an error the user wants explained or fixed, even if they only paste the error or say the code doesn't compile; when narrowing stops working; when tsc includes a file, resolves an import, or emits output somewhere unexpected; when errors flood in after a TypeScript upgrade; and when an import type-checks but fails at runtime. Not for runtime exceptions or test-runner configuration that tsc never reported.
+description: Diagnoses TypeScript compiler errors and build-shape problems. Use when tsc reports an error the user wants explained or fixed, such as "possibly undefined", "not assignable to", or "cannot find name", even if they only describe it or say the code doesn't compile; when narrowing stops working; when tsc includes a file, resolves an import, or emits output somewhere unexpected; when errors flood in after a TypeScript upgrade; and when an import type-checks but fails at runtime. Not for runtime exceptions or test-runner configuration that tsc never reported.
 license: MIT
 ---
 

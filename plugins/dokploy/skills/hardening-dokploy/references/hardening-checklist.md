@@ -1,9 +1,10 @@
 # Hardening checklist and compliance mapping
 
-Verified: from docs.dokploy.com, retrieved 2026-09-09, not observed against a running instance.
+Verified: from docs.dokploy.com and the v0.32.2 source, retrieved 2026-12-31, not observed against a running instance.
 
 Contents:
 - [Shared responsibility](#shared-responsibility)
+- [The Security tab of a remote server](#the-security-tab-of-a-remote-server)
 - [Host OS commands](#host-os-commands)
 - [Docker Engine commands](#docker-engine-commands)
 - [The 25-control checklist](#the-25-control-checklist)
@@ -17,15 +18,41 @@ line — it is exactly the list of things Dokploy does not do for you.
 
 | Layer | Dokploy (the product) | You (the operator) |
 |---|---|---|
-| Access control | 2FA, passkeys, RBAC, custom roles, SSO/OIDC/SAML, SCIM (Enterprise) | Assigning least-privilege roles, offboarding users promptly |
-| API/CLI | Token-based auth scoped to your organization, optional expiration, `Access to API/CLI` permission | Who gets that permission, setting an expiration on every token, not sharing tokens across integrations |
-| Secrets | Secrets Provider integration (Vault, Infisical, AWS SM, Doppler, Azure KV, Scaleway) — values never stored in the Dokploy DB when referenced this way | Operating the external vault, least-privilege vault credentials, not pasting raw secrets into env vars |
-| Reverse proxy / TLS | Traefik auto-config, automatic Let's Encrypt certs, HTTP→HTTPS redirect on Applications | DNS records, custom Traefik middlewares (HSTS, rate limiting), keeping the Traefik dashboard closed |
+| Access control | 2FA, passkeys, organization-wide sign-in requirement, RBAC, custom roles, SSO/OIDC/SAML, SCIM (Enterprise) | Assigning least-privilege roles, offboarding users promptly |
+| API/CLI | Token-based auth scoped to your organization, per-key permissions, optional expiration, **API & CLI** member permission | Who gets that permission, setting an expiration on every token, not sharing tokens across integrations |
+| Secrets | Secrets Provider integration (list in `secrets-providers.md`) — values never stored in the Dokploy DB when referenced this way | Operating the external vault, least-privilege vault credentials, not pasting raw secrets into env vars |
+| Reverse proxy / TLS | Traefik auto-config, automatic Let's Encrypt certs, HTTP→HTTPS redirect on every domain with HTTPS turned on | Turning HTTPS on per domain, DNS records, custom Traefik middlewares (HSTS, rate limiting), keeping the Traefik dashboard closed |
 | Docker engine | None — Dokploy is a Docker/Swarm consumer, not a daemon hardener | `daemon.json` config, socket exposure, image provenance, host-level container isolation |
-| Host OS | Automated security check (OS, UFW, SSH, Fail2Ban) on servers added via Remote Servers | Patching, SSH configuration, firewall rules, non-root operator accounts |
+| Host OS | **Security** tab on remote servers (Fail2ban, exposed ports, SSH, pending updates) | Patching, SSH configuration, firewall rules, non-root operator accounts |
 | Database engine | Internal/external credential toggle, connection UI | Network placement (internal-only vs. exposed), engine patching if self-managed |
-| Backups | Orchestrates backup/restore to your S3 destination | Bucket security, encryption at rest, retention policy, testing restores |
-| Observability | Audit Logs (Enterprise), deployment notifications | Log shipping, SIEM integration, alerting on auth anomalies |
+| Backups | Orchestrates backup/restore to your S3 destination, optional encryption per destination | Turning encryption on and keeping its key outside Dokploy, bucket security, retention policy, testing restores |
+| Observability | Monitoring agent, Logs & Metrics shipping, Audit Logs (Enterprise), deployment notifications | Choosing a log destination, host logs, SIEM integration, alerting on auth anomalies |
+
+## The Security tab of a remote server
+
+**Infrastructure → the server → Security** (v0.31.0 and later) covers much of the host work on a
+remote server, over SSH, with less risk of a lockout than editing files. The Dokploy server has
+no such tab, so its host is hardened by hand with the commands in the next section.
+
+- **Fail2ban**: **Install & enable** sets up an SSH jail with 5 retries in 10 minutes and a
+  60-minute ban. It never bans the panel's own IP. A jail set up by hand has no such exception,
+  so add the panel's IP to `ignoreip` there.
+- **Exposed ports**: every port that listens publicly, with a risk level, plus UFW's status and
+  default policy. Database ports and an open Docker API are flagged.
+- **SSH**: password login, root login (**Key only**, **Allowed**, or **Disabled**), and
+  authentication attempts. After a change Dokploy reconnects, and if it cannot, the server puts
+  the old settings back within 60 seconds. That test covers Dokploy's access, not the user's
+  own, so confirm that they have a key on the server first. Root login cannot be set to
+  **Disabled** where Dokploy connects as root.
+- **Updates**: pending security patches and whether a reboot is due, on Debian and Ubuntu.
+  Dokploy does not install them.
+- **Activity**: open sessions and failed logins, with **disconnect** and **ban**.
+
+The tab writes its SSH settings to `/etc/ssh/sshd_config.d/00-dokploy.conf` and makes sshd read
+that file first. sshd keeps the first value it reads, so once the tab has been used, an edit to
+`sshd_config` for the same settings does nothing: change them in the tab.
+
+It has no pass or fail result, so a review still checks each control itself.
 
 ## Host OS commands
 
@@ -40,7 +67,8 @@ systemctl status unattended-upgrades
 ```
 
 SSH — confirm your key is already in `~/.ssh/authorized_keys` before touching this, or you
-lock yourself out. Then edit `/etc/ssh/sshd_config`:
+lock yourself out. On a remote server, use the **Security** tab above. Elsewhere, edit
+`/etc/ssh/sshd_config`:
 
 ```
 PubkeyAuthentication yes
@@ -58,12 +86,20 @@ Reload without closing the current session — confirm a new connection works be
 disconnecting:
 
 ```bash
-sudo systemctl reload sshd
+sudo systemctl reload ssh 2>/dev/null || sudo systemctl reload sshd
+sudo sshd -T | grep -Ei '^(passwordauthentication|permitrootlogin|pubkeyauthentication)'
 ```
+
+The second command prints the settings in force. If they are not the ones you wrote, a file
+under `/etc/ssh/sshd_config.d/` is overriding them.
+
+Dokploy's Security page also recommends turning PAM off (`UsePAM no`) once login is by key
+only. Test a new login the same way after that change.
 
 A non-standard SSH port is optional, added the same way (`Port 2222`, or another
 choice, in the same file, then reload again and update the firewall rule below to
-match). It reduces automated scan noise; it is not a substitute for the three settings
+match). On a server that Dokploy manages, change the port in **Edit server** too, or Dokploy
+loses it. It reduces automated scan noise; it is not a substitute for the three settings
 above, and the guide does not carry it into the numbered checklist for that reason.
 
 Fail2Ban (or CrowdSec), jailing SSH:
@@ -81,7 +117,8 @@ EOF
 sudo systemctl enable --now fail2ban
 ```
 
-Firewall allowing only 22 (or the custom SSH port), 80, and 443:
+Firewall allowing only 22 (or the custom SSH port), 80, and 443. **On a custom SSH port, allow
+that port before `ufw enable`, or you lock yourself out:**
 
 ```bash
 sudo apt install -y ufw
@@ -92,6 +129,9 @@ sudo ufw allow 80/tcp
 sudo ufw allow 443/tcp
 sudo ufw enable
 ```
+
+Servers in a Swarm cluster also need the Swarm ports open to each other, and to nothing else;
+`operating-dokploy-servers` has the list.
 
 These rules do not cover ports that Docker publishes, Traefik's 80 and 443 included. The
 `ufw-docker` commands that close that bypass, and the `ufw route` rules that must come first,
@@ -132,13 +172,17 @@ sudo systemctl restart docker
 ```
 
 The restart stops every container on the host, the panel included, until Docker is back, so
-agree on a time with the user. Check the file first with
+agree on a time with the user. (The guide says that containers keep running, but only
+`live-restore` would do that.) Check the file first with
 `sudo dockerd --validate --config-file /etc/docker/daemon.json`. The log options cap
 `json-file` growth, and apply only to containers created after the restart.
 
+**Dokploy's GPU setup replaces this whole file.** After running it on a server, merge these keys
+back in.
+
 ## The 25-control checklist
 
-The guide's Final Checklist, in full and with its own numbering. Items 2 and 6 carry a
+The guide's Final Checklist, in full and with its own numbering. Items 2, 6, and 20 carry a
 correction:
 
 | # | Item | Section |
@@ -151,7 +195,7 @@ correction:
 | 6 | `daemon.json` hardened (log rotation; the guide also lists live-restore, which must stay off under Swarm) | Docker |
 | 7 | Docker socket never exposed over TCP | Docker |
 | 8 | Registry credentials scoped and stored in Dokploy | Docker |
-| 9 | 2FA or passkeys enabled for every member | Dokploy |
+| 9 | 2FA or passkeys required org-wide (Sign-in requirement; checked per member before v0.31.11) | Dokploy |
 | 10 | SSO/OIDC configured, and forced org-wide if on Enterprise | Dokploy |
 | 11 | SCIM auto-deprovisioning (if on SSO) | Dokploy |
 | 12 | Roles follow least privilege / Custom Roles in use | Dokploy |
@@ -162,15 +206,21 @@ correction:
 | 17 | HSTS middleware applied to public domains | Traefik |
 | 18 | Traefik dashboard not publicly exposed | Traefik |
 | 19 | Rate limiting on public-facing services | Traefik |
-| 20 | Isolated Deployments enabled per project (Compose) | Traefik |
-| 21 | Databases use Internal Credentials only | Database |
-| 22 | Backups encrypted at rest in S3 | Database |
+| 20 | Networks isolated per project (custom networks; Isolated Deployments, which the guide names, is deprecated) | Traefik |
+| 21 | Databases use the Internal connection only; Public access empty | Database |
+| 22 | Backups encrypted by the destination, with the key saved outside Dokploy, and at rest in S3 | Database |
 | 23 | Restore tested within the last quarter | Database |
 | 24 | Logs shipped to an external system | Observability |
 | 25 | Alerting on auth failures / deployment failures | Observability |
 
-Two controls from the guide's Docker Engine section have no row in its table: set
-`no-new-privileges` on each service, and pin image tags. Apply both.
+Four controls have no row in the guide's table. Check them too:
+
+| Item | Section |
+|---|---|
+| `no-new-privileges` set on services | Docker |
+| Image tags pinned | Docker |
+| Monitoring agent deployed on every server | Observability |
+| Auth secret is not the public built-in one (installations from before v0.29.3) | Dokploy |
 
 ## Compliance mapping
 

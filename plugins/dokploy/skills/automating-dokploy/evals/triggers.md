@@ -22,12 +22,11 @@ name the sibling that should win instead.
 Items 6, 7, and 9 are the ones a weak description misses. 6 names a symptom and no
 feature — the fix is a branch-name mismatch between what's configured in Dokploy and
 what was pushed, not a webhook-delivery problem. 7 is the sharpest positive in the whole
-battery: the published CLI docs describe five command groups and none of them is `sso`,
-so a description that only paraphrases the docs would answer "no" — the correct answer is
-`dokploy sso`, an eleven-action group this skill's own verification confirmed on the
-installed CLI. 9 never says "CLI" or "API"; it reads as a plain question about applications,
+battery: the published CLI docs name `sso` only in a list of groups and describe none of its
+actions — the correct answer is `dokploy sso`, an eleven-action group this skill's own
+verification confirmed on the installed CLI. 9 never says "CLI" or "API"; it reads as a plain question about applications,
 and only the phrase "across all projects" — which nothing in the panel UI answers in one
-place — points at scripting `project.all` plus `application.all` rather than clicking
+place — points at scripting `project.all` rather than clicking
 through project pages one at a time.
 
 ## Should not trigger (near misses)
@@ -75,8 +74,8 @@ Third run, "is there a CLI command for SSO settings?" With the skill, the output
 show:
 
 - [ ] A direct "yes," naming the `sso` resource group
-- [ ] No reasoning from the published docs' five-group CLI page as if it were the whole
-      surface
+- [ ] The actions read from `dokploy sso --help`, rather than a claim that the docs'
+      silence on them means they do not exist
 
 ## Recorded results
 

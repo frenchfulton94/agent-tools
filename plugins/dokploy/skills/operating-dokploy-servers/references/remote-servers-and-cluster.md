@@ -1,14 +1,17 @@
 # Remote servers and cluster
 
-Verified: from docs.dokploy.com, retrieved 2026-09-09, not observed against a running instance.
+Verified: from docs.dokploy.com and the v0.32.2 source, retrieved 2026-12-31, not observed against a running instance.
 
 Contents:
 - [Three ways to run apps](#three-ways-to-run-apps)
-- [Remote servers](#remote-servers)
+- [Adding a remote server](#adding-a-remote-server)
+- [Validating a server](#validating-a-server)
 - [Build servers](#build-servers)
 - [Cluster (Swarm nodes)](#cluster-swarm-nodes)
+- [Moving a service to another server](#moving-a-service-to-another-server)
 - [Concurrent builds](#concurrent-builds)
-- [Security baseline on a remote server](#security-baseline-on-a-remote-server)
+- [GPU setup](#gpu-setup)
+- [Securing a remote server](#securing-a-remote-server)
 
 ## Three ways to run apps
 
@@ -22,7 +25,7 @@ servers relate to each other.
 | Docker registry required | No | Only for build servers | Yes |
 | Isolation between servers | — | High, fully independent | Low, shared cluster |
 | Replicas across servers | No | No | Yes |
-| Automatic storage cleanup | Yes | Yes, configurable | No |
+| Automatic storage cleanup | On by default | On by default | No |
 | Setup complexity | None | Low | High |
 
 Start with the Dokploy Server and scale vertically (more CPU/RAM through the VPS
@@ -30,88 +33,129 @@ provider) — it covers most cases with no extra configuration. Move to Remote S
 isolation: production apps kept off the machine running the UI, one server per project or
 region, or a dedicated build server. Move to Swarm Nodes only to replicate the *same*
 application across machines with load balancing. The options combine: a common pattern is
-a small server running only the Dokploy UI, with applications on remote servers, and a
-Swarm node added as a remote server so it gets storage cleanup too.
+a small server running only the Dokploy UI, which needs about 250 MB of RAM, with
+applications on remote servers.
 
-## Remote servers
+## Adding a remote server
 
 Two types:
 
-- **Deployment servers** run and host applications: routing through Traefik, deployments,
-  updates, volumes.
-- **Build servers** only clone, build, and push an image to a registry. They run no
-  containers or active processes, and currently support Applications only, not Docker
-  Compose.
+- **Deploy** servers run and host applications: routing through their own Traefik,
+  deployments, updates, volumes.
+- **Build** servers only clone, build, and push an image to a registry. They run no
+  containers, and support Applications only, not Docker Compose.
 
-Setup, for either type: create an SSH key under `/dashboard/settings/ssh-keys`, add the
-server with its IP, SSH port, username, and that key, confirm connectivity with
-**Enter Terminal**, then run **Setup Server**. The username is root, or a user with
-passwordless sudo from v0.29.0 on. The default shell has to be bash, since
-Dokploy is developed and tested against it; a server with a different default shell needs
-to be switched to bash first. Setup runs once; a later Dokploy update only needs it
-rerun if the release notes say so.
+The login user is `root`, or from v0.29.0 a user with passwordless `sudo`. Its default shell
+has to be bash. The setup installs Docker itself on Debian, Ubuntu, and their derivatives, on
+Fedora, CentOS, RHEL, Rocky, AlmaLinux, Oracle, and Amazon Linux, and on OpenCloudOS, Arch,
+and Alpine. On SLES, openSUSE, and Ubuntu 24.10, install Docker first. It stops if Docker came
+from snap: remove that with `snap remove docker`.
 
-**Validation.** Dokploy checks each server against a checklist and shows a green check
-per item once satisfied. For a deployment server, that list is Docker, RClone, Nixpacks,
-Railpack, and Buildpacks installed, Docker Swarm initialized, the Dokploy network
-created, and a main directory for applications created: eight items, although the docs'
-introduction says seven. A build server skips the Swarm and network items, since it never
-runs a container, which leaves six.
+**Infrastructure → + (Add server)** opens two ways to connect:
 
-**Remote server monitoring needs v0.31.13 or later**, where a monitoring agent reports from
-each remote deploy server; before that it was not supported. Everything else works the same
-as on the local Dokploy server. See `troubleshooting.md` for what "logs not loading" on a remote
-server usually means instead of a missing feature.
+- **Run a command** (v0.31.2 and later). Set a name, the type, and **Docker cleanup**, leave
+  **Run setup on connect** on, and click **Generate command**. Run the `curl … | sudo bash`
+  command it shows on the new server as root. It adds an SSH key, registers the server as
+  `root` on port 22, and runs the setup. The command works once and expires after an hour;
+  **Start over** makes a new one. The server has to be able to reach the panel's URL. If the
+  registered IP is wrong, correct it with **Edit server** before the setup runs.
+- **Manual (SSH)**, for a chosen key, port, or user. Create the key in **Settings → Security →
+  SSH Keys** or with **New key** in the dialog, add its public half to the server, and fill in
+  the form. Then open the server, check the connection with **Open Terminal**, and run
+  **⋯ → Setup server → 1. Setup → Setup server**. **Edit script** shows the script first.
 
-Adding a node to a Swarm cluster is a separate path from adding a remote server — see
-[Cluster](#cluster-swarm-nodes) — and Dokploy does not run automatic storage cleanup on
-cluster worker/manager nodes the way it does on a remote server or the Dokploy server
-itself. Add the node as a remote server too, or schedule a cleanup job, to get it back.
+Setup runs once. A later Dokploy update only needs it rerun if the release notes say so.
+
+**Delete server** is refused while the server still has services. It only detaches the server;
+see "Uninstalling" in `installation-and-updates.md` to clean the machine itself.
+
+## Validating a server
+
+**⋯ → Setup server → 2. Check** shows a green check per item. Nothing should be deployed to
+the server until all are green.
+
+- **Deploy server**, nine items: Docker, RClone, Nixpacks, Railpack, and Buildpacks
+  installed; Docker Swarm initialized; the Dokploy network created; Traefik installed; and the
+  main directory created.
+- **Build server**, five: Docker, Nixpacks, Railpack, and Buildpacks installed, and the main
+  directory created.
+- **Both** also show the login user: **Privilege Mode** must not read "No sudo access", and a
+  non-root user must be in the `docker` group. Run the setup again if that row is red.
 
 ## Build servers
 
 Purpose: compile on a dedicated, disposable machine instead of the deployment server, so
-a resource-hungry Nixpacks or Buildpack build can't freeze production alongside it.
+a resource-hungry build can't freeze production alongside it.
 
-Setup: add the server as a **Build Type: Build Server**, run its setup (installs
-Nixpacks, Railpack, Heroku Buildpacks, and Docker — no containers), then configure a
-Docker registry under **Settings → Registries** and select it in the application's
-**Advanced → Cluster Settings**. Enable **Custom Build Server** on the application and
-pick it from the dropdown.
+Add the server with type **Build**. Add a Docker registry under **Settings → Integrations →
+Registries**. Then, on the application, set the **Server** and the **Registry** in **General →
+Build → Build server** and save. Setting both back to **None** builds on the deployment
+server again.
 
-Flow on deploy: Dokploy connects to the build server over SSH, clones, builds, and pushes
-the image to the registry; then connects to the deployment server(s), pulls, and runs.
-Allow a few moments after the push for the deployment server to pull and cache the image
-before it is deployable.
+On deploy, Dokploy connects to the build server over SSH, clones, builds, and pushes the
+image; then connects to the deployment server, pulls, and runs it. Allow a few moments after
+the push before the image is deployable.
 
-Disk fills up fast on a build server. Enable **Docker Cleanup** in the server settings, or
-schedule a periodic `docker image prune -af` job, to keep ahead of it.
+Disk fills up fast on a build server. Keep **Docker cleanup** on, which removes unused images
+daily, or schedule `docker image prune -af`.
 
 ## Cluster (Swarm nodes)
 
-Requirements: the Dokploy server as manager, at least one more server with the **same
-architecture**, and a configured Docker registry — images have to be pushed somewhere the
-other nodes can pull them from. Configuring the registry unlocks the Cluster section.
+Any deploy server can be the manager: the Dokploy server, or a remote server, since each runs
+its own Swarm. A node added on one server's page joins that server's cluster only.
 
-Two node roles: **managers** hold cluster state and schedule services; **workers** only
-run containers under a manager's scheduling. **Add Node** in the panel shows the join
-command for either role.
+Requirements:
 
-Two scaling paths, and Dokploy's own recommendation is to exhaust the first before
-reaching for the second: **vertical** (more CPU/RAM on the existing server, through the
-VPS provider) is faster and needs no extra configuration; **horizontal** (more servers,
-joined as Swarm nodes) is what the Cluster feature is for once vertical scaling is
-insufficient.
+- At least one more server with the **same CPU architecture**.
+- A configured Docker registry, so that other nodes can pull the images. **Add worker** and
+  **Add manager** stay disabled until one exists.
+- `2377/tcp`, `7946/tcp` and `7946/udp`, and `4789/udp` open between all the servers. Without
+  them, Traefik returns 502 for apps on other nodes.
 
-Storage on worker/manager nodes added purely as Swarm nodes is not cleaned up
-automatically — see the note under [Remote servers](#remote-servers).
+**Allow those ports only from the other cluster servers, never from the internet.** Swarm
+traffic between nodes is not encrypted by default, so connect them over a private network or a
+WireGuard or Tailscale mesh where possible, and join them by private IP.
+
+**Infrastructure → the manager → Docker → Swarm → Add worker** or **Add manager** shows two
+commands to run on the new server: one installs the same Docker version as the manager, and
+one joins the Swarm. **Managers** hold cluster state and schedule services; **workers** only
+run containers. **Remove**, in a node's ⋯ menu, drains the node first, so its services move
+to the others.
+
+Exhaust **vertical** scaling (more CPU/RAM on the existing server) before going
+**horizontal**: it is faster and needs no extra configuration.
+
+Dokploy does not clean storage on cluster nodes. To get cleanup, add the node as a remote
+server too, without running the setup on it, or schedule a cleanup job.
+
+Keeping one application up when a node fails (v0.31.8's **High availability** card) belongs to
+`deploying-apps-to-dokploy`. It does not cover the manager: Traefik runs there, so traffic
+stops while the manager is down.
+
+## Moving a service to another server
+
+**Transfer to another server**, in a service's header (v0.31.0 and later), moves an
+application, a Compose service, or a database, with its volumes, bind mounts, file mounts,
+configuration, and logs. It copies over SSH, with no S3 bucket.
+
+- **The service is stopped while its data is copied**, so plan for downtime in proportion to
+  the size of its volumes.
+- **Back up its data first, and leave "Remove volumes from the source server after the
+  transfer" off** until the service is confirmed working on the target. That option deletes
+  the original.
+- If the copy fails, the service starts again on the source. If only the deployment fails, the
+  service stays on the target: fix the problem and click **Deploy**.
+- Afterwards, point its DNS at the new server, reattach any custom network that exists only on
+  the source, and delete the source's bind mount directories, which are never removed.
+
+To move configuration between two Dokploy *instances*, see "Moving one project" in
+`backups-and-restore.md`.
 
 ## Concurrent builds
 
 The build queue is scoped **per server** — the Dokploy server and every remote or build
-server each get their own independent concurrency setting and their own queue partition,
-so a busy build server never blocks builds on the Dokploy server or another remote
-server.
+server each get their own concurrency setting and their own queue partition, so a busy build
+server never blocks builds elsewhere.
 
 Two rules govern what runs inside one server's queue:
 
@@ -123,19 +167,25 @@ Two rules govern what runs inside one server's queue:
 So raising concurrency lets *different* applications on one server build at once; it does
 not parallelize repeated builds of the same service.
 
-Default concurrency is **1** per server. It is configurable from **1** to **100**,
-independently per server, under **Dashboard → Settings → Deployments** — a self-hosted
-feature only; Dokploy Cloud manages build scheduling itself and does not expose this
-setting.
+The default is **1** per server, configurable from **1** to **100** under **Settings →
+Instance → Builds**. It needs no license from v0.29.11 on, and does not exist on Dokploy
+Cloud. Before v0.29.9 there was one queue for all servers together.
 
-## Security baseline on a remote server
+To see and clear the queue, see "Deployments queue and never start" in `troubleshooting.md`.
 
-Dokploy's own remote-server security check looks at UFW (installed, active, default-deny,
-only the ports actually needed open), SSH (key-based only, password and PAM
-authentication off), and Fail2Ban (installed, running, protecting SSH, aggressive mode).
-It validates these automatically and surfaces recommendations in the panel, rather than a
-bare pass/fail. Docker bypasses UFW by rewriting `iptables` directly, so a container
-published with `-p` stays reachable from the internet even behind a UFW deny-all —
-`ufw-docker` or the cloud provider's own firewall in front of Docker are the two fixes
-the docs name. The `ufw-docker` commands and the full hardening checklist are in
-`hardening-dokploy`.
+## GPU setup
+
+**GPU setup** makes a server's NVIDIA GPU available to Swarm services: on a remote server in
+the ⋯ menu, on the Dokploy server in the **Server** menu. The driver and
+`nvidia-container-runtime` must already be installed.
+
+**It replaces `/etc/docker/daemon.json` and restarts Docker**, which interrupts every container
+on the server. Back the file up first, then merge its old keys (log limits, DNS, address
+pools) into the new one.
+
+## Securing a remote server
+
+Each remote server has a **Security** tab (v0.31.0 and later) for Fail2ban, exposed ports, SSH
+settings, pending updates, and login activity. How to use it, the `ufw-docker` setup, and the
+rest of the hardening checklist are in `hardening-dokploy`. Read it before opening a server to
+the internet: Docker bypasses UFW, so a published port stays reachable whatever UFW says.

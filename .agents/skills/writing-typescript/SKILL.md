@@ -1,6 +1,6 @@
 ---
 name: writing-typescript
-description: Chooses TypeScript compiler settings and type-level designs for new code. Use when starting a TypeScript file, package, or project; when writing or reviewing a tsconfig.json; when choosing between interface and type, enum and union, or overloads and a union parameter; and when a config object, route table, or lookup map must be checked against a constraint without losing its specific types. Not for routine authoring of a single function where no config or design decision is at stake.
+description: Chooses TypeScript compiler settings and type-level designs for new code. Use when starting a TypeScript file, package, or project; when writing or reviewing a tsconfig.json, or picking module and target settings for where the code will run; when choosing between interface and type, enum and union, or overloads and a union parameter; and when a config object, route table, or lookup map must be checked against a constraint without losing its specific types. Not for routine authoring of a single function where no config or design decision is at stake.
 license: MIT
 ---
 

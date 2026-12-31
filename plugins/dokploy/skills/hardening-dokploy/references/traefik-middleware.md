@@ -1,56 +1,57 @@
 # Traefik middleware: HSTS and rate limiting
 
 Verified: the Dokploy middleware keys, labels, and example values are from
-docs.dokploy.com, retrieved 2026-09-09, not observed against a running instance. The HSTS
-semantics around them — what a browser does with the header and how a policy is revoked or
-a preload entry removed — are from RFC 6797 and hstspreload.org, cited inline at each
-claim.
+docs.dokploy.com, and how a domain save rewrites a router is from the v0.32.2 source, both
+retrieved 2026-12-31, not observed against a running instance. The HSTS semantics around
+them — what a browser does with the header and how a policy is revoked or a preload entry
+removed — are from RFC 6797 and hstspreload.org, cited inline at each claim.
 
 Contents:
-- [Neither is a UI toggle](#neither-is-a-ui-toggle)
+- [Where to define and attach a middleware](#where-to-define-and-attach-a-middleware)
 - [HSTS middleware](#hsts-middleware)
 - [Rate-limit middleware](#rate-limit-middleware)
-- [Compose services: the gap the guide names but doesn't fill](#compose-services-the-gap-the-guide-names-but-doesnt-fill)
+- [Routes written by hand](#routes-written-by-hand)
 - [Traefik dashboard](#traefik-dashboard)
-- [Isolated Deployments](#isolated-deployments)
+- [Isolating services from each other](#isolating-services-from-each-other)
 
-## Neither is a UI toggle
+## Where to define and attach a middleware
 
-TLS itself is automatic for domains managed through Dokploy's Applications flow — Let's
-Encrypt via `certResolver`, with an HTTP router that redirects to HTTPS by default. HSTS
-and rate limiting are not: the Production Hardening Guide states both go through a
-custom middleware, because there is no panel toggle for either today.
+HSTS and rate limiting have no switch in the panel; both are Traefik middlewares. The same
+two steps work for Applications and Compose services, from v0.29.0 on:
+
+1. **Define it once per server**, in the **Traefik** tab of **Infrastructure → the server**, under
+   `http.middlewares` in `dynamic/middlewares.yml`. Add to what is there: Dokploy keeps its own
+   entries in that file, `redirect-to-https` among them. Invalid YAML can take Traefik, and
+   every app behind it, offline, so load a hosted domain straight after saving.
+2. **Attach it to each domain**, in the service's **General → Networking → Domains →** edit
+   **→ Advanced → Middlewares**, as `<name>@file`, for example `secure-headers@file`. It
+   applies at once to an Application; a Compose service has to be redeployed.
+
+**Do not attach it by editing the app's own Traefik card**, which is how Dokploy's guide does
+it. Dokploy rebuilds a domain's router every time that domain is saved, so a middleware added
+to the router by hand disappears at the next edit, with no warning. A name defined in two
+files is also a conflict, so do not repeat the definition per app.
+
+Dokploy attaches the middleware to the HTTPS router. With HTTPS on and no custom entrypoint,
+the HTTP router only redirects.
 
 ## HSTS middleware
-
-Dokploy's Applications flow writes a domain config — a `routers` + `services` block per
-domain — editable from the app's **Advanced → Traefik File System** tab. Add a `headers`
-middleware and reference it from the `websecure` router's `middlewares` list:
 
 ```yaml
 http:
   middlewares:
     secure-headers:
       headers:
-        stsSeconds: 31536000
-        stsIncludeSubdomains: true
-        stsPreload: true
-  routers:
-    dokploy-app-name-router-websecure-1:
-      middlewares:
-        - secure-headers
-      # ...rest of the router config Dokploy already generated
+        stsSeconds: 86400
 ```
 
-Edit the router block Dokploy already generated for that domain — the `# ...rest`
-comment above stands in for the `rule`, `service`, `entryPoints`, and `tls` fields
-already there. Don't recreate the router from scratch.
+Start with a day, as above. Dokploy's guide goes straight to `stsSeconds: 31536000`,
+`stsIncludeSubdomains: true`, and `stsPreload: true`.
 
 Each key, in plain terms:
 
 - **`stsSeconds`** — how long, in seconds, a browser that has loaded this response
-  should refuse to speak plain HTTP to this host. `31536000` above is one year, the
-  guide's own example value.
+  should refuse to speak plain HTTP to this host. `31536000` is one year.
 - **`stsIncludeSubdomains`** — extends that refusal from just the domain that sent the
   header to every subdomain of it, whether or not that subdomain has ever sent the
   header itself.
@@ -80,22 +81,20 @@ actively, never by doing nothing:
 3. **It only reaches browsers that come back.** One that doesn't revisit the host
    before the original `max-age` would have lapsed anyway stays under the old policy
    until it does reconnect. Revocation is prompt for active users and slow for everyone
-   else, so prove out a short `stsSeconds` (hours or days) before adopting the guide's
-   one-year example.
+   else, so prove out a short `stsSeconds` (hours or days) before adopting a year.
 4. **The parent domain that asserted `includeSubDomains` is where the undo happens.**
    Serving `max-age=0` from the domain that set the directive clears the whole entry,
    subdomains included — so a subdomain that can't yet serve HTTPS, and therefore can't
    send its own revoking header, is still recoverable from the domain where the mistake
    was made.
 
-So turn `stsIncludeSubdomains` on only once
-every current and near-future subdomain is actually served over HTTPS, and prove out a
-short `stsSeconds` first rather than starting at a year on a parent domain covering
-subdomains you don't control yet.
+So turn `stsIncludeSubdomains` on only once every current and near-future subdomain is
+actually served over HTTPS.
+
+After attaching it, check that the header arrives: `curl -sI https://<domain> | grep -i
+strict-transport-security`.
 
 ## Rate-limit middleware
-
-Same file, a `ratelimit` middleware:
 
 ```yaml
 http:
@@ -104,51 +103,51 @@ http:
       rateLimit:
         average: 100
         burst: 50
-  routers:
-    dokploy-app-name-router-websecure-1:
-      middlewares:
-        - rate-limit
 ```
 
 `average` is requests/second sustained per source; `burst` is the short spike allowed
 above it. The guide gives no recommended values beyond this example — tune both to the
 actual traffic pattern before relying on them.
 
-A router's `middlewares` list can carry both names — `secure-headers` and `rate-limit`
-— once each is defined.
+A domain can carry both: add `secure-headers@file` and `rate-limit@file` to its list.
 
-## Compose services: the gap the guide names but doesn't fill
+## Routes written by hand
 
-Docker Compose domains route through Traefik **labels** read from container metadata,
-not this per-domain file, and the guide states directly that they "need the same
-[HTTPS] redirect added explicitly" that Applications get by default. It does not,
-however, show a worked label for that redirect, or a labeled equivalent of either
-middleware above, applied to a Compose service.
+Two kinds of route get no HTTPS redirect from Dokploy, so add one yourself:
 
-Don't invent that label syntax here. `deploying-apps-to-dokploy`'s
-`references/compose-services.md` documents the routing labels Dokploy's docs do show
-for Compose (`traefik.enable`, the router `rule`, the entrypoint, the load-balancer
-port) — confirm against that pattern and against the panel's **Preview Compose** button,
-which renders the file that will actually deploy, before writing a middleware label by
-hand.
+- **Traefik labels written by hand in a compose file.** Give the service a second router on
+  the `websecure` entrypoint with a cert resolver, and put `redirect-to-https@file`, which
+  Dokploy already defines, in the `middlewares` label of the `web` router. The panel's
+  **Preview Compose** button, on a service with an HTTPS domain added in the panel, shows the
+  exact labels to copy. The routing labels themselves are in `deploying-apps-to-dokploy`.
+- **A domain with a custom entrypoint.** Dokploy creates one router, on that entrypoint only.
 
 ## Traefik dashboard
 
-The guide states the dashboard "isn't exposed by a default Dokploy install, and it
-should stay that way unless it's behind auth and off the public network." Nothing here
-turns it on; the control is confirming it stays off.
+It is off by default. **Enable Dashboard**, in the **Traefik** menu of the server's header,
+publishes it on port 8080 with no login, and the control is confirming that it is off. If
+someone needs it for a debugging session, close port 8080 at the provider's firewall first,
+since UFW alone does not stop a port that Docker publishes, and disable it afterwards.
 
-## Isolated Deployments
+## Isolating services from each other
 
-An alternative to manually adding `dokploy-network` to every service in a Compose file.
-When enabled, Dokploy creates a network named after the application (`appName`), attaches
-every service in the compose file to it, and connects Traefik to that network — so
-isolation doesn't require mentioning `dokploy-network` at all. All open-source templates
-ship with it enabled, and it's what lets two instances of the same template coexist:
-without it, two stacks using identical service names collide on the shared network.
+By default every service on a server joins `dokploy-network`, where any of them can reach any
+other by name. From v0.30.0, custom networks close that:
 
-One documented caveat: a **custom installation** that replaces the standalone Traefik
-container with a Docker service can lose its services' network references to Traefik
-after a system restart, because Docker Swarm changes network references on restart —
-this may need a manual redeploy to restore connectivity. The official install, and a
-manual install that keeps the standalone Traefik container, don't have this issue.
+1. **Infrastructure → the server → Networks → Add network**. Use the `overlay` driver:
+   Applications and databases run as Swarm services.
+2. On each service that should share it, **General → Networking → Networks**: select it and
+   save. For Compose, this is per service of the file.
+3. On a service that has no domain, such as a database, also turn on **Detach from
+   dokploy-network**. **Leave it off for anything with a domain**: Traefik reaches services
+   through that network, so detaching one takes its domains offline.
+4. Redeploy each service. Nothing changes until then.
+
+**Isolated Deployments**, which the guide's checklist still names, is the older way for Compose,
+deprecated in v0.30.0. Its card now appears only on services that already have it on. It gives
+the stack a network named after its `appName` and connects Traefik to it. Such a stack is
+isolated and counts as meeting the control; move it to **Networks** when it is next changed.
+
+One caveat applies to those stacks on a **custom installation** that runs Traefik as a Swarm
+service instead of the standalone container: after a system restart, services can lose their
+network connection to Traefik and need a manual redeploy.

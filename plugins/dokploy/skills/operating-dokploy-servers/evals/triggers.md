@@ -65,18 +65,20 @@ contain the word "Dokploy" themselves.
 Run "back up Dokploy itself, not just the databases" with and without the skill. With the
 skill, the output should show all of:
 
-- [ ] `Web Server → Backups` named as a distinct panel feature from per-database backups
+- [ ] `Settings → Instance → Web Server → Backups` named as a distinct panel feature from
+      per-database backups
 - [ ] `dokploy-postgres` and `/etc/dokploy` named as what gets archived, zipped to an S3
       destination
-- [ ] No suggestion to use the per-database Backup tab for this
+- [ ] No suggestion to use the per-database Backups tab for this
 
 Second run, "restore our Dokploy instance onto a new VPS." With the skill, the output
 should show all of:
 
 - [ ] The restore named as destructive — it replaces `/etc/dokploy`, drops
       `dokploy-postgres`, and disconnects existing database users
-- [ ] All four post-restore follow-ups named: server IP, git provider configuration that
-      referenced an IP, DNS records, and traefik.me domains
+- [ ] The post-restore follow-ups named: server IP, git provider configuration that
+      referenced an IP, DNS records, generated `sslip.io` domains, 2FA, and the restored
+      encryption key
 - [ ] No claim that restoring is safe to run against a live, already-correct instance
       without a plan for the disconnect
 
