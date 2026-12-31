@@ -9,8 +9,9 @@ not the whole repository.
     git diff --stat $(git merge-base HEAD main)    # scope and size
     git diff $(git merge-base HEAD main)           # the change itself
 
-For staged-only review use `git diff --staged`. If the base branch is not `main`, ask rather than
-guessing — reviewing against the wrong base silently hides or invents changes.
+For staged-only review use `git diff --staged`. If the repository has no `main` branch, use `master`
+or the upstream default in its place. Ask only when neither settles it — reviewing against the wrong
+base silently hides or invents changes.
 
 If the diff exceeds ~2,000 lines, say so and propose either a baseline sweep or a split by
 subsystem. A diff review that skims is worse than an honest refusal to skim.

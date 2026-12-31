@@ -67,9 +67,9 @@ onboarding only), or **delight** (rare tier only).
 ### 3. Speed — can it stay inside budget?
 
 Press feedback 100–160ms; tooltips and small popovers 125–200ms; dropdowns and
-selects 150–250ms; modals and drawers 200–500ms; marketing can be longer. UI
-stays under 300ms. If the moment only works as a slow, showy animation, it fails
-the gate.
+selects 150–250ms; modals and drawers 200–500ms; marketing can be longer. All
+other UI stays under 300ms. If the moment only works as a slow, showy animation,
+it fails the gate.
 
 ### 4. Function — does motion help or hinder here?
 

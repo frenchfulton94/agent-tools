@@ -6,7 +6,8 @@ license: MIT
 
 # Debugging Type Errors
 
-Sourced from the TypeScript documentation through **TypeScript 6.0**.
+Sourced from the TypeScript documentation through **TypeScript 6.0** and the 7.0 and 7.1
+release announcements.
 
 The default failure mode is silencing rather than diagnosing: reaching for `as`, `!`,
 `@ts-ignore`, or a widened parameter type before knowing what the compiler objected to. Each
@@ -56,7 +57,7 @@ narrowing behaves impossibly, check whether a predicate in the chain is lying.
 
 ## Errors that are really config errors
 
-After a TypeScript upgrade — especially to 6.0 — several errors point nowhere near their
+After a TypeScript upgrade — especially to 6.0 or 7 — several errors point nowhere near their
 cause. The release notes state directly that some deprecations have no error message
 identifying the underlying issue.
 
@@ -67,6 +68,11 @@ identifying the underlying issue.
 | Import resolves in the editor but fails at runtime                  | `moduleResolution: bundler` accepts extensionless relative imports | Use `nodenext`, add the `.js` extension   |
 | `import * as x` suddenly wrong                                      | `esModuleInterop` can no longer be `false` in 6.0                  | Change to a default import                |
 | Reserved-word identifier errors (`await`, `static`, `private`)      | `alwaysStrict: false` is gone; all code is JS strict mode          | Rename the identifiers                    |
+| TS5102 / TS5108, option "has been removed"                          | TypeScript 7 dropped every option 6.0 deprecated; `ignoreDeprecations` no longer helps | Use the option's replacement |
+| TS5112, "tsconfig.json is present but will not be loaded"           | Since 6.0, `tsc file.ts` is an error beside a tsconfig             | Run `tsc` alone, or pass `--ignoreConfig` |
+| A lint or build tool fails on `ts.createProgram` or another `ts.*`  | TypeScript 7 replaced the compiler API                             | Keep 6.0 for that tool: `npm:@typescript/typescript6` |
+| `'Color' refers to a value` or a JSDoc parse error in checked `.js` | TypeScript 7 dropped `@enum` and Closure-style JSDoc types         | Write `typeof Color`, `(s: string) => void` |
+| svelte-check: "No Svelte file is part of the TypeScript program"    | A Svelte project is on TypeScript 7, which svelte-check supports only as an experiment | `npm install -D typescript@6` |
 
 A large, sudden error count almost always means the program changed shape, not that the code
 changed meaning.

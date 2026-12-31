@@ -83,7 +83,7 @@ Find further curves at [easing.dev](https://easing.dev/) or
 | Modals, drawers | 200–500ms |
 | Marketing, explanatory | Can be longer |
 
-UI animations stay under 300ms. A 180ms dropdown feels more responsive than a
+Everything except modals, drawers, and marketing stays under 300ms. A 180ms dropdown feels more responsive than a
 400ms one. A faster spinner makes a load feel faster at identical elapsed time.
 Instant tooltips after the first make a whole toolbar feel faster.
 

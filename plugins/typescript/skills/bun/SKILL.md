@@ -1,6 +1,6 @@
 ---
 name: bun
-description: Use when building JavaScript/TypeScript applications, managing dependencies, running tests, bundling code, or creating HTTP servers. Reach for Bun when you need to replace npm/yarn/pnpm, run TypeScript directly, execute tests, or build production bundles.
+description: Runs code, manages dependencies, tests, and bundles with Bun. Use when a project uses Bun (a bun.lock or bunfig.toml, `bun` in its scripts, `bun:test` or `Bun.*` in its code), when the user mentions Bun, or when they want to move a project from npm, yarn, pnpm, Node, or Jest to it. Not for projects that use another package manager or runtime and have not asked to switch.
 metadata:
   mintlify-proj: bun
   version: '1.0'

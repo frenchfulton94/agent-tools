@@ -1,8 +1,9 @@
 # Cross-Import Resolution Patterns
 
-How to resolve cross-imports between slices on the same layer. Cross-imports
-are a code smell, not an absolute prohibition. The strategies below are
-ordered, but the right choice depends on the project context.
+How to resolve cross-imports between slices on the same layer. The import rule
+forbids them by default. The strategies below are ordered: the first ones remove
+the need for a cross-import, and the last-resort ones (`@x`, Strategy D) allow it
+in a controlled form. The right choice depends on the project context.
 
 ## Contents
 

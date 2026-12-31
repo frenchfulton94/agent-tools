@@ -81,6 +81,8 @@ bun run check          # if the project defines it (svelte-check)
 bunx svelte-check --workspace . --fail-on-warnings false
 ```
 
+If svelte-check says "No Svelte file is part of the TypeScript program", the project is on TypeScript 7. Its support there is experimental, so tell the user and suggest the latest 6.x (`typescript@6`).
+
 Fix all errors originating from your component. Type errors on LayerChart imports/props almost always mean the API differs from what you assumed — go back to the fetched docs (or fetch the component page if you skipped it) rather than guessing at prop names.
 
 ## Where to look next

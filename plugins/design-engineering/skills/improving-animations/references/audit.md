@@ -58,7 +58,7 @@ close built-in — a drawer easing on `cubicOut` is a finding, fixed with a
 sampled `cubic-bezier` function so the CSS token and the JS easing are the same
 curve.
 
-Duration budgets — UI stays under 300ms:
+Duration budgets — under 300ms except modals, drawers, and marketing:
 
 | Element | Duration |
 | --- | --- |
@@ -70,7 +70,7 @@ Duration budgets — UI stays under 300ms:
 
 Hunt for: `ease-in` anywhere; bare `linear` on an entrance; any Svelte
 transition or `Tween` with no explicit `duration` or `easing` (both default to
-400ms, and `fade` and `Tween` default to `linear`); durations over 300ms on UI;
+400ms, and `fade` and `Tween` default to `linear`); durations over the budget above;
 `animate:flip` with no duration; a tooltip delay plus animation on every tooltip
 in a toolbar, where after the first they should be instant.
 

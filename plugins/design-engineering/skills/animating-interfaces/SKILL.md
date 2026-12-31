@@ -143,7 +143,7 @@ token and the JS easing stay the same curve.
 | Modals, drawers | 200–500ms |
 | Marketing, explanatory | Can be longer |
 
-UI animations stay under 300ms. A 180ms dropdown feels more responsive than a
+Everything except modals, drawers, and marketing stays under 300ms. A 180ms dropdown feels more responsive than a
 400ms one — and 400ms is what every Svelte built-in transition does unless you
 pass `duration`.
 
@@ -217,7 +217,7 @@ Each of these is an automatic block in `reviewing-animations`.
 | `ease-in` on a UI element | `ease-out` or a strong custom curve |
 | Built-in `ease-out` on a deliberate animation | `cubic-bezier(0.23, 1, 0.32, 1)` |
 | Animation on a keyboard shortcut or 100+/day action | No animation |
-| UI duration over 300ms with no reason | 150–250ms |
+| UI duration over budget (300ms; 500ms for modals and drawers) with no reason | The duration table above |
 | `transform-origin: center` on a trigger-anchored popover | `var(--bits-…-content-transform-origin)` (modals exempt) |
 | `in:`/`out:` on a rapidly-triggered element | `transition:` |
 | `transition:slide` outside an accordion | `fly` or a scale |

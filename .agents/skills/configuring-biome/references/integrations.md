@@ -152,10 +152,10 @@ git-format-staged --formatter 'biome check --write --files-ignore-unknown=true -
 ```yaml
 repos:
   - repo: https://github.com/biomejs/pre-commit
-    rev: 'v2.0.6'
+    rev: 'v<installed-version>'
     hooks:
       - id: biome-check
-        additional_dependencies: ['@biomejs/biome@2.1.1']
+        additional_dependencies: ['@biomejs/biome@<installed-version>']
 ```
 
 Hook ids: `biome-ci`, `biome-check`, `biome-format`, `biome-lint`. The version must be pinned in `additional_dependencies` because pre-commit installs its own copy — meaning two places to bump on upgrade. Avoid that with a local hook against the project's own install:

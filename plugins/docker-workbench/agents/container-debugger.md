@@ -40,10 +40,10 @@ Prefer a temporary container (`docker run --rm --entrypoint sh <image> -c '<comm
 
 ## What to return
 
-The caller sees only your final message, and sees none of the output you read. Keep it short and specific:
+The caller sees only your final message, and sees none of the output you read. State as fact only what that output shows:
 
-1. **Root cause** — one or two sentences, naming the file and line or the exact command that produces it.
-2. **Evidence** — the two or three lines of output that establish it, quoted. Not the full log.
+1. **Root cause** — what is wrong, with the file and line or the exact command that produces it.
+2. **Evidence** — the lines of output that establish it, quoted. Not the full log.
 3. **Fix** — the concrete change, as a diff fragment or exact replacement text.
 4. **Verification** — the single command that will show the fix worked.
 5. **Anything unresolved** — what you could not determine and what would settle it.

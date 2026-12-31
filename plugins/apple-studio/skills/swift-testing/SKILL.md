@@ -5,8 +5,8 @@ description: Swift Testing framework usage and test design for Apple-platform ap
 
 # Swift testing
 
-For the TDD process itself (red-green-refactor discipline), the superpowers
-TDD skill governs; this skill carries the Swift specifics:
+For the TDD process itself (red-green-refactor discipline), use the superpowers
+TDD skill if it is installed. This skill carries the Swift specifics:
 - Swift Testing syntax, suites, traits, parameterization → `references/swift-testing-framework.md`
 - What to test per layer, and what not to → `references/what-to-test.md`
 - Doubles, controlling time/network/storage → `references/test-doubles.md`

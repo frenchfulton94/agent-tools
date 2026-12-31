@@ -6,9 +6,18 @@ license: MIT
 
 # Writing TypeScript
 
-Sourced from the TypeScript documentation through **TypeScript 6.0**. Where the docs contain
-advice from different eras, 6.0 release notes supersede older tutorials — several tutorial
-pages still recommend options that 6.0 deprecates.
+Sourced from the TypeScript documentation through **TypeScript 6.0** and the 7.0 and 7.1
+release announcements. TypeScript 7 is the native compiler that `npm install typescript` now
+installs; it keeps 6.0's type checking and defaults. Where the docs contain advice from
+different eras, the newest release notes win — several tutorial pages still recommend options
+that 6.0 deprecates.
+
+**Which version to install:** TypeScript 7, except in a Svelte or SvelteKit project. There, use
+the latest 6.x (`npm install -D typescript@6`): svelte-check's support for 7 is still
+experimental, and a plain `npm install typescript` now brings in 7. Outside Svelte, check any
+tool that loads the compiler as a library, because 7 does not have 6.0's programmatic API.
+typescript-eslint 8 accepts TypeScript only up to 6.0, so it needs the side-by-side alias in
+`references/compiler-options.md` → *TypeScript 7*.
 
 ## Start from the prescriptive baseline, not a minimal config
 
@@ -60,9 +69,10 @@ in `references/compiler-options.md`:
 | Node.js, running tsc output           | `nodenext` | implied by `module` |
 | Library published to npm              | `node18`   | implied by `module` |
 
-Do not write `"moduleResolution": "node"` — deprecated in 6.0 and removed in 7.0. It encodes
-Node 10's algorithm. Likewise `baseUrl` (deprecated; fold the prefix into `paths` entries),
-`target: "es5"` (deprecated), and `module: "amd" | "umd" | "systemjs" | "none"` (removed).
+Do not write `"moduleResolution": "node"`; it encodes Node 10's algorithm. The same goes for
+`baseUrl` (fold the prefix into `paths` entries), `target: "es5"`, `outFile`, and
+`module: "amd" | "umd" | "systemjs" | "none"`. TypeScript 6.0 deprecates all of them, and 7.0
+rejects them with an error that `ignoreDeprecations` cannot silence.
 
 For libraries, set `target` to the _lowest_ ECMAScript version you support, and prefer
 `nodenext`-style resolution over `bundler`: `bundler` is infectious, accepting extensionless
@@ -135,6 +145,6 @@ narrow, so every access needs a non-null assertion.
 ## Verify
 
 Before finishing, confirm the config actually type-checks the code you wrote: run `tsc
---noEmit` and check that no option you used appears in the 6.0 deprecation list above. If the
+--noEmit` and check that no option you used appears in the deprecation list above. If the
 project targets TypeScript 5.x, `strict` still defaults to `false` — set it explicitly rather
 than relying on the version's default.

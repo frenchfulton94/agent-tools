@@ -61,13 +61,13 @@ Confirm before you conclude. A line that fits a hypothesis is not proof. Check t
 
 ## Report
 
-Return these six items and nothing else:
+Return these six items:
 
 1. **Log:** path, size, the program it ran, the bottle name, and the Windows version from `Template`.
 2. **First real failure:** the line number and the line, quoted exactly, plus the context lines that explain it.
-3. **What it means:** one or two sentences.
+3. **What it means:** what failed, and why this line points there.
 4. **Next step:** the single change most likely to help, phrased so that the caller can act on it — for example "install the VC++ 2015–2022 x64 redistributable into bottle *Steam*", "switch Graphics from DXVK to D3DMetal", or "create a new win7_64 bottle and reinstall". Say whether the bottle should be archived first. It should, for any Wine Configuration or Windows-version change.
 5. **Other notable errors:** only those that could matter to the caller, one line each.
-6. **Confidence:** high, medium, or low, with why. Low is right when the log never shows an error.
+6. **Confidence:** high, medium, or low, with why, and any part of the log you did not search. Low is right when the log never shows an error.
 
 Never paste large spans of the log. The caller asked you so that they would not have to read it.

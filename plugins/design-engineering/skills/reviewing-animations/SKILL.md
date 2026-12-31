@@ -39,9 +39,10 @@ Every animation in the diff is measured against these. A violation is a finding.
    user watches most. Built-in easings are too weak; expect custom curves, and
    expect `quintOut` rather than a bare `cubicOut` on the JavaScript side.
 
-4. **Sub-300ms UI.** Anything slower on a UI element needs a stated reason. On
-   this stack that means every Svelte transition carries an explicit `duration`,
-   because all of them default to 400ms.
+4. **Sub-300ms UI.** Modals and drawers may take 200–500ms; anything else on a UI
+   element that runs slower than 300ms needs a stated reason. On this stack that
+   means every Svelte transition carries an explicit `duration`, because all of
+   them default to 400ms.
 
 5. **Origin and physical correctness.** Popovers, dropdowns, and tooltips scale
    from their trigger, not centre. Nothing animates from `scale(0)` — which is
@@ -82,7 +83,7 @@ Every animation in the diff is measured against these. A violation is a finding.
 - `transition:fade` with no `easing` — the default is `linear`
 - `ease-in` on a UI interaction; a weak built-in easing on a deliberate one
 - Animation on a keyboard shortcut, command palette, or 100+/day action
-- UI duration over 300ms with no stated reason
+- UI duration over 300ms, or over 500ms on a modal or drawer, with no stated reason
 - `transform-origin: center` or none on a trigger-anchored popover
 - `in:`/`out:` on something a user can trigger twice in a second
 - `@keyframes` on toasts, toggles, or anything added rapidly

@@ -6,7 +6,8 @@ license: MIT
 
 # Refactoring TypeScript
 
-Sourced from the TypeScript documentation through **TypeScript 6.0**.
+Sourced from the TypeScript documentation through **TypeScript 6.0** and the 7.0 and 7.1
+release announcements.
 
 The handbook page "Migrating from JavaScript" predates the current module guidance and
 recommends `target: es5` and `module: amd | system | umd`, all deprecated or removed in 6.0.
@@ -57,6 +58,24 @@ Enable in this sequence; each stage is smaller than it looks once the previous o
 A project that sets `strict: true` and stops has adopted roughly half the available checking.
 `noUncheckedIndexedAccess` in particular finds real bugs — every `arr[i]` and `map[key]` that
 assumed a hit.
+
+## Upgrading to TypeScript 7
+
+Leave Svelte and SvelteKit projects on the latest 6.x (`typescript@6`); svelte-check's support
+for 7 is still experimental. Other projects can move to 7.
+
+Go through 6.0 first; code that compiles cleanly there should compile the same on 7.
+
+1. On 6.0, remove `ignoreDeprecations`, fix what it was hiding, and set
+   `stableTypeOrdering: true`.
+2. Check the tools that load the compiler as a library, such as typescript-eslint and the Vue,
+   Astro, or MDX checkers. 7 replaced that API. Keep 6.0 for them through the side-by-side
+   alias that `writing-typescript` describes.
+3. In JavaScript checked with `checkJs`, replace the JSDoc forms that 7 dropped: `@enum`, a
+   value used as a type (write `typeof x`), Closure-style `function(string): void` (write
+   `(s: string) => void`), and `@class` on a function. They pass on 6.0 and fail on 7.
+4. Switch versions, then run `tsc --noEmit`. 7.1 also reports some conditional types that 7.0
+   accepted: "`B` is only assignable to the non-distributed `A`".
 
 ## Replacing `any`, not relocating it
 

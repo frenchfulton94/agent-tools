@@ -49,7 +49,8 @@ shared/    → Infrastructure with no business logic (UI kit, utils, API client,
 ```
 
 **Import rule**: A module may only import from layers strictly below it.
-Cross-imports between slices on the same layer are forbidden.
+Cross-imports between slices on the same layer are forbidden, apart from the
+two last-resort exceptions in Section 7.
 
 ```typescript
 // ✅ Allowed
@@ -58,7 +59,7 @@ import { user } from '$lib/entities/user'; // pages → entities
 
 // ❌ Violation
 import { login } from '$lib/features/auth'; // entities → features
-import { likePost } from '$lib/features/like-post'; // features → features
+import { likePost } from '$lib/features/like-post'; // features → features (exceptions: Section 7)
 ```
 
 **Note**: The `processes/` layer is **deprecated** in v2.1. For migration
@@ -138,7 +139,7 @@ Paths below are relative to `src/lib/`.
 | --------------------- | -------------------------------------------- | ---------------------------------------- |
 | User profile form     | `pages/profile/ui/ProfileForm.svelte`        | `features/profile-form/`                 |
 | Product card          | `pages/products/ui/ProductCard.svelte`       | `entities/product/ui/ProductCard.svelte` |
-| Product data fetching | `pages/product-detail/api/product.server.ts` | `entities/product/api/`                  |
+| Product data fetching | `pages/product-detail/api/product.server.ts` | `shared/api/`                            |
 | Auth instance/session | `shared/auth/` (always)                      | `shared/auth/` (always)                  |
 | Auth login form       | `pages/login/ui/LoginForm.svelte`            | `features/auth/`                         |
 | CRUD operations       | `shared/api/` (always)                       | `shared/api/` (always)                   |
@@ -202,7 +203,8 @@ See `references/sveltekit-integration.md` for wiring examples.
 ### 4-3. No cross-imports between slices on the same layer
 
 If two slices on the same layer need to share logic, follow the resolution
-order in Section 7. Do not create direct imports.
+order in Section 7. Its two documented exceptions are the only same-layer
+imports allowed.
 
 ### 4-4. Domain-based file naming (no desegmentation)
 
@@ -335,8 +337,9 @@ Point Steiger at `src/lib`, where the FSD layers live, not at `src`.
 
 ## 7. Cross-Import Resolution
 
-Cross-imports are a code smell, not an absolute prohibition. The right
-strategy depends on the layer and the situation.
+The import rule is the default. When two slices on one layer seem to need each
+other, remove the need first (merge, push down, or compose). Strategy D and `@x`
+are the only exceptions, both last resorts; document each use in code.
 
 ### Entities layer: prefer boundary merge, @x is last resort
 

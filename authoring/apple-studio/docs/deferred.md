@@ -840,6 +840,8 @@ block Phase 2; each has an explicit trigger for when to act.
     `27A9269`, recorded in `task-7-compile/sdk.log`. A beta API can be
     renamed before it ships. **Trigger: the first Xcode release whose
     iPhoneOS SDK is 27.1 non-beta** — re-run the gate and Task 8's probe.
+    **Partly done 2026-12-30:** all four snippets pass the gate with Xcode 27.3
+    (iOS 27.3 SDK, target 27.1). The probe has not been rerun.
 
 15. **A camera primer for direction-aware capture (found 2026-09-30, Phase
     9).** Apple's "Choosing a camera by the direction it faces" and the

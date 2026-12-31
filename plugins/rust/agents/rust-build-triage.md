@@ -74,7 +74,7 @@ A panic message includes a thread id on current Rust (`thread 'main' (12345) pan
 
 ## Return
 
-Return only what the caller needs to start fixing:
+Return these sections. Leave out routine steps, but never leave out a distinct root cause or a command that failed to run:
 
 - **Commands run** and the toolchain and edition.
 - **Root causes**, in fix order: `file:line`, the code, one line on what it means, the compiler's suggestion if it gave one (quoted), and the fix you recommend. Group repeated instances of one cause into one entry with a count.

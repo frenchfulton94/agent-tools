@@ -21,7 +21,7 @@ Don't start from "what's newest" or "what everyone uses now." Start from these s
   nontrivial object count? If "load the whole thing into memory and filter with `Array` methods" is
   fine at your data volume, you don't need a database.
 - **Sync requirement, and its timing.** Does the app need multi-device sync now, later, or never?
-  "Never" and "now" both narrow the field; "later, probably" is the case the corpus's advice about
+  "Never" and "now" both narrow the field; "later, probably" is the case the usual advice about
   deferring the database decision is written for — pick something that doesn't foreclose adding
   sync, and don't build a bespoke sync layer speculatively.
 - **Team's need for migration control.** Regulated data, apps with a multi-year upgrade tail, or
@@ -67,7 +67,7 @@ Reach for SwiftData when:
 Reach for (or stay on) Core Data when:
 
 - You already have a Core Data stack. Rewriting a working, tested persistence layer to chase a
-  newer framework is not free — it's a migration project with its own risk, and the corpus's point
+  newer framework is not free — it's a migration project with its own risk, and the point
   about not making irreversible technology bets early cuts both ways: don't lock in early, but also
   don't unlock a working choice without a concrete reason.
 - You need `NSFetchedResultsController`-grade fine control over fetch/diffing behavior in a
@@ -168,7 +168,7 @@ right choice for simple structured data that doesn't need querying: a single doc
 cache of records you always load in full, an export/import format, app state you serialize wholesale
 on backgrounding. It's also the right choice when "just add SwiftData/Core Data" would be pulling in
 a database engine, a schema, and a migration story for something that's really just "serialize this
-struct to disk and read it back." The corpus's example of this judgment call: a team designed
+struct to disk and read it back." One team made this judgment call and designed
 `DataStore` protocols and used `NSCoding` to serialize objects to disk as a stated stopgap until
 they had time to bring in Core Data — and shipped to millions of users on the simple solution
 without ever needing the database (Advanced iOS App Architecture, ch. 2). The lesson isn't "files
@@ -230,7 +230,7 @@ Whatever you choose, keep it swappable for tests, in two layers:
   faithful delete-rule behavior. Give each test its own container rather than sharing one across
   parallel runs.
 - **Protocol-abstracted persistence (repository pattern).** For tests of business logic that
-  shouldn't care which persistence technology is behind it at all, the corpus's repository pattern
+  shouldn't care which persistence technology is behind it at all, the repository pattern
   is the connective tissue: a façade that owns CRUD against the cloud-remote-API layer, the
   persistent-store layer, and an in-memory-cache layer, exposing none of that to callers (Advanced
   iOS App Architecture, ch. 5). View models and business logic depend on the repository's protocol,
@@ -249,12 +249,12 @@ store is that something.
 
 ## Defer the decision behind a protocol
 
-None of the above needs to be settled before you start building. The corpus's core argument:
+None of the above needs to be settled before you start building. The core argument:
 database technology choices feel like one-way doors made early in a project, before you have enough
 information to make them well, and a good architecture avoids forcing that bet upfront (Advanced
 iOS App Architecture, ch. 2). Concretely, that means: define the repository/data-store protocol
 first, ship an intentionally simple implementation behind it (a plist file, `Codable` + file
 storage, or an in-memory store) as a stated stopgap, and let real usage data — actual object counts,
 actual query patterns, actual sync requirements — tell you whether you ever need to swap in
-SwiftData, Core Data, or CloudKit sync at all. Sometimes, as in the corpus's own example, you don't
+SwiftData, Core Data, or CloudKit sync at all. Sometimes, as in the book's own example, you don't
 (Advanced iOS App Architecture, ch. 2).

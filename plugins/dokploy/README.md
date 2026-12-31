@@ -69,7 +69,8 @@ To act on what it covers:
 ## Install
 
 ```bash
-claude plugin install dokploy@manhattan-plugin-marketplace
+claude plugin marketplace add frenchfulton94/agent-tools --scope project
+claude plugin install dokploy@agent-tools --scope project
 ```
 
 Or for local testing, from the marketplace root:
