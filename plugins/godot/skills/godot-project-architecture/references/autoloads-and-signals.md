@@ -156,7 +156,7 @@ group is the same group, not two.
 *(the notification/callback material here is vendored in
 `${CLAUDE_PLUGIN_ROOT}/godot-docs/best_practices/godot_notifications.rst`;
 the `_ready`-before-main-scene autoload ordering below was verified directly
-against Godot 4.7.2 for this skill, not merely read off the docs)*
+against Godot 4.7.2)*
 
 **Property initialization**, in order, for one node:
 

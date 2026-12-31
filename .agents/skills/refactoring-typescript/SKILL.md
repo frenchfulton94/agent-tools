@@ -8,10 +8,12 @@ license: MIT
 
 Sourced from the TypeScript documentation through **TypeScript 6.0**.
 
-Note on the corpus: `tutorials/Migrating from JavaScript.md` predates the current module
-guidance and recommends `target: es5` and `module: amd | system | umd`, all deprecated or
-removed in 6.0. Its _sequencing_ advice is still sound; take config values from
-`release-notes/TypeScript 6.0.md` and the modules guide instead.
+The handbook page "Migrating from JavaScript" predates the current module guidance and
+recommends `target: es5` and `module: amd | system | umd`, all deprecated or removed in 6.0.
+Its _sequencing_ advice is still sound; take config values from the
+[6.0 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-6-0.html)
+and the [modules guide](https://www.typescriptlang.org/docs/handbook/modules/guides/choosing-compiler-options.html)
+instead.
 
 ## Separate inputs from outputs before touching anything
 

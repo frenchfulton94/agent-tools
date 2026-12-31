@@ -1,8 +1,8 @@
 # LayerChart doc map
 
-All URLs below serve LLM-optimized plain text. Fetch on demand — do not rely on memory of the library's API. If a URL 404s or the page you need isn't listed here, fetch the live index at `https://next.layerchart.com/llms.txt` (this file is a curated snapshot; the index is the source of truth).
+All URLs below serve LLM-optimized plain text. Fetch on demand — do not rely on memory of the library's API. If a URL 404s or the page you need isn't listed here, fetch the live index at `https://www.layerchart.com/llms.txt` (this file is a curated snapshot; the index is the source of truth).
 
-Base: `https://next.layerchart.com`
+Base: `https://www.layerchart.com`
 
 ## Guides — `/docs/guides/<slug>/llms.txt`
 

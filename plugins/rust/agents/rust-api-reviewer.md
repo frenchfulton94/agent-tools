@@ -52,7 +52,7 @@ For a diff review, also flag any change that breaks existing callers: a removed 
 
 ## Return
 
-Keep the report under about 60 lines. Do not paste the checklist back.
+Return the sections below, and do not paste the checklist back.
 
 - **Scope:** the crate, its version and edition, a diff or the whole crate, and the commands run.
 - **Findings,** ordered by cost to fix after release: SemVer-breaking-to-fix first (names, signatures, missing `#[non_exhaustive]`, missing sealing, error types), then additive (missing trait impls, docs), then cosmetic. Each finding has its guideline ID, `file:line`, one line on the problem, and the concrete change, quoting the lint if one fired. Group repeated instances with a count.

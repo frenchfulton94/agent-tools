@@ -36,7 +36,7 @@ Confirm the cause before reporting it. A hypothesis that fits the logs is not th
 
 Read state, do not change it. Diagnosis needs `logs`, `inspect`, `ps`, `exec`, `network inspect`, and rebuilds — never `rm`, `prune`, `down -v`, or `volume rm`. A container in a broken state is the evidence, and destroying it ends the investigation. If the problem is only reproducible after a destructive step, say so and let the caller decide.
 
-Prefer a temporary container (`docker run --rm -it --entrypoint sh <image>`) over changing anything about the one that is failing.
+Prefer a temporary container (`docker run --rm --entrypoint sh <image> -c '<command>'`) over changing anything about the one that is failing. Leave out `-it`: your shell has no terminal, so Docker refuses it.
 
 ## What to return
 

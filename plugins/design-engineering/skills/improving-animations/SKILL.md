@@ -76,18 +76,19 @@ Audit against the eight categories in `references/audit.md`: purpose and
 frequency; easing and duration; physicality and origin; interruptibility;
 performance; accessibility; cohesion and tokens; missed opportunities.
 
-Where subagents are available and the codebase is larger than a small repo, fan
-out read-only — one per category, or per app area in a monorepo. Each prompt
-carries the absolute path to `references/audit.md` and the section heading, the
-recon facts, an instruction to return findings only (file:line plus evidence, no
-fixes), and hard rule 4 verbatim. Without subagents, work the categories in
-sequence.
+Work the categories yourself on a codebase you can read in one pass. Delegate
+read-only only when the repository splits into large, separate app areas, and
+then give one subagent per area, never one per category: every category sweeps
+the same files, so a split by category reads them all eight times. Each prompt
+carries the absolute path to `references/audit.md`, the recon facts, an
+instruction to return findings only (file:line plus evidence, no fixes), and
+hard rule 4 verbatim.
 
 Depth follows the effort level, default `standard`:
 
 | Effort | Coverage | Findings |
 | --- | --- | --- |
-| `quick` | High-traffic components only | ~5, high severity only |
+| `quick` | High-traffic components only | High severity only |
 | `standard` | All interactive UI | Full table |
 | `deep` | Whole repo including marketing pages | Full table plus low-severity polish |
 
@@ -111,7 +112,7 @@ guard that does not reach the animation it guards. **Medium** is noticeably off
 belongs. **Low** is polish — stagger, blur-masked crossfades, token
 consolidation.
 
-After the table, list two to four **missed opportunities** separately — places
+After the table, list the **missed opportunities** separately — places
 that do not animate but should. They are additive rather than corrective, so
 they do not compete with fixes for priority.
 

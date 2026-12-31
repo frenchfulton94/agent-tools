@@ -7,7 +7,6 @@ Contents:
 - [Host OS commands](#host-os-commands)
 - [Docker Engine commands](#docker-engine-commands)
 - [The 25-control checklist](#the-25-control-checklist)
-- [A count discrepancy in the source](#a-count-discrepancy-in-the-source)
 - [Compliance mapping](#compliance-mapping)
 
 ## Shared responsibility
@@ -165,52 +164,8 @@ Checklist — is reproduced here in full, numbered exactly as the source numbers
 | 24 | Logs shipped to an external system | Observability |
 | 25 | Alerting on auth failures / deployment failures | Observability |
 
-That is 25 rows, numbered 1 through 25 without a gap, and the count this skill's
-description quotes ("a 25-control checklist") is this table's own count — not a
-recount of the narrative bullets above it.
-
-## A count discrepancy in the source
-
-Counted directly: the narrative sections that precede this table (Host OS, lines
-7898–7904; Docker Engine, 7985–7989; Dokploy, 8024–8029; Traefik & Networking,
-8037–8042; Database, 8082–8084; Observability, 8088–8090) carry **30** separate ⬜
-items between them, five more than the 25 the Final Checklist lists (lines 8096–8120).
-The net of five is not five subtractions — it's **six subtractions and one addition**:
-
-Subtracted (six bullets that don't get their own row in the Final Checklist):
-
-- **Host OS, merged.** "Ubuntu or Debian LTS" (line 7898) and "`unattended-upgrades`
-  installed and enabled" (line 7899) collapse into the checklist's single row 1,
-  "Ubuntu/Debian LTS with `unattended-upgrades`."
-- **Host OS, optional.** "Non-standard SSH port" (line 7901) is marked optional in the
-  same sentence that raises it ("reduces automated scan noise, not a substitute for the
-  above") and carries no row.
-- **Docker, uncounted.** `no-new-privileges` per service (line 7986) gets no row.
-- **Docker, uncounted.** Pinning image tags (line 7989) gets no row.
-- **Traefik, restated.** "No Docker socket over TCP anywhere in the cluster" (line
-  8042) restates the Docker section's own "never expose the Docker socket over TCP"
-  (line 7987) — the guide says as much ("this is as much a networking control as a
-  Docker one") — and doesn't get a second row.
-- **Observability, restated.** The Observability section's own "Audit Logs" bullet
-  (line 8088) restates the Dokploy section's Audit Logs item (line 8029), and likewise
-  gets no second row.
-
-Added (one bullet that becomes two rows):
-
-- **Dokploy, split.** The single "SSO/OIDC or SAML" bullet (line 8025) — whose own text
-  says to combine forced SSO with SCIM Provisioning — becomes two checklist rows: row
-  10, "SSO/OIDC configured, and forced org-wide if on Enterprise," and row 11, "SCIM
-  auto-deprovisioning (if on SSO)."
-
-30, minus six, plus one, is 25 — the Final Checklist's own count, and the number this
-skill's description quotes. Two of the six subtractions are worth naming as genuine
-gaps rather than bookkeeping: `no-new-privileges` per service and pinning image tags
-are both stated as controls in the Docker Engine section's prose, but the checklist's
-three Docker rows (6–8, lines 8101–8103) cover only `daemon.json`, socket exposure, and
-registry credentials. This skill still carries both settings, in the SKILL body's
-Docker section, because they are sourced controls the guide itself asks for even
-though its own numbered table omits them. The other four subtractions and the one
-addition are pure reconciliation — no content is missing, only row count.
+Two controls from the guide's Docker Engine section have no row in its table: set
+`no-new-privileges` on each service, and pin image tags. Apply both.
 
 ## Compliance mapping
 
@@ -236,7 +191,7 @@ and "Database" each split into two (Traefik/TLS/HSTS + Network isolation for row
 | Backups & restore testing | A1.2, A1.3 — availability & recovery | A.8.13 (backup), A.5.29 (continuity) |
 | Observability & alerting | CC7.2, CC7.3 — monitoring & incident response | A.8.15, A.5.24 (incident management) |
 
-If the university is already tracking these in a GRC platform (the guide names Vanta as
+If you already track these in a GRC platform (the guide names Vanta as
 an example), import this table as evidence links against the matching controls rather
 than re-deriving the mapping — the control IDs above are the standard families, not any
 tenant's own numbering.

@@ -1,6 +1,6 @@
 # SvelteKit Integration
 
-How FSD maps onto SvelteKit in this codebase. Covers directory placement,
+How FSD maps onto SvelteKit in this layout. Covers directory placement,
 route wiring, `load`/`actions` placement, the server-only boundary, hooks,
 API endpoints, and database access.
 
@@ -163,7 +163,7 @@ Placement rules:
 
 Server-only code uses the `.server.ts` filename suffix. SvelteKit enforces
 this: importing a `.server.ts` module into client-reachable code fails the
-build. This codebase does **not** use the `$lib/server/` directory
+build. This layout does **not** use the `$lib/server/` directory
 convention — the suffix replaces it, so server code stays inside its slice
 next to the code it belongs with.
 

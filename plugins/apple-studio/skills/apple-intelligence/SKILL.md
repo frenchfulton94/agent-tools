@@ -1,6 +1,6 @@
 ---
 name: apple-intelligence
-description: Implementing on-device generative AI and system intent exposure on Apple platforms - Foundation Models sessions, Instructions vs Prompt, streaming, transcripts, multimodal attachments, guided generation with Generable and Guide, generation schemas, tool calling, guardrails and refusals, the LanguageModelError surface, unavailable-state handling, Private Cloud Compute, and App Intents for Siri, Spotlight and Apple Intelligence. Use when writing or debugging code against FoundationModels or AppIntents - structured output that comes back wrong, a tool that never gets called, a context-window overflow, an intent that never appears in Spotlight or Siri. Not for whether a feature should use AI at all or what it costs (apple-frameworks primers), cloud LLM API integration, Vision/Speech/Core ML (deferred), widgets or Live Activities (apple-frameworks primers), or profiling a model's runtime cost (apple-performance).
+description: Implementing on-device generative AI and system intent exposure on Apple platforms - Foundation Models sessions, Instructions vs Prompt, streaming, transcripts, multimodal attachments, guided generation with Generable and Guide, generation schemas, tool calling, guardrails and refusals, the LanguageModelError surface, unavailable-state handling, Private Cloud Compute, and App Intents for Siri, Spotlight and Apple Intelligence. Use when writing or debugging code against FoundationModels or AppIntents - structured output that comes back wrong, a tool that never gets called, a context-window overflow, an intent that never appears in Spotlight or Siri. Not for whether a feature should use AI at all or what it costs (apple-frameworks primers), cloud LLM API integration, Vision/Speech/Core ML, widgets or Live Activities (apple-frameworks primers), or profiling a model's runtime cost (apple-performance).
 ---
 
 # On-device intelligence (implementation)
@@ -8,9 +8,8 @@ description: Implementing on-device generative AI and system intent exposure on 
 Scope: how the code is written. **Whether** to use on-device AI at all, what it
 costs, and on-device-vs-cloud are adoption judgment and belong to
 apple-frameworks (its `foundation-models` and `app-intents` primers).
-Classical ML — Vision, Speech, Core ML —
-is out of scope this phase; widgets, Controls and Live Activities keep their
-`widgetkit`/`activitykit` primers.
+Classical ML — Vision, Speech, Core ML — is out of scope; widgets, Controls and
+Live Activities keep their `widgetkit`/`activitykit` primers.
 
 Read the reference for the decision at hand:
 - Sessions, Instructions vs Prompt, streaming, context window, transcripts, attachments, availability mechanics → `references/foundation-models-sessions.md`

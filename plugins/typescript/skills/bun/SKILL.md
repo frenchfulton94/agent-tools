@@ -114,7 +114,7 @@ silent = false                # Suppress command output
 
 ### 2. Add and manage dependencies
 
-1. Search for package: `bun add package-name`
+1. Add a package: `bun add package-name`
 2. Add as dev dependency: `bun add -d @types/package`
 3. Check for outdated packages: `bun outdated`
 4. Update a package: `bun update package-name`
@@ -163,18 +163,11 @@ silent = false                # Suppress command output
 
 ## Verification checklist
 
-Before submitting work with Bun:
+Before reporting work done:
 
-- [ ] Run `bun install` to ensure all dependencies are installed
-- [ ] Run `bun test` and verify all tests pass
-- [ ] Run `bun run build` (or equivalent) and check output in `dist/` or configured outdir
-- [ ] Verify `bun.lock` is committed (if using version control)
-- [ ] Check `bunfig.toml` for any project-specific settings that should be documented
-- [ ] Test with `bun --watch` or `bun --hot` to verify development workflow
-- [ ] Confirm environment variables are set correctly (check `.env` file)
-- [ ] Run `bun run <script>` for any custom scripts defined in `package.json`
-- [ ] Verify TypeScript files transpile without errors (no `@ts-ignore` hacks needed)
-- [ ] Check that bundled output doesn't include unnecessary dependencies (use `--external` if needed)
+- [ ] The project's own test script passes. Use `bun run test` when `package.json` names another runner, such as Vitest; `bun test` always starts Bun's runner
+- [ ] The build script passes, if the project has one
+- [ ] `bun.lock` is committed when dependencies changed
 
 ## Resources
 

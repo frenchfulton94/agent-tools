@@ -27,7 +27,7 @@ entities with the `@x` notation. See `references/cross-import-patterns.md`.
 Use Steiger to detect slices that are used in only one place:
 
 ```bash
-bun add -D @feature-sliced/steiger
+bun add -D steiger @feature-sliced/steiger-plugin
 bunx steiger ./src/lib
 ```
 

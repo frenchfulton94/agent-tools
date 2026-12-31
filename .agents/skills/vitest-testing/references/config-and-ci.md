@@ -16,7 +16,7 @@ Read this when creating or editing `vitest.config.*`, adding coverage, or wiring
 
 - If the project has a `vite.config.*`, add a `test` block there (one file, shared plugins/aliases). Otherwise create `vitest.config.ts` importing `defineConfig` from `'vitest/config'` — **not** from `'vite'`, or the `test` key won't type-check.
 - A standalone `vitest.config.ts` has higher priority than and **overrides** `vite.config.ts` (they don't merge). Use `mergeConfig` from `vitest/config` if you need both.
-- `tsconfig` path aliases require the `vite-tsconfig-paths` plugin or a manual `test.alias` map with absolute paths.
+- `tsconfig` path aliases need `resolve.tsconfigPaths: true` (Vite 8+), the `vite-tsconfig-paths` plugin (older Vite), or a manual `test.alias` map with absolute paths.
 
 ## Recommended baseline config
 

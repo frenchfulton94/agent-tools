@@ -12,7 +12,7 @@ You already read rustc diagnostics well. This skill corrects what goes stale: wh
 
 ## Large output goes to the triage agent
 
-When a build or test run produces more than a handful of diagnostics, or fails after a dependency or toolchain change, delegate to the plugin's **`rust-build-triage`** agent rather than reading the output here. It runs cargo with JSON output, groups diagnostics by code, orders them by the phase that must be fixed first, and returns about 40 lines. Name the project directory and the failing command in the request. Fix what it returns, then run it again: more errors are normal after each round (next section).
+When a build or test run produces more than a handful of diagnostics, or fails after a dependency or toolchain change, delegate to the plugin's **`rust-build-triage`** agent rather than reading the output here. It runs cargo with JSON output, groups diagnostics by code, orders them by the phase that must be fixed first, and returns only the root causes. Name the project directory and the failing command in the request. Fix what it returns, then run it again: more errors are normal after each round (next section).
 
 For one or two errors, read them directly.
 

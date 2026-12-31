@@ -14,7 +14,7 @@ Supported natively since v2. Three steps.
 
 ```json
 {
-	"$schema": "https://biomejs.dev/schemas/2.4.13/schema.json",
+	"$schema": "https://biomejs.dev/schemas/<installed-version>/schema.json",
 	"vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
 	"linter": { "rules": { "preset": "recommended" } },
 	"formatter": { "indentStyle": "space", "lineWidth": 100 }

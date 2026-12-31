@@ -237,7 +237,7 @@ raisable via iCloud+, and quota state belongs as ambient UI sourced from
 `quotaUsage.status`/`isApproachingLimit` *before* someone hits the wall, not
 a dismissible alert after; and **context size** — don't restate the
 on-device figure (see the primer's resolution of that ambiguity), but PCC's
-**32K** is stable across every page checked this phase and safe to hardcode
+**32K** is stable across every page checked and safe to hardcode
 in comparisons.
 
 PCC layers three more errors on top of `LanguageModelError`, all about the

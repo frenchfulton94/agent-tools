@@ -2,9 +2,8 @@
 
 Read this before moving, renaming, or deleting anything in a Godot project,
 or when `reference_graph` reports a broken reference and you need to know
-which repair path applies. Everything here was measured against a real
-Godot 4.7.2 project during this plugin's build — the official documentation
-does not state most of it.
+which repair path applies. Everything here was measured on Godot 4.7.2 —
+the official documentation does not state most of it.
 
 ## Contents
 

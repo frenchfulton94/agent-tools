@@ -102,7 +102,7 @@ the autoload once you actually need those.
 One ordering fact worth relying on: autoloads are added to the tree, in the
 order listed in Project Settings, **before** the main scene loads, and their
 `_ready()` fires before the main scene's `_ready()` — verified directly
-against Godot 4.7.2 for this skill (two autoloads plus a main scene printed
+against Godot 4.7.2 (two autoloads plus a main scene printed
 `_init`/`_enter_tree`/`_ready` in that batch order: both autoloads fully
 initialized, then the main scene). Code in a scene's `_ready()` can assume
 any autoload is already live. Full callback ordering, including the
@@ -142,8 +142,8 @@ The **owner** property is what actually determines a scene's saved content:
 a node saves into a `.tscn` file only if its `owner` is set to that scene's
 root (or omitted, for the root itself). A node added at runtime and parented
 into an existing tree without an owner assignment exists at runtime but
-won't round-trip through a save — verified directly against Godot 4.7.2 for
-this skill: a child added with `owner` set was present in the saved scene,
+won't round-trip through a save — verified directly against Godot 4.7.2:
+a child added with `owner` set was present in the saved scene,
 an otherwise-identical child left without `owner` was silently absent. This
 is the mechanism, not merely a convention, so "is `owner` set correctly" is
 the first thing to check when a runtime-added node mysteriously isn't in the

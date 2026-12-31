@@ -10,8 +10,9 @@ description: Map of Apple's first-party frameworks - what exists, what each is f
    index - includes frameworks newer than model training data).
 2. If a primer exists in `references/primers/`, read it before deciding to
    adopt - it carries the privacy/entitlement/review costs and pitfalls.
-3. For implementation detail, ALWAYS fetch the framework's current
-   developer.apple.com pages (live-docs-first rule, CONVENTIONS.md).
+3. For implementation detail, fetch the framework's current
+   developer.apple.com pages: these APIs change every year, so treat memory of
+   them as stale.
    The catalog answers "what exists"; primers answer "should I";
    live docs answer "how".
 4. Implementing with Metal goes to the `apple-metal` skill. In a game,

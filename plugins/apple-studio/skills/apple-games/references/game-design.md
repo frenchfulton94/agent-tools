@@ -247,7 +247,7 @@ macOS (Mac Catalyst aside). A Mac game that wants scalable text must offer
 its own text-size setting, as `GameTextSize` above does. SwiftUI chrome on the
 Mac does not respond to `.dynamicTypeSize(_:)` either: on macOS 27.0.1, `.body` and `.title` rendered at the same height from
 `.xSmall` to `.accessibility5`, while an explicit `.system(size:)` scaled
-(runtime-checked, `task-8-write/runtime/game-design/runs.txt`). Drive SwiftUI
+(runtime-checked). Drive SwiftUI
 menus on the Mac from the same scale factor, by point size.
 
 On iPhone and iPad, Metal-drawn text follows the system setting through

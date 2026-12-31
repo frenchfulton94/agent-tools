@@ -15,9 +15,8 @@ placement, and backup storage. The guide also calls itself a floor, not a finish
 sensitivity, you may need additional controls beyond what's listed here." Completing
 every control below is evidence for a compliance conversation, not a claim that the
 instance is fully hardened. This skill is the operator's half, organized as the
-guide's own Final Checklist: 25 numbered controls, counted and reproduced in
-`references/hardening-checklist.md` along with a discrepancy the guide's own prose and
-its own table don't agree on (see that file).
+guide's own Final Checklist: 25 numbered controls, reproduced in
+`references/hardening-checklist.md`.
 
 This skill owns Dokploy's own attack surface — the panel, Traefik, secrets, and the
 Docker and host settings a Dokploy installation specifically needs. Deciding what a
@@ -38,8 +37,8 @@ of this for servers added that way — OS, UFW status and default policy, SSH ke
 auth, and Fail2Ban — but only for Ubuntu or Debian, the only families it currently
 targets. The exact `sshd_config` edits, the Fail2Ban jail, the base UFW rules, and the
 non-root operator setup are copy-paste commands in
-`references/hardening-checklist.md`; the one below is inline because it's the trap this
-skill's own trigger cases name directly.
+`references/hardening-checklist.md`; the one below is inline because the firewall
+looks correct while the port stays open.
 
 **Docker writes directly to `iptables` and bypasses UFW's rules.** A container
 published with `-p 3000:3000` stays reachable from the internet no matter what UFW
@@ -229,10 +228,9 @@ Confirm each of these against real command output or the panel, not expectation:
 ## Where the rest lives
 
 - `references/hardening-checklist.md` — the Shared Responsibility table, the full
-  25-control Final Checklist reproduced with its section labels, the count discrepancy
-  between the guide's narrative and its own table, and an illustrative, section-level
-  (not per-control) SOC 2 / ISO 27001 compliance mapping — the guide's own words are
-  "use it as a starting point and align the exact control IDs with your own GRC
+  25-control Final Checklist reproduced with its section labels, and an illustrative,
+  section-level (not per-control) SOC 2 / ISO 27001 compliance mapping — the guide's own
+  words are "use it as a starting point and align the exact control IDs with your own GRC
   tooling."
 - `references/traefik-middleware.md` — the HSTS and rate-limit middleware YAML, where
   it's edited, the Compose gap the guide names but doesn't show a label for, the

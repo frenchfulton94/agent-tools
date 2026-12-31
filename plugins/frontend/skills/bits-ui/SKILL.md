@@ -42,8 +42,7 @@ you need the exact current wording or something this skill doesn't cover.
 ## Installation
 
 ```bash
-bun add bits-ui        # this project uses Bun workspaces
-npm install bits-ui    # or, elsewhere
+npm install bits-ui    # or the project's own package manager: bun add, pnpm add
 ```
 
 Always import the whole component namespace, never an individual part from

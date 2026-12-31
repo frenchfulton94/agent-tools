@@ -29,7 +29,7 @@ Model training data is full of v1 configs, and biomejs.dev's own migration guide
 | `"organizeImports": { "enabled": true }`    | `"assist": { "actions": { "source": { "organizeImports": "on" } } }` |
 | `files.include`, `files.ignore`             | `files.includes`, with `!` negations in the same list                |
 | `overrides[].include`, `overrides[].ignore` | `overrides[].includes`                                               |
-| `linter.rules.recommended: true`            | `linter.rules.preset: "recommended"`                                 |
+| `linter.rules.recommended: true`            | `linter.rules.preset: "recommended"` from 2.5; unchanged on 2.0–2.4  |
 | `biome check --apply`, `--apply-unsafe`     | `biome check --write`, `--write --unsafe`                            |
 
 New in v2 and worth reaching for: `root`/`extends: "//"` for monorepos, `linter.domains` for framework rule bundles, and `assist` as a third tool alongside the formatter and linter.
@@ -53,11 +53,11 @@ Use `./node_modules/@biomejs/biome/configuration_schema.json` instead if the pro
 
 ## Stage 2: Write the config
 
-Start from this, swapping in the version you actually installed, and delete what the project doesn't need:
+Start from this, swapping in the version you actually installed, and delete what the project doesn't need. `linter.rules.preset` needs Biome 2.5 or later; on 2.0–2.4 write `"recommended": true` in its place:
 
 ```json
 {
-	"$schema": "https://biomejs.dev/schemas/2.4.13/schema.json",
+	"$schema": "https://biomejs.dev/schemas/<installed-version>/schema.json",
 	"vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
 	"files": { "includes": ["**", "!!**/dist", "!!**/build"] },
 	"formatter": { "indentStyle": "tab", "lineWidth": 80 },

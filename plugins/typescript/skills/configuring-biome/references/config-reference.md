@@ -88,7 +88,7 @@ Defaults: `indentStyle: "tab"`, `indentWidth: 2` (ignored when indenting with ta
 ## linter
 
 - `linter.enabled` — default `true`.
-- `linter.rules.preset` — `"recommended"` (default), `"all"` (everything except nursery), `"none"`. Replaces the deprecated `linter.rules.recommended`.
+- `linter.rules.preset` — `"recommended"` (default), `"all"` (everything except nursery), `"none"`. Added in 2.5, where it replaces the now deprecated `linter.rules.recommended`; earlier 2.x versions reject it.
 - `linter.includes` — applied _after_ `files.includes`, so it can only narrow. Unlike `files.includes`, it cannot match a bare folder name — use `!/test/**`, not `!test`.
 
 Rule groups: `a11y`, `complexity`, `correctness`, `nursery`, `performance`, `security`, `style`, `suspicious`.

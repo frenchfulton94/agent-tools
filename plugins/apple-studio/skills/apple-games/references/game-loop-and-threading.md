@@ -446,7 +446,7 @@ Determinism, if you need lockstep or replay:
   41.67 ns, so a tick count read as nanoseconds runs 41.7 times slow. Under
   Rosetta the same program reads `1/1`, so code that treats ticks as
   nanoseconds looks right when translated and breaks when built native.
-  (Runtime-checked: `runs.txt` §1.)
+  (Runtime-checked.)
 - **`clock_gettime_nsec_np(CLOCK_UPTIME_RAW)`** returns nanoseconds without the
   conversion. It agreed with scaled ticks to within 41 ns over 100 ms.
 
@@ -494,7 +494,7 @@ The rules behind it:
   .userInteractive` set before `start()` ran at userInteractive.
   `apple-metal/references/display-and-upscaling.md`'s `RenderLoopThread` sets
   it in its initializer. Set it on every render thread you create.
-  (Runtime-checked: `runs.txt` §4.)
+  (Runtime-checked.)
 - **QoS steers core choice.** On Apple silicon a task's QoS influences where
   the system runs it; background work is more likely to land on efficiency
   cores. Work with no QoS hurts both responsiveness and efficiency.
@@ -507,8 +507,7 @@ The rules behind it:
   leaves the QoS system. Default to QoS. Try priority 45 only for the one render
   thread, and only when a Game Performance trace shows it Preempted, then
   measure both. `pthread_getschedparam` reported 31 for every QoS class, so it
-  cannot confirm a thread's QoS; use `qos_class_self()`. (Runtime-checked:
-  `runs.txt` §3.)
+  cannot confirm a thread's QoS; use `qos_class_self()`. (Runtime-checked.)
 - **Do not run the render loop in a Swift `Task`.** Its frames-in-flight wait,
   `MTLSharedEvent.wait(untilSignaledValue:timeoutMS:)`, is
   `NS_SWIFT_UNAVAILABLE_FROM_ASYNC`: the SDK forbids that blocking wait in async
@@ -533,7 +532,7 @@ The rules behind it:
   performance cores and `hw.perflevel1.logicalcpu` the efficiency cores. The
   Metal games-settings article names `hw.perflevels` for the number of core
   types; that key does not exist. The SDK's `sys/sysctl.h` names
-  `hw.nperflevels`. (Runtime-checked: `runs.txt` §6.)
+  `hw.nperflevels`. (Runtime-checked.)
 - **Ported lock-free code.** Apple silicon is weakly ordered. Queues and flags
   that were correct by accident under x86 ordering can race. Use explicit
   atomics with stated orders, and run Thread Sanitizer. TSan runs only on macOS
@@ -599,8 +598,7 @@ What that means for each Metal path:
   `com.Metal.CompletionQueueDispatch`, at userInteractive, even when a utility
   thread committed. A userInteractive render thread waiting on that signal
   therefore met Apple's rule here. That is observed behavior, not contract:
-  keep Thread Performance Checker on in debug runs. (Runtime-checked:
-  `runs.txt` §2.)
+  keep Thread Performance Checker on in debug runs. (Runtime-checked.)
 
 ## os_workgroup: what a game can create
 
@@ -688,8 +686,7 @@ func runAsWorkgroupMember(_ group: WorkGroupParallel, _ work: () -> Void) {
   live in Metal's `MTLDeviceCertification.h` (macOS 15, iOS 18). Their pages
   carry no usage prose. On this Mac, an unentitled process reported `.default`
   but not `.sustained`, and `isDeviceCertified(for: .iPhonePerformanceGaming)`
-  returned `true`, so that call does not identify an iPhone. (Runtime-checked:
-  `runs.txt` §5.)
+  returned `true`, so that call does not identify an iPhone. (Runtime-checked.)
 - **Test unplugged and in Low Power Mode.** Apple's release-testing page names
   both as conditions where the OS may throttle the frame rate.
 

@@ -226,8 +226,7 @@ OpenID Connect (OIDC) and SAML. You can use Auth0, Keycloak, or any compatible i
 provider." That sentence names two providers. The same page then lists five dedicated,
 step-by-step guides: Auth0, Azure AD (Microsoft Entra ID), Okta, Keycloak, and Zitadel.
 Read the provider list, not the opening sentence, as the authoritative one — a reader
-whose IdP is Entra ID or Okta (the two this skill leads with, since they're what a
-university identity team most likely already runs) would otherwise wrongly conclude
+whose IdP is Entra ID or Okta would otherwise wrongly conclude
 from the prose alone that their provider isn't supported.
 
 ## Application Authentication (Forward Auth)

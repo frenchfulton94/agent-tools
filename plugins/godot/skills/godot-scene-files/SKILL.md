@@ -11,9 +11,8 @@ A `.tscn` (scene) or `.tres` (resource) file is Godot's text-based serialization
 format, and every cross-file reference in a project — scene to script, scene
 to sub-scene, resource to texture — resolves through the `uid://` identity
 system underneath it, not through the path string alone. The facts below were
-measured against a real Godot 4.7.2 project during this plugin's build, not
-copied from documentation — several of them the official docs don't state at
-all, and where the two disagree, the measurement is what's here.
+measured on Godot 4.7.2. The official docs don't state several of them, and
+where the two disagree, the measurement is what's here.
 
 ## Identity lives in three different places, not one
 

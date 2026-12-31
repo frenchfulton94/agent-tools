@@ -39,7 +39,7 @@ Every command spelling in this file was checked on 2026-10-18 against its
 So did an ad hoc signature of an app bundle, the architecture builds, and the
 Swift smoke test. Those results are marked "Measured".
 
-**The notarization steps are not runtime-checked: needs a Developer ID identity (deferred item 24).** Neither of
+**The notarization steps are not runtime-checked: needs a Developer ID identity.** Neither of
 this machine's two teams could create a Developer ID certificate. Nothing
 here was signed with Developer ID, submitted, stapled, or accepted by
 Gatekeeper. The checks listed above were run, and they stand.
@@ -56,10 +56,8 @@ There are two Developer ID certificate types:
 Apple's pages write the name as `Developer ID Application: <Team ID>`. The
 account help says the keychain name holds the team name and the Team ID.
 **The ID in an `Apple Development` identity name is not the Team ID.**
-Measured on this machine (the record's `task-10-r6/identity.log`), two
-`Apple Development` identities had the Apple ID and the IDs `RTC3TK2XFJ` and
-`G4MYV6D63X` in their names. Their Team IDs, in the certificate subject's OU
-field, were `ULQJ329QSN` and `2F7J72JV48`. No Developer ID name was available
+Measured: two `Apple Development` identities carried IDs in their names that did not
+match the Team IDs in the certificate subject's OU field. No Developer ID name was available
 to check. For any identity, read the Team ID from the certificate subject's
 OU field, and the team name from its O field:
 
@@ -313,7 +311,7 @@ Set the variables at its top, save it as a file, and run it with `bash`. Do
 not paste it into an interactive shell: `set -e` closes that shell at the
 first failed step.
 
-**The notarization steps are not runtime-checked: needs a Developer ID identity (deferred item 24).** Each spelling matches its `--help`
+**The notarization steps are not runtime-checked: needs a Developer ID identity.** Each spelling matches its `--help`
 text or man page on this machine. The expected results come from Apple's
 pages and from those help texts, except where a comment says otherwise.
 
@@ -358,7 +356,7 @@ ditto -c -k --keepParent "$APP" "$ZIP"
 # 6. Submit and wait, keep the JSON result, then fetch the log, also when
 #    the status is Accepted. The help documents -f json, but not the keys in
 #    the result: the "id" and "status" keys are not runtime-checked
-#    (needs a Developer ID identity, deferred item 24). The help also does
+#    (needs a Developer ID identity). The help also does
 #    not give submit's exit status for an Invalid result, so the script
 #    records it and fetches the log before it decides.
 #    plutil exits 1 if the key is missing, which stops the script.
@@ -376,8 +374,8 @@ fi
 xcrun stapler staple "$APP"
 xcrun stapler validate "$APP"
 
-# 8. Expected (from the task brief, not an Apple page; not runtime-checked:
-#    needs a Developer ID identity, deferred item 24): "accepted", with
+# 8. Expected (not from an Apple page; not runtime-checked:
+#    needs a Developer ID identity): "accepted", with
 #    source "Notarized Developer ID".
 spctl --assess -vv --type execute "$APP"
 ```

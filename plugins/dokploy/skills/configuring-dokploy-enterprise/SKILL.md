@@ -11,10 +11,9 @@ self-hosted by activating a license key, or on Dokploy Cloud through an Enterpri
 Cloud plan specifically — the base Cloud plans don't include SSO, SCIM, audit logs,
 whitelabeling, or Application Authentication. Custom roles are the one exception with
 a real nuance rather than a flat no: the docs' own edition table marks them
-"Plan-dependent" on plain (non-Enterprise) Cloud, not simply unavailable. None of this
-has been observed against a running instance; this repository has no license to
-exercise it. Everything below is drawn from docs.dokploy.com and marked as such, and no
-field name, endpoint, or setup step appears here unless the docs actually show it.
+"Plan-dependent" on plain (non-Enterprise) Cloud, not simply unavailable. Everything
+below comes from docs.dokploy.com and has not been checked against a running instance;
+no field name, endpoint, or setup step appears here unless the docs show it.
 Whitelabeling and air-gapped operation are both self-hosted-only, but for different
 stated reasons: the docs give one for whitelabeling — Enterprise Cloud's control plane
 is shared infrastructure — and give none for air-gapped, which is a plain ❌ in the
@@ -71,9 +70,8 @@ validation: `references/scim-and-roles.md#license-keys`.
 
 ## Single sign-on (OIDC or SAML)
 
-Five providers have a dedicated setup guide: **Microsoft Entra ID** and **Okta** lead —
-they're what a university identity team is most likely to already run — followed by
-Auth0, Keycloak, and Zitadel. Any other OIDC/SAML-compliant provider works too,
+Five providers have a dedicated setup guide: **Microsoft Entra ID**, **Okta**, Auth0,
+Keycloak, and Zitadel. Any other OIDC/SAML-compliant provider works too,
 configured manually against the same flow. Auth0, Entra ID, and Okta each document both
 OIDC and SAML; Keycloak and Zitadel's guides show OIDC only.
 

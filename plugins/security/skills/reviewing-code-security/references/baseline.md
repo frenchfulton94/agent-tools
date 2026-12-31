@@ -32,12 +32,12 @@ For each selected sheet, grep the repository for the patterns it warns about, th
 matches. Control-first ordering means one loaded sheet is applied everywhere it is relevant, rather
 than reloading sheets file by file.
 
-Concrete starting greps:
+Concrete starting greps. ripgrep forgets `--type-add` between commands, so each one defines `src`:
 
-    rg -n "execute|query|raw|prepare" --type-add 'src:*.{ts,js,py,rb,go,java,php,cs}' -t src
-    rg -n "innerHTML|dangerouslySetInnerHTML|v-html|\|safe" -t src
-    rg -n "process\.env|os\.environ|getenv" -t src
-    rg -n "eval|exec|spawn|system|Runtime\.getRuntime" -t src
+    rg -n "execute|query|raw|prepare" --type-add 'src:*.{ts,tsx,js,jsx,vue,svelte,html,py,rb,go,java,php,cs}' -t src
+    rg -n "innerHTML|dangerouslySetInnerHTML|v-html|\|safe" --type-add 'src:*.{ts,tsx,js,jsx,vue,svelte,html,py,rb,go,java,php,cs}' -t src
+    rg -n "process\.env|os\.environ|getenv" --type-add 'src:*.{ts,tsx,js,jsx,vue,svelte,html,py,rb,go,java,php,cs}' -t src
+    rg -n "eval|exec|spawn|system|Runtime\.getRuntime" --type-add 'src:*.{ts,tsx,js,jsx,vue,svelte,html,py,rb,go,java,php,cs}' -t src
 
 ## Stage 4: Verify before reporting
 

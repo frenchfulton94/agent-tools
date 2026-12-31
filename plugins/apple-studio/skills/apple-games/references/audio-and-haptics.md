@@ -29,8 +29,7 @@ it hands controller rumble to this file. The frame loop, QoS, and
 
 "Runtime-checked" below means run on this machine: an Apple M4 Pro MacBook
 Pro (`Mac16,8`) with a Force Touch trackpad. It ran macOS 27.0.1, Xcode 27.1,
-and Apple clang 21. The scripts and their output are in the Phase 10 record,
-`task-8-write/runtime/audio-and-haptics/`.
+and Apple clang 21.
 
 ## Choosing the audio layer
 

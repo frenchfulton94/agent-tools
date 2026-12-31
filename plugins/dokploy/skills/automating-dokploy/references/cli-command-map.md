@@ -121,8 +121,7 @@ enumeration, including this one, forward without re-checking it.
 
 `npx --yes @dokploy/cli@0.30.6 --help` lists 58 top-level commands: `auth` — the
 authentication command itself, taking `-u`/`-t` flags rather than a further action — and
-57 resource groups, each taking a kebab-case action per the mapping rule. That is "roughly
-fifty," the figure the published docs' five-group section gives no hint of:
+57 resource groups, each taking a kebab-case action per the mapping rule:
 
 ```
 admin, ai, application, audit-log, backup, bitbucket, certificates, cluster, compose,

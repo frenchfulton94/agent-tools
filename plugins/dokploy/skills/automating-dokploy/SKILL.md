@@ -57,10 +57,8 @@ $ npx --yes @dokploy/cli@0.30.6 settings --help
 
 Both failures are silent at the CLI — it still parses, `--help` still prints something —
 and only surface at the live call, or in a guard rule written against the wrong form.
-There's no third rule that covers this. Read the method off `--help`; don't derive it.
-Checked against all 32 of `application`'s own actions, none of which hit either problem,
-the naive transform does hold — which is exactly why it's tempting, and exactly why it's
-the wrong instruction to teach.
+Read the method off `--help`; don't derive it. Some groups, such as `application`, hit
+neither problem, so a derived name that works there proves nothing about the next one.
 
 The published docs are wrong about resource names on this version in at least three
 places, worked through with the exact commands run in `references/cli-command-map.md`.
@@ -195,7 +193,7 @@ webhook, covered with the per-provider webhook setup in
 
 ## Where the rest lives
 
-- `references/cli-command-map.md` — the roughly fifty resource groups observed on
+- `references/cli-command-map.md` — the 57 resource groups observed on
   `@dokploy/cli` 0.30.6, the two ways deriving the mapping fails, which groups are
   enterprise-gated, and where the published docs are stale beyond `app` and `env`.
 - `references/api-recipes.md` — authenticated `curl` examples, a GitHub Actions workflow,

@@ -1,8 +1,6 @@
 # The verify loop, rung by rung
 
-All output below is quoted from real runs against Godot 4.7.2 during this
-plugin's build (either the bundled MCP server's `test/fixtures/sample-project`
-fixture, or a scratch project made for this task) — not hypothetical
+All output below is quoted from real runs against Godot 4.7.2 — not hypothetical
 examples. Use the MCP tool where the harness offers it; the CLI equivalent
 is here for the case where it doesn't, or where you want to see raw stderr
 yourself (see the `run_scene` caveat under rung 2).

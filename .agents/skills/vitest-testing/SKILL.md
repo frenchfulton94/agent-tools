@@ -158,7 +158,7 @@ Environment-specific facts that defy reasonable assumptions — read before debu
 - **`.mock.calls` stores references, not copies.** Mutating an object after passing it to a mock changes the recorded call; assert before mutating or clone in a `mockImplementation`.
 - **`vi.setSystemTime` and `vi.stubGlobal`/`vi.stubEnv` don't reset between tests** unless you restore manually or enable `unstubGlobals`/`unstubEnvs` in config.
 - **Vitest transforms TS but does not type-check it.** Run `tsc --noEmit` separately; a passing suite can still have type errors.
-- **`tsconfig.json` `baseUrl`/`paths` are ignored** — install `vite-tsconfig-paths` and add it to `plugins`, or use relative imports.
+- **`tsconfig.json` `baseUrl`/`paths` are ignored by default.** On Vite 8 and later, set `resolve.tsconfigPaths: true`. On older Vite, install `vite-tsconfig-paths` and add it to `plugins`. Relative imports avoid the question.
 - **Watch mode is the default** for the bare `vitest` command. In scripts, CI, or agent shells always use `vitest run`.
 - **Test files run in parallel in isolated processes** (default pool: `forks`); tests within a file run sequentially. Cross-file shared state (a dev server port, a temp dir) needs `globalSetup`, not `beforeAll`.
 - **Segfaults / "Failed to terminate worker"** usually mean a native module or Node `fetch` under `pool: 'threads'` — switch (back) to `pool: 'forks'`.

@@ -5,7 +5,7 @@ expected, when deciding what belongs in version control, or when a headless
 CI step needs to force a reimport rather than relying on the editor to have
 done it. The `.import` file's own field-level format isn't part of this
 plugin's vendored doc slice, so treat the field names below as standard
-Godot 4.x engine behavior rather than a measurement from this plan; the parts
+Godot 4.x engine behavior rather than a measurement; the parts
 about what belongs in version control are read directly off
 `${CLAUDE_PLUGIN_ROOT}/godot-docs/best_practices/version_control_systems.rst`.
 

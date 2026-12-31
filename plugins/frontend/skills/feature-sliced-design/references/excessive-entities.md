@@ -176,7 +176,7 @@ When using the entity approach with token-based auth, the API client (in
 The official Auth guide describes three solutions: pass the token manually
 on each request, expose it through a context with the key kept in
 `shared/api`, or inject the token into the API client whenever the entity
-store updates. With cookie-session auth (as in this codebase), this problem
+store updates. With cookie-session auth (the setup in `sveltekit-integration.md`), this problem
 does not arise: the session is resolved in the `handle` hook and read from
 `locals` in server `load` functions.
 

@@ -1,12 +1,12 @@
 ---
 name: layerchart
-description: Build charts and data visualizations in Svelte/SvelteKit using the LayerChart library (v2 / "next"). Use this skill whenever the user wants any chart, graph, plot, sparkline, gauge, heatmap, treemap, sankey, map, or other data visualization in a Svelte component — bar, line, area, pie, scatter, radial, hierarchical, or geographic — even if they don't mention "LayerChart" by name. Also use it when debugging, styling, or extending existing LayerChart components. Always fetch the linked live docs before writing code; the library's API changes between versions and training knowledge is unreliable.
-compatibility: Svelte 5 / SvelteKit project. Requires network access to next.layerchart.com to fetch live documentation.
+description: Build charts and data visualizations in Svelte/SvelteKit using the LayerChart library (v2). Use this skill whenever the user wants any chart, graph, plot, sparkline, gauge, heatmap, treemap, sankey, map, or other data visualization in a Svelte component — bar, line, area, pie, scatter, radial, hierarchical, or geographic — even if they don't mention "LayerChart" by name. Also use it when debugging, styling, or extending existing LayerChart components. Always fetch the linked live docs before writing code; the library's API changes between versions and training knowledge is unreliable.
+compatibility: Svelte 5 / SvelteKit project. Requires network access to www.layerchart.com to fetch live documentation.
 ---
 
-# LayerChart (v2 / next)
+# LayerChart (v2)
 
-LayerChart is a composable Svelte charting library built on D3. This skill targets **v2** (the `next` docs at https://next.layerchart.com), which uses **Svelte 5 runes and snippets**. v1 knowledge from training data (slot-based syntax, old state APIs) will produce broken code — that's why the single most important rule in this skill is:
+LayerChart is a composable Svelte charting library built on D3. This skill targets **v2** (docs at https://www.layerchart.com), which uses **Svelte 5 runes and snippets**. v1 knowledge from training data (slot-based syntax, old state APIs) will produce broken code — that's why the single most important rule in this skill is:
 
 ## Rule 1: Fetch live docs before writing code
 
@@ -14,10 +14,10 @@ LayerChart v2 is actively evolving. Your memory of its props and patterns is lik
 
 | What you need        | URL pattern                                                                       |
 | -------------------- | --------------------------------------------------------------------------------- |
-| Index of all pages   | `https://next.layerchart.com/llms.txt`                                            |
-| A guide (concepts)   | `https://next.layerchart.com/docs/guides/<guide>/llms.txt`                        |
-| A component's API    | `https://next.layerchart.com/docs/components/<Component>/llms.txt`                |
-| Working example code | `https://next.layerchart.com/docs/components/<Component>/<example-slug>/llms.txt` |
+| Index of all pages   | `https://www.layerchart.com/llms.txt`                                            |
+| A guide (concepts)   | `https://www.layerchart.com/docs/guides/<guide>/llms.txt`                        |
+| A component's API    | `https://www.layerchart.com/docs/components/<Component>/llms.txt`                |
+| Working example code | `https://www.layerchart.com/docs/components/<Component>/<example-slug>/llms.txt` |
 
 Minimum fetches for a typical task: the component page for the chart type you're using, plus one or two example pages closest to the user's request. Example slugs are listed on each component page and in the index; `references/doc-map.md` in this skill has a curated map of guides, components, and high-value example slugs so you can route without pulling the full index every time.
 
@@ -37,7 +37,7 @@ These architectural ideas are durable even as individual props change:
 
 ## Workflow
 
-1. **Confirm the environment.** Svelte 5 + SvelteKit project with `layerchart` installed (`bun add layerchart`). If the project is on LayerChart v1 (check `package.json`), stop and discuss migration first — fetch `https://next.layerchart.com/docs/guides/migrations/v1-to-v2/llms.txt`.
+1. **Confirm the environment.** Svelte 5 + SvelteKit project with `layerchart` installed (`bun add layerchart`). If the project is on LayerChart v1 (check `package.json`), stop and discuss migration first — fetch `https://www.layerchart.com/docs/guides/migrations/v1-to-v2/llms.txt`.
 2. **Pick the approach.** Standard chart type → simplified chart. Mixed marks / custom render order / hierarchy / geo → `<Chart>` composition. When unsure, start simplified; the escape hatches usually suffice.
 3. **Fetch docs** per Rule 1: the component page + the closest example(s).
 4. **Write the component**, modeling structure on the fetched example, not on memory.
@@ -70,8 +70,6 @@ Concrete corrections to mistakes you will otherwise make:
 - **`children` replaces everything.** Providing the `children` snippet on `<Chart>` discards default axes, grid, rule, and tooltip. Use `marks` unless you deliberately want a blank canvas.
 - **Chart needs a height.** Simplified charts accept a `height` prop directly (`height={300}` — the pattern used throughout the docs). Without it (or a parent element with an explicit height for raw `<Chart>`), the chart renders zero-height and appears blank.
 - **Dates on the x-axis need real `Date` objects** (or an explicit time scale). ISO strings silently produce a band/ordinal axis with ugly ticks.
-
-When you correct a new mistake during a task, consider whether it belongs in this list.
 
 ## Verification
 

@@ -1,10 +1,9 @@
 # GUT and gdUnit4
 
 Everything in this file is **distilled from each framework's own
-documentation**, not measured against this plugin's engine the way
-`verify-loop.md` and SKILL.md's opening sections are — neither framework is
-installed in this repository's fixtures, and both are third-party addons
-this plugin never assumes present. Verify version-specific command syntax
+documentation**, not measured against the engine the way `verify-loop.md` and
+SKILL.md's opening sections are. Both are third-party addons that this plugin
+never assumes present. Verify version-specific command syntax
 against the addon actually installed in a given project before relying on
 it; both frameworks evolve their CLI runners across versions.
 

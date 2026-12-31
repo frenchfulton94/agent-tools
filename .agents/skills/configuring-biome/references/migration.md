@@ -60,7 +60,7 @@ What changed, if you're reading a v1 config or v1-era examples:
 | `files.include` / `files.ignore`             | `files.includes` with `!` negations                |
 | `linter.include` / `linter.ignore`           | `linter.includes`                                  |
 | `overrides[].include` / `overrides[].ignore` | `overrides[].includes`                             |
-| `linter.rules.recommended: true`             | `linter.rules.preset: "recommended"`               |
+| `linter.rules.recommended: true`             | `linter.rules.preset: "recommended"` from 2.5; unchanged on 2.0–2.4 |
 | `--apply` / `--apply-unsafe`                 | `--write` / `--write --unsafe`                     |
 | (nothing)                                    | `root: false` + `extends: "//"` for nested configs |
 | (nothing)                                    | `linter.domains`                                   |

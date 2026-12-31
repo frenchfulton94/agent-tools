@@ -22,8 +22,7 @@ lossless and lossy compression, mip streaming, the IO command queue) are
 distribution are `app-release`; `app-release/references/direct-distribution.md`
 covers shipping outside the App Store.
 
-All measured numbers below come from one Mac (Apple M4 Pro, macOS 27.0.1, Xcode 27.1)
-and are logged in the phase record's `task-8-write/runtime/assets/runs.txt`.
+All measured numbers below come from one Mac (Apple M4 Pro, macOS 27.0.1, Xcode 27.1).
 
 ## Compression: the API shape decides before the algorithm does
 
@@ -368,7 +367,7 @@ format that your game or editor opens, saves, or receives by drag and drop.
   `org.khronos.glb`. Preview exports `org.khronos.ktx`, `org.khronos.ktx2`,
   `org.khronos.astc` and `com.microsoft.dds`, each conforming to `public.image`. If your
   tool opens these formats, import those exact identifiers. Do not count on another
-  bundle declaring them on iPhone or iPad, which this phase did not check.
+  bundle declaring them on iPhone or iPad; that was not checked.
 
 ```plist
 <key>UTExportedTypeDeclarations</key>

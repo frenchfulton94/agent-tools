@@ -289,8 +289,7 @@ func hostParty(definitionID: String, typedCode: String) async throws -> GKGameAc
 }
 ```
 
-Party-code format, runtime-checked on this machine (see the record's
-`task-8-write/runtime/game-center-and-online/runs.txt`):
+Party-code format, runtime-checked on one Mac:
 `validPartyCodeAlphabet` has 20 characters, `23456789CFGHJMPQRVWX`. A valid code
 has two halves of equal length, 2 to 6 characters each, joined by a dash
 (`2MP4-9CMF`, `CF-GH`). A code made only of digits can use 0 through 9.

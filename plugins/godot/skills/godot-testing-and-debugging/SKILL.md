@@ -7,12 +7,10 @@ compatibility: Godot 4.x on PATH or at GODOT_BIN. Screenshots and shader checkin
 
 # Godot Testing and Debugging
 
-Every other skill in this plugin eventually hands off to this one for the
-same question: does it actually work? The facts below were measured directly
-against a real Godot 4.7.2 binary during this plugin's build — run again for
-this task, not merely copied forward — and several of them contradict what
-the engine's own exit code or the obvious CLI invocation would tell you. Read
-this skill before trusting either.
+Every other skill in this plugin hands off to this one for the same question:
+does it actually work? The facts below were measured on Godot 4.7.2, and
+several of them contradict what the engine's own exit code or the obvious CLI
+invocation would tell you. Read this skill before trusting either.
 
 ## Never trust the exit code
 

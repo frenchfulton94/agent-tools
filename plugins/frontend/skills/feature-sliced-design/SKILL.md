@@ -1,8 +1,8 @@
 ---
 name: feature-sliced-design
 description: >
-  Official Feature-Sliced Design (FSD) v2.1 skill adapted for this SvelteKit
-  + TypeScript codebase (FSD layers under src/lib, thin src/routes). Use when
+  Official Feature-Sliced Design (FSD) v2.1 skill adapted for SvelteKit
+  + TypeScript projects (FSD layers under src/lib, thin src/routes). Use when
   the task involves organizing project structure with FSD layers, deciding
   where code belongs, placing static assets (images, icons, fonts, PDFs),
   grouping closely related slices, defining public APIs and import boundaries
@@ -64,7 +64,7 @@ import { likePost } from '$lib/features/like-post'; // features → features
 **Note**: The `processes/` layer is **deprecated** in v2.1. For migration
 details, read `references/migration-guide.md`.
 
-### SvelteKit project layout (this codebase)
+### SvelteKit project layout
 
 FSD is adapted to standard SvelteKit conventions. Where FSD and SvelteKit
 best practices conflict, SvelteKit wins:
@@ -297,7 +297,7 @@ linter. Key rules:
   many slices.
 
 ```bash
-bun add -D @feature-sliced/steiger
+bun add -D steiger @feature-sliced/steiger-plugin
 bunx steiger ./src/lib
 ```
 
@@ -499,6 +499,3 @@ Do **not** preload all references.
   per-request state via context, load/actions data flow) within FSD
   structure:
   → Read `references/practical-examples.md`
-  Note: If you already loaded `layer-structure.md` in this conversation,
-  avoid loading this file simultaneously. Address structure first, then load
-  patterns in a follow-up step if needed.
