@@ -22,9 +22,7 @@ checks, or the validator's filename for a delegated one. That split is what lets
 catalog drift, which is always fixable in one edit, while leaving standing style advisories about
 existing content out of the build.
 
-Two things it deliberately does not do. It does not re-check what a test suite already pins, because
-two implementations of one invariant eventually disagree and the disagreement reads as noise. And it
-does not require a plugin to have a README: the plugin format does not ask for one, and turning that
+It does not re-check what a test suite already pins. It also does not require a plugin to have a README: the plugin format does not ask for one, and turning that
 into a finding would be inventing a rule rather than maintaining one.
 
 `--no-delegate` skips the validator sweep, which is most of the runtime. Useful when iterating on the
@@ -66,8 +64,8 @@ The sweep runs the vendored validators and reports their output unchanged:
 | `validate_agent.ts --strict --plugin` | every `agents/*.md` |
 | `validate_hooks.ts --strict` | every `hooks/hooks.json` |
 
-`--plugin` on the agent check is not optional detail: plugin-shipped agents silently drop `hooks`,
-`mcpServers`, and `permissionMode`, and only that flag reports fields that will be ignored at load.
+`--plugin` on the agent check is required: plugin-shipped agents silently ignore some frontmatter
+fields, and only that flag reports them.
 
 These findings belong to the component, so route them to the skill that owns it —
 `authoring-skills` for a `SKILL.md` warning, `authoring-plugins` for a manifest or layout one. The

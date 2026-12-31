@@ -40,8 +40,6 @@ Only `name` and `description` are required.
 | `initialPrompt` | Auto-submitted as the first user turn when the agent runs as the *main* session agent via `--agent`. Prepended to any user prompt. Ignored for plugin agents |
 | `experimental` | Map of experimental options. `cacheTtl` takes `5m` or `1h`. v2.1.248+ |
 
-Plugin-shipped agents support everything above except `hooks`, `mcpServers`, `permissionMode`, and `initialPrompt`, which are dropped silently.
-
 ## model
 
 Resolution order, highest first: the per-invocation model Claude passes, the frontmatter `model` (including `inherit`), the `CLAUDE_CODE_SUBAGENT_MODEL` environment variable, then the main conversation's model, or the spawning subagent's for a nested one. Setting `CLAUDE_CODE_SUBAGENT_MODEL=inherit` is the same as leaving it unset. On its own the variable does not change the model for Explore and Plan. `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` (v2.1.257+) makes Claude Code ignore frontmatter `model` and per-invocation models, and run subagents on `CLAUDE_CODE_SUBAGENT_MODEL`, or on the main conversation's model when that is unset.

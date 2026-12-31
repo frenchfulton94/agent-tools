@@ -1,12 +1,12 @@
 ---
 name: maintaining-plugin-marketplaces
-description: Audits, curates, and evolves a Claude Code plugin marketplace as a catalog — marketplace.json, the plugins and skills it registers, the version discipline that makes updates reach users, and the READMEs describing what ships. Use when the user wants to add, move, rename, retire, or release a plugin or skill in a marketplace repository, check whether the catalog has drifted, decide which plugin a new skill belongs in, or find overlapping, stale, or undiscoverable entries. Also use when the working directory is a marketplace repository and the user asks to improve or clean up the plugins, or reports that an install, an update, or the `/plugin` listing does not show what the repository actually ships. For writing one SKILL.md, prefer `authoring-skills`; for one plugin's manifest and layout, prefer `authoring-plugins`.
+description: Audits, curates, and changes a Claude Code plugin marketplace as a catalog — what marketplace.json registers, which versions reach users, and what the READMEs say ships. Use when the user wants to add, move, rename, retire, or release a plugin or skill in a marketplace repository, check the catalog for drift, clean up overlapping or dead plugins, or decide which plugin a skill belongs in. Also use when a plugin update never reaches users, or an install or the `/plugin` listing does not show what the repository actually ships. For writing one SKILL.md, prefer `authoring-skills`; for one plugin's manifest and layout, prefer `authoring-plugins`.
 license: MIT
 ---
 
 # Maintaining Plugin Marketplaces
 
-A marketplace is a catalog, and catalogs fail quietly. A plugin directory nobody registered is invisible to `/plugin marketplace add` — no error, it simply never appears. A version left unbumped ships nothing while every file on disk looks correct. Neither symptom reaches the maintainer; both reach the user. The unit of maintenance here is the catalog, not any single plugin.
+A marketplace is a catalog, and catalogs fail quietly. A plugin directory nobody registered is invisible to `/plugin marketplace add` — no error, it simply never appears. A version left unbumped ships nothing while every file on disk looks correct. Neither symptom reaches the maintainer; both reach the user.
 
 ## Route the request
 
@@ -18,7 +18,7 @@ A marketplace is a catalog, and catalogs fail quietly. A plugin directory nobody
 | Where a new skill belongs, or whether it belongs at all | Continue below |
 | Drift, releases, renames, retirements, catalog cleanup | Continue below |
 
-The split is scope, not difficulty. Those skills each own one artifact; this one owns the relationships between them.
+Those skills each own one artifact; this one owns the relationships between them.
 
 ## What the tests already guarantee
 
@@ -58,9 +58,9 @@ Read `references/changes.md` for the ordered procedure behind each of these: add
 
 Curation is the half no validator reaches, and the default answer to "should this go in the marketplace" is more often *into an existing plugin* than *into a new one*.
 
-- **Placement.** A skill belongs with the plugins a user installs for the same reason. Someone installing for brand work does not want TypeScript refactoring arriving with it. When no existing plugin shares that reason, that is the case for a new one — not the fact that the skill is new.
-- **Overlap.** Two skills whose descriptions would both plausibly fire on the same request is a routing defect, and the fix is usually a scope clause in one description rather than a merge.
-- **Belonging.** A one-line convention is a memory file, an always-enforced rule is a hook, and verbose isolated work is a subagent. `authoring-skills` routes these; the catalog-level version of the question is whether the marketplace is the right distribution channel at all, or whether this is project-local and should stay in `.claude/`.
+- **Placement.** A skill belongs with the plugins a user installs for the same reason. Make a new plugin only when no existing one shares that reason.
+- **Overlap.** Two skills whose descriptions would both plausibly fire on the same request is a routing defect. The usual fix is a scope clause in one description, not a merge.
+- **Belonging.** `authoring-skills` decides whether the content is a skill at all. The catalog question is whether a marketplace is the right channel, or the skill is project-local and should stay in `.claude/`.
 
 Read `references/curation.md` when weighing a placement or overlap call, or when a plugin has grown enough that splitting it is on the table.
 
@@ -86,9 +86,3 @@ Before reporting done: the sweep and the suite both run, every finding names a f
 
 - **Auditing:** findings keyed to the checklist above, each naming the file and the consequence, then proposed diffs with a one-line why. If the catalog is sound, say so and stop — do not invent findings.
 - **Changing:** the diff, plus confirmation that every place recording the same fact moved together, plus what a user with the old version installed will experience.
-
-## Related skills
-
-- `authoring-skills` — for the `SKILL.md` files this catalog distributes. This skill is self-contained without it.
-- `authoring-plugins` — for one plugin's manifest, layout, and the `marketplace.json` schema in detail. Self-contained without it.
-- `authoring-hooks`, `authoring-subagents` — for the other components a plugin ships. Self-contained without them.

@@ -1,6 +1,6 @@
 ---
 name: managing-project-memory
-description: Audits, improves, and creates CLAUDE.md files and the rest of a repo's project memory — CLAUDE.local.md, AGENTS.md, .claude/rules — the instruction files coding agents load at session start. Use when the user asks to audit, fix, shrink, restructure, write, or init a CLAUDE.md, when memory files are bloated, stale, or ignored, when deciding whether guidance belongs in memory, a skill, a rules file, or a hook, when capturing what a session revealed so the next session has it, or when setting up a repo so agents behave consistently. Also use on symptoms alone — "the agent keeps forgetting our conventions", "it ignores our style guide", "I repeat the same setup every session".
+description: Audits, trims, and writes the instruction files coding agents load at session start — CLAUDE.md, CLAUDE.local.md, AGENTS.md, .claude/rules. Use when the user asks to create, audit, or shrink one, when deciding whether guidance belongs in memory, a skill, a rules file, or a hook, or when capturing what a session revealed so the next one has it. Also use on symptoms alone — "the agent keeps forgetting our conventions", "it ignores our style guide", "I repeat the same setup every session".
 license: MIT
 ---
 
@@ -41,9 +41,9 @@ Memory is one of five homes. Route before writing:
 | Content | Home | Why |
 |---|---|---|
 | Facts needed in every session | Memory file | Always loaded, paid on every turn |
-| Multi-step procedures, techniques | A skill | Loads only when triggered |
+| Multi-step procedures, techniques | A skill — see `authoring-skills` | Loads only when triggered |
 | Guidance tied to specific paths | `.claude/rules/` with `paths:` | Loads only with those files |
-| Rules that must never be skipped | A hook | Enforced, not advisory |
+| Rules that must never be skipped | A hook — see `authoring-hooks` | Enforced, not advisory |
 | Personal or machine-specific settings | `CLAUDE.local.md` (gitignored) | Doesn't burden teammates' context |
 
 ## Creating from scratch
@@ -77,13 +77,8 @@ In Claude Code, a quick "remember that…" routes to auto memory while an explic
 ## Verify
 
 - **Always:** cold-read the final file as a brand-new agent would — no repo knowledge, no conversation context. Every line must be actionable without asking a question. Check commands against the repo's actual config files (a documented command that fails teaches the agent to distrust the whole file).
-- **If you can run clean-context agents:** give one the revised file plus a representative task touching a documented convention; check it uses the documented command/convention rather than guessing. An A/B against the old file on the same task is the strongest evidence a trim didn't lose anything load-bearing. (This skill ships its own test material in `evals/` — maintainers rerun it after edits.)
+- **If you can run clean-context agents:** give one the revised file plus a representative task touching a documented convention; check it uses the documented command/convention rather than guessing. An A/B against the old file on the same task is the strongest evidence a trim didn't lose anything load-bearing.
 
 ## Output contract
 
 Deliver, in order: (1) the audit report or discovery summary (for a learnings pass, the specific fact being captured); (2) the new/updated file content, or diffs each with a why; (3) the routed-content list — what moved out to skills/rules/hooks and why; (4) the final line count against the 200-line target. For audits where the file is already lean and current, say so — do not invent cuts to justify the exercise.
-
-## Related skills
-
-- `authoring-skills` — for content routed out of memory into an Agent Skill. Self-contained without it.
-- `improving-prompts` — for system prompts and agent instructions that aren't memory files. Self-contained without it.

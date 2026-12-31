@@ -129,4 +129,4 @@ Keep in SKILL.md: the workflow itself, rules the agent needs on every use, gotch
 
 Move to references/: per-topic depth used only sometimes, long example galleries, API field tables, edge-case catalogs, anything you'd label "for details, see...".
 
-Test: if a competent agent could do a typical run without opening the file, it belongs in references/. If most runs need it, it belongs inline. One authoritative home per fact — an inline one-line digest pointing at the reference is fine; equal-depth restatement is not.
+Test: if a competent agent could do a typical run without opening the file, it belongs in references/. If most runs need it, it belongs inline.

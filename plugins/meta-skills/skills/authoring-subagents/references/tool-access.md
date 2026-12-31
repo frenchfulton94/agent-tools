@@ -22,9 +22,7 @@ Contents:
 
 Then the two filters below apply on top, which is why a `tools` list is a ceiling rather than a guarantee.
 
-If nothing in `tools` resolves to a real tool, the subagent usually refuses to launch and the Agent tool errors naming the unresolved entries. Before v2.1.208 it launched with no tools at all and returned empty results, which is worth knowing when debugging an older setup.
-
-Syntax differs by source: a comma-separated string or list in YAML frontmatter (`tools: Read, Grep, Glob, Bash`), a JSON array in `--agents` (`"tools": ["Read","Grep"]`).
+Before v2.1.208 an agent whose `tools` resolved to nothing launched with no tools at all and returned empty results, instead of refusing to launch.
 
 ## Filter 1: never available to subagents
 
@@ -94,11 +92,7 @@ The exact strings accepted in `tools`, `disallowedTools`, permission rules, and 
 
 Claude Code also has tools that appear only in some sessions, among them `CodeHost`, `ListAgents`, `ListConnectors`, `ListPlugins`, `ListSkills`, `McpEvents`, `ReadNotifications`, `REPL`, `SearchPlugins`, `SearchSkills`, `SubagentHandback`, and `SuggestPluginInstall`. The tools reference in the docs has the full list.
 
-`Grep` and `Glob` are absent by default on macOS, Linux, and WSL. A subagent gets them by listing them in `tools` without `Bash`. With `Bash` in the list, the agent searches through `grep` and `find` there.
-
 Caveats: `Read`, `Grep`, and `Glob` are marked as not prompting but still prompt for paths outside the working directory and additional directories. `Bash` prompts, but a built-in set of read-only commands runs without one. `TodoWrite` is disabled by default. `TaskOutput` was removed in v2.1.277; read the task's output file with `Read`.
-
-To preload skills use the `skills` frontmatter field, not an entry for `Skill` in `tools` — `Skill` grants access, `skills` injects content.
 
 ## MCP patterns
 

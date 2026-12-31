@@ -77,7 +77,7 @@ Keep the description within limits (≤1024 chars) — it grows during optimizat
 
 - Revise the description only from trigger evidence; revise the body only from A/B evidence. Don't cross the streams.
 - **Generalize from failures** — fix the underlying issue, not the specific test case.
-- **Intermittent failures mean ambiguity.** If a case passes some reps and fails others, the instructions permit multiple readings: add one example or one scope clause, not more rules.
+- **Intermittent failures mean ambiguity.** If a case passes some reps and fails others, the instructions permit multiple readings: add one example or one scope clause, not more rules. An edit that improves the average but widens the spread is a regression.
 - **Plateau means over-constraint.** If pass rates stall while the skill grows, delete instructions and re-test; leaner frequently wins on current models.
 - If every run reinvents the same helper code, move that code into `scripts/` — reliability plus token savings.
 - Stop when assertions pass consistently, human feedback comes back empty, or an iteration produces no measurable change.

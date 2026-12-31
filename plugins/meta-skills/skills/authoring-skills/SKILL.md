@@ -1,6 +1,6 @@
 ---
 name: authoring-skills
-description: Creates, audits, improves, and evaluates Agent Skills — SKILL.md packages with references, scripts, and evals. Use when the user wants to build a new skill, review or fix an existing one, make a skill trigger reliably, shrink a bloated skill, port a repeated workflow or checklist into a skill, or test whether a skill actually changes agent behavior. Also use when a skill misfires — agents ignore it, follow only its description, or over-trigger on it — and when the user says they keep re-explaining the same multi-step process or workflow every session, even if they never use the word "skill". For plain prompts or CLAUDE.md memory files, prefer their dedicated skills.
+description: Creates, audits, improves, and evaluates Agent Skills (SKILL.md packages). Use when the user wants to build a skill, review or fix one, shrink a bloated one, or test whether one changes agent behavior. Also use when a skill misfires — it never triggers, over-triggers, or agents follow only its description — and when the user keeps re-explaining the same multi-step process every session, even if they never say "skill". For plain prompts or CLAUDE.md memory files, prefer their dedicated skills.
 license: MIT
 ---
 
@@ -14,11 +14,12 @@ Route the content before authoring anything. Skills are for repeated, multi-step
 
 | The content is... | Put it in... |
 |---|---|
-| A one-line project fact or convention | The project memory file (CLAUDE.md), not a skill |
-| A rule that must happen every time, no exceptions | A hook — see `authoring-hooks` (memory and skills are advisory; hooks are enforced) |
+| A one-line project fact or convention | The project memory file — see `managing-project-memory` |
+| A rule that must happen every time, no exceptions | A hook — see `authoring-hooks` |
 | Isolated, verbose work where only the summary matters | A subagent — see `authoring-subagents` |
 | A set of the above, packaged for distribution | A plugin — see `authoring-plugins` |
 | Guidance tied to specific files or paths | A path-scoped rules file that loads with those files |
+| A system prompt or agent instruction outside any skill | A prompt — see `improving-prompts` |
 | A repeated multi-step procedure, technique, or reference | A skill — continue below |
 
 If the user asks for enforcement ("make Claude always do X"), recommend a hook and explain that instruction files can be ignored under pressure; a hook cannot.
@@ -36,7 +37,7 @@ Full field tables and the manual checklist are in `references/spec.md`. The hard
 
 ## The description is half the skill
 
-The agent decides whether to load your skill from the description alone. Two failure modes, opposite fixes:
+Two failure modes, opposite fixes:
 
 **Never fires** — the description is vague or implementation-focused. Write what the skill does (third person) plus a "Use when..." clause packed with user-intent triggers, including symptom phrasings where the user never names the domain ("even if they don't mention CSV").
 
@@ -82,32 +83,23 @@ Verify at the highest tier your environment supports. Full protocols, grading ru
 
 - **Tier 0 — lint.** If you can execute code, run `bun scripts/validate_skill.ts <skill-dir> --strict`. Otherwise apply the manual checklist in `references/spec.md`.
 - **Tier 1 — cold read.** Re-read the skill as a stranger with zero conversation context. Read the description alone: would you know when to fire it — and would you wrongly believe you know the whole workflow? Then simulate 2–3 near-miss requests and check they wouldn't trigger it.
-- **Tier 2 — measured.** If you can run clean-context agents (subagents or fresh sessions): (a) a trigger battery of ~8–10 should-trigger and 8–10 should-not queries, where the valuable negatives are near-misses from adjacent domains; (b) an A/B run of the task with and without the skill, graded against written assertions with quoted evidence — no benefit of the doubt. Inconsistent results across reps mean ambiguous instructions: add one example or scope clause, not more rules. (This skill ships its own test material in `evals/` — maintainers rerun it after edits.)
+- **Tier 2 — measured.** If you can run clean-context agents (subagents or fresh sessions): (a) a trigger battery of ~8–10 should-trigger and 8–10 should-not queries, where the valuable negatives are near-misses from adjacent domains; (b) an A/B run of the task with and without the skill, graded against written assertions with quoted evidence — no benefit of the doubt.
 
 ## Auditing an existing skill
 
 Work through in order; report findings before editing anything.
 
-- [ ] Frontmatter passes spec lint (name rules, description ≤1024, no XML tags)
+- [ ] Tier 0 lint passes: name and description rules, body length, every bundled file mentioned, tables of contents
 - [ ] Description states capability + triggers, and contains no workflow steps
 - [ ] Description read alone would fire on the intended requests and not on near-misses
-- [ ] Body under 500 lines; anything reference-shaped moved to `references/`
+- [ ] Anything reference-shaped has moved to `references/`
 - [ ] No all-caps emphasis walls or MUST/NEVER inflation
 - [ ] No instruction to reveal or transcribe internal reasoning
 - [ ] Prohibitions checked against the failure taxonomy (recipe needed instead?)
-- [ ] Every file in `references/`, `scripts/`, and `assets/` is referenced from SKILL.md with a when-to-load or run condition (`evals/` is exempt — it's for the skill's maintainers, not its users)
-- [ ] Reference files over ~100 lines start with a table of contents
-- [ ] Deletion pass, always last: for each line, "would the agent get this wrong without it?" Cut what fails.
+- [ ] Every pointer to a bundled file states when to load or run it (`evals/` is exempt — it's for the skill's maintainers, not its users)
+- [ ] Deletion pass, always last: apply the leanness test to every line and cut what fails
 
 ## Output contract
 
 - **Creating:** deliver the full file tree with every file's content, plus a short rationale for what went inline vs. `references/`, and a trigger battery in `evals/` so the skill ships testable.
 - **Auditing:** deliver a findings report keyed to the checklist above first, then the proposed diffs, each with a one-line why. If the skill is already sound, say so and stop — do not invent findings.
-
-## Related skills
-
-- `improving-prompts` — for prompts that aren't skills (system prompts, agent instructions). This skill is self-contained without it.
-- `managing-project-memory` — for CLAUDE.md and project memory files. Self-contained without it.
-- `authoring-hooks` — for enforced behavior a skill can only advise. Self-contained without it.
-- `authoring-subagents` — for work that belongs in its own context window. Self-contained without it.
-- `authoring-plugins` — for packaging skills and other components for distribution. Self-contained without it.

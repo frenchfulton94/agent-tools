@@ -21,8 +21,7 @@ Contents:
 | MCP hook matcher never matches | Bare server key used instead of the scoped plugin name | `mcp__plugin_<plugin>_<server>__.*` |
 | Works locally, breaks after install | A path escaping the plugin directory (`../shared`) | Installed plugins are copied to the cache and cannot reach outside themselves |
 | Agent frontmatter silently ignored | `hooks`, `mcpServers`, `permissionMode`, or `initialPrompt` in a plugin-shipped agent | Those four are dropped for plugin agents; copy the agent to `.claude/agents/` if you need them |
-| `/plugin update` says "already at the latest version" | An explicit `version` in `plugin.json` that was not bumped | Bump it, or omit `version` entirely to track commits |
-| Users never receive an update | Same as above | |
+| Users never receive an update, or `/plugin update` says "already at the latest version" | An explicit `version` in `plugin.json` that was not bumped | Bump it, or omit `version` entirely to track commits |
 | LSP server silently skipped | `restartOnCrash` or `shutdownTimeout` set on a version below v2.1.205 | Remove the field or raise the version floor |
 | Single-skill plugin invoked under a version-string name | No frontmatter `name` in the root `SKILL.md` | Marketplace installs use a version-string directory that changes on every update — always set `name` |
 

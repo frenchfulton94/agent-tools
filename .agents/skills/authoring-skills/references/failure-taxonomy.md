@@ -5,7 +5,6 @@ Contents:
 - [The taxonomy](#the-taxonomy)
 - [Rationalization patterns and counters](#rationalization-patterns-and-counters)
 - [Red flags in a draft skill](#red-flags-in-a-draft-skill)
-- [Variance is a metric](#variance-is-a-metric)
 
 ## Why form matters
 
@@ -41,21 +40,12 @@ When a baseline run skips your process, capture the excuse verbatim — the excu
 | "I already know what this will say" | "If the outcome is obvious, the process is fast. Run it." |
 | "This is close enough to the required output" | A template with the exact required fields, so "close" is visibly incomplete |
 
-Add counters only for excuses you have actually observed. Speculative counters are noise.
-
 ## Red flags in a draft skill
 
-Any of these means stop and rediagnose:
+Beyond the audit checklist in SKILL.md, any of these means stop and rediagnose:
 
-- All-caps emphasis walls, or repeated MUST/NEVER/CRITICAL
-- The description contains "first... then..." or numbered steps
 - More than one prohibition without an adjacent "instead, do X"
 - Rules added in response to imagined, never-observed failures
-- The same guidance stated at equal depth in both SKILL.md and a reference file (a one-line inline digest pointing to the full reference is fine)
+- The same guidance stated at equal depth in both SKILL.md and a reference file
 - A growing list of exception clauses on one rule
-- Instructions telling the agent to reveal or transcribe its internal reasoning
 - You cannot say, for a given line, which observed failure it prevents
-
-## Variance is a metric
-
-Run the same scenario several times (fresh context each time). When guidance lands, runs converge on the same shape. Five different interpretations across five runs means the wording is not binding — the fix is one concrete example or a tighter scope clause, not more rules. Track variance across edits: an edit that improves the average but widens the spread is a regression.

@@ -1,22 +1,14 @@
-# Verifying a Prompt Rewrite
+# Testing a Prompt Rewrite
+
+The cold read and the lint in SKILL.md Step 5 come first. This file covers comparing the old prompt with the new one.
 
 Contents:
-- [Tier 1: cold read](#tier-1-cold-read)
-- [Tier 2: A/B testing](#tier-2-ab-testing)
+- [A/B testing](#ab-testing)
 - [Writing assertions](#writing-assertions)
 - [Reading the results](#reading-the-results)
 - [Without any tooling](#without-any-tooling)
 
-## Tier 1: cold read
-
-Always do this; it needs no tooling.
-
-1. Re-read the rewritten prompt as the model will receive it — alone, with no conversation context. Anywhere a context-free reader would ask a question, the model will guess.
-2. Check the ledger both ways: every diagnosed failure has a change addressing it; every change traces to a diagnosed failure. Changes without diagnoses are decoration — cut them.
-3. Simulate 2–3 realistic inputs mentally, including one edge case, against the new wording. Look for instructions that collide, scopes that overlap, and examples that contradict a rule.
-4. Confirm no Step 4 anti-pattern survived (prefill, thinking scaffolds, reasoning-echo, caps, sampling params). If code execution is available, `scripts/lint_prompt.ts` does this mechanically.
-
-## Tier 2: A/B testing
+## A/B testing
 
 When you can run clean-context agents (subagents, fresh sessions, or an eval harness):
 
@@ -49,4 +41,4 @@ In a plain chat with no subagents:
 
 - Run the strongest available comparison: paste the new prompt into a fresh conversation with one test input; compare against a saved output of the old prompt on the same input, graded with the same written assertions.
 - Blind yourself as far as possible: write the assertion verdicts for both outputs before deciding which you prefer overall.
-- State honestly in your report which tier was used — "verified by cold read only" is a legitimate, labeled result, not a failure.
+- State in your report which check ran — "verified by cold read only" is a legitimate, labeled result, not a failure.

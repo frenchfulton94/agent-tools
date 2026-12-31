@@ -74,8 +74,6 @@ Unrecognized top-level fields are ignored, so one file can double as an npm `pac
 
 All paths are relative to the plugin root and must start with `./`. Absolute paths fail with `Path errors → All paths must be relative and start with ./`.
 
-To keep a default directory *and* add another for a replacing field, list both: `"commands": ["./commands/", "./extras/"]`.
-
 One exception to the `skills` add-behavior: for a marketplace entry whose `source` resolves to the marketplace root, declaring specific subdirectories replaces the default scan instead of adding to it.
 
 Since v2.1.140, `claude plugin list` and the `/plugin` detail view warn when a plugin has both a default folder and the matching manifest key — the manifest wins. No warning is emitted when the manifest key points inside the default folder.

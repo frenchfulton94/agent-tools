@@ -1,12 +1,12 @@
 ---
 name: authoring-plugins
-description: Creates, audits, and packages Claude Code plugins — plugin.json manifests, component directories, marketplace entries, and the local install-and-validate loop. Use when the user wants to build a plugin, review or clean up one they already have, bundle existing skills, agents, or hooks into one distributable unit, publish or host a marketplace, or fix a plugin whose components load partially or not at all or whose updates never reach users. Also use when the user asks why a skill, agent, or hook inside their plugin is not being picked up, how a bundled script should be referenced, or how to distribute agent tooling to a team. For authoring the individual components, prefer the dedicated skills for skills, hooks, and subagents.
+description: Creates, audits, and packages Claude Code plugins — the plugin.json manifest, component layout, marketplace entry, and local test loop. Use when the user wants to build or review a plugin, bundle skills, agents, or hooks to share with a team, publish or host a marketplace, reference a bundled script from inside a plugin, or find out why a plugin's components do not load. For updates that never reach users, prefer `maintaining-plugin-marketplaces`; for the individual components, prefer the dedicated skills for skills, hooks, and subagents.
 license: MIT
 ---
 
 # Authoring Plugins
 
-A plugin is a directory of components — skills, subagents, hooks, MCP servers, commands — plus an optional `.claude-plugin/plugin.json` manifest, distributed through a marketplace. Most plugin problems are not manifest problems: the plugin loads fine and its components are silently absent because they sit in the wrong directory.
+A plugin is a directory of components — skills, subagents, hooks, MCP servers, commands — plus an optional `.claude-plugin/plugin.json` manifest, distributed through a marketplace.
 
 ## Which component?
 
@@ -37,11 +37,11 @@ my-plugin/
 └── bin/                   # added to the Bash tool PATH while enabled
 ```
 
-Every component directory sits at the plugin root. Putting `skills/` or `hooks/` inside `.claude-plugin/` produces the single most common symptom: the plugin installs and appears in `/plugin`, and none of its components exist. The manifest itself is optional — with no `plugin.json`, components auto-discover from these default locations and the name derives from the directory.
+Every component directory sits at the plugin root. Most plugin problems are this, not the manifest: with `skills/` or `hooks/` inside `.claude-plugin/`, the plugin installs and appears in `/plugin`, and none of its components exist. The manifest itself is optional — with no `plugin.json`, components auto-discover from these default locations and the name derives from the directory.
 
 Two more layout constraints:
 
-- An installed plugin cannot reference files outside its own directory. `../shared-utils` works in development and breaks after install, because marketplace plugins are copied into `~/.claude/plugins/cache`. Symlinks pointing outside the marketplace are skipped entirely on that copy.
+- An installed plugin cannot reference files outside its own directory. `../shared-utils` works in development and breaks after install, because marketplace plugins are copied into `~/.claude/plugins/cache`.
 - A `CLAUDE.md` at the plugin root is not loaded as project context. Ship instructions as a skill.
 
 ## Manifest essentials
@@ -50,7 +50,7 @@ Two more layout constraints:
 
 Component path fields are the part that surprises people. `skills` **adds to** the default `skills/` scan; `commands`, `agents`, `workflows`, and `outputStyles` **replace** their default directory. To keep the default and add another location, list both: `"commands": ["./commands/", "./extras/"]`.
 
-Every path must be relative and start with `./` — an absolute path is a load error. Unrecognized top-level fields are ignored (so one file can double as an npm or VS Code manifest), but a wrong *type* on a known field is a hard load error: `keywords` as a string rather than an array stops the plugin loading.
+Every path must be relative and start with `./` — an absolute path is a load error. Unrecognized top-level fields are ignored, but a wrong *type* on a known field is a hard load error: `keywords` as a string rather than an array stops the plugin loading.
 
 Read `references/manifest.md` when the manifest needs anything past `name`, `version`, `description`, and `author` — `userConfig`, `dependencies`, `defaultEnabled` precedence, or the per-component config files.
 
@@ -79,7 +79,7 @@ When the `claude` CLI is not available, run `bun scripts/validate_plugin.ts <plu
 
 ## Versioning
 
-Version resolves from the first of: `version` in `plugin.json`, `version` in the marketplace entry, the git commit SHA, then `unknown`. Setting an explicit version pins the plugin — users get updates only when you bump it, and `/plugin update` reports "already at the latest version" until you do. Omitting it from both places means every new commit ships. `plugin.json` wins over the marketplace entry when they disagree.
+Version resolves from the first of: `version` in `plugin.json`, `version` in the marketplace entry, the git commit SHA, then `unknown`. Setting an explicit version pins the plugin — users get updates only when you bump it, and `/plugin update` reports "already at the latest version" until you do. Omitting it from both places means every new commit ships.
 
 Read `references/marketplace.md` when publishing: the `marketplace.json` schema, the source types, strict mode, install scopes, and the `claude plugin` CLI surface.
 
@@ -109,9 +109,3 @@ Before reporting done: the validator runs clean, the plugin loads under `--plugi
 
 - **Creating:** the full file tree with every file's content, plus one line on why each component is the shape it is (skill vs. hook vs. agent).
 - **Auditing:** findings keyed to the checklist above first, then the proposed diffs, each with a one-line why. If the plugin is sound, say so and stop — do not invent findings.
-
-## Related skills
-
-- `authoring-skills` — for the `SKILL.md` files a plugin bundles. This skill is self-contained without it.
-- `authoring-hooks` — for the contents of `hooks/hooks.json`. Self-contained without it.
-- `authoring-subagents` — for the contents of `agents/*.md`. Self-contained without it.

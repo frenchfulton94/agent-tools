@@ -99,8 +99,6 @@ Use the migration-reviewer subagent on the pending migrations, then have the
 implementer subagent fix whatever it flags as blocking.
 ```
 
-Two costs worth naming before recommending a chain. Every hop is a cold start, so the second agent rediscovers context the first already had. And several agents returning detailed results consume as much of the main context as doing the work inline would have — the saving comes from summarization, not from delegation itself.
-
 ## Built-in subagents
 
 | Agent | Model | Tools | Purpose |

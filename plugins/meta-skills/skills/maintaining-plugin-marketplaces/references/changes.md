@@ -8,9 +8,8 @@ Contents:
 - [Retire a plugin](#retire-a-plugin)
 - [Cut a release](#cut-a-release)
 
-Every procedure below ends the same way: run the suite and the sweep, and bump the version if
-behavior changed. That last clause is the one people skip, and it is the one that decides whether
-anyone receives the change.
+Every procedure below ends the same way: the version is bumped if behavior changed, and the suite and
+the sweep both pass.
 
 ## Add a skill to an existing plugin
 
@@ -22,16 +21,14 @@ Choose the plugin before writing anything — `references/curation.md` covers th
 - Add the skill to the plugin's skills cell in the marketplace README.
 - Bump the plugin's version in `plugin.json`, and in any other copy this marketplace keeps. A new
   skill is new behavior.
-- Run the suite. In a repository whose evals record a competitor lineup, adding a skill can fail a
-  lineup assertion by design — read the failure, which names the two valid answers, rather than
-  editing the assertion.
+- Run the suite. Where a new skill fails an assertion, read what the failure asks for before touching
+  the assertion: some suites pin a list that every new skill has to be added to.
 
 ## Add a plugin
 
 - Create `plugins/<name>/` with `.claude-plugin/plugin.json`. That directory holds the manifest and
   nothing else; component directories (`skills/`, `agents/`, `hooks/`, `commands/`) sit at the
-  plugin root. Components placed inside `.claude-plugin/` produce the most common failure report
-  there is: the plugin installs, appears in `/plugin`, and none of its components exist.
+  plugin root.
 - Register it in `marketplace.json` with a `source` of `./plugins/<name>`, a `category`, and the same
   `description` as the manifest. Leave `version` out; it lives in `plugin.json`.
 - Add a README row: link, skills, and a description.
@@ -71,9 +68,7 @@ Changing it breaks all of them.
 }
 ```
 
-`renames` is append-only history. Keep entries after everyone has migrated; a later rename adds a
-second entry rather than editing the first, and Claude Code follows the chain. A remote-sourced
-plugin reports `plugin-cache-miss` after a rename and needs one `/plugin install` to refetch.
+Append to `renames`; never edit or remove an entry. A remote-sourced plugin reports `plugin-cache-miss` after a rename and needs one `/plugin install` to refetch.
 
 ## Retire a plugin
 

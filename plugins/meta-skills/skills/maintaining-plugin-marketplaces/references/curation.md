@@ -7,7 +7,7 @@ Contents:
 - [When a plugin should split](#when-a-plugin-should-split)
 - [Dead weight](#dead-weight)
 
-Curation is the half of maintenance no validator reaches. A catalog can pass every structural check
+A catalog can pass every structural check
 and still be worse than it was last month — because a skill landed in the wrong plugin, because two
 descriptions now compete for the same request, or because nothing was ever removed.
 
@@ -41,8 +41,8 @@ gets whichever the model picks, and the choice is neither stable nor visible.
 Diagnose from the descriptions alone, read cold, with no knowledge of the bodies. Write the request
 that ought to reach each skill, then check whether the other's description also claims it.
 
-The fix is usually a scope clause in one description, not a merge — the meta-skills in this
-marketplace show the pattern, each closing by naming the sibling that owns adjacent work. Merge only
+The fix is usually a scope clause in one description, not a merge: the description closes
+by naming the sibling that owns the adjacent work ("For X, prefer `other-skill`"). Merge only
 when both skills genuinely do the same job, which is rarer than overlap suggests.
 
 An overlap between a repo-local skill and a shipped one is still an overlap. Both load in a session
@@ -73,8 +73,7 @@ note, and it is worth doing well before the plugin becomes something people depe
 
 ## Dead weight
 
-The deletion pass is last in the audit for a reason — it is the one that gets dropped when the list
-runs long, and the only one that makes the catalog smaller.
+Candidates for the deletion pass:
 
 - A skill nobody triggers. Usually a description problem rather than a value problem; check that
   before removing anything.

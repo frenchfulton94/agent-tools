@@ -5,7 +5,7 @@ Contents:
 - [Block a dangerous command](#block-a-dangerous-command)
 - [Inject repository context at session start](#inject-repository-context-at-session-start)
 - [Gate the end of a turn on tests](#gate-the-end-of-a-turn-on-tests)
-- [Protect generated files with context, not a block](#protect-generated-files-with-context-not-a-block)
+- [Protect generated files with a redirect](#protect-generated-files-with-a-redirect)
 - [Notify without a terminal](#notify-without-a-terminal)
 - [Bundle a hook in a plugin](#bundle-a-hook-in-a-plugin)
 
@@ -152,9 +152,9 @@ exit 0
 
 Exit 0 with `decision: "block"` and exit 2 with a stderr message are equivalent here. The JSON form is preferred when the reason is long or structured, because stderr on exit 2 is passed through as-is.
 
-## Protect generated files with context, not a block
+## Protect generated files with a redirect
 
-A blocked edit tells Claude what it may not do. Context tells it what to do instead, which usually resolves the situation in one turn rather than several.
+A bare block tells Claude what it may not do. A denial whose reason says what to do instead usually resolves the situation in one turn rather than several.
 
 ```json
 {
@@ -162,8 +162,10 @@ A blocked edit tells Claude what it may not do. Context tells it what to do inst
     "PreToolUse": [
       {
         "matcher": "Edit|Write",
-        "if": "Edit(**/*.generated.ts)",
-        "hooks": [{ "type": "command", "command": "bash", "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/generated.sh"] }]
+        "hooks": [
+          { "type": "command", "if": "Edit(**/*.generated.ts)", "command": "bash", "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/generated.sh"] },
+          { "type": "command", "if": "Write(**/*.generated.ts)", "command": "bash", "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/generated.sh"] }
+        ]
       }
     ]
   }
@@ -181,7 +183,7 @@ jq -nc '{
 }'
 ```
 
-`if` is evaluated here because `PreToolUse` is a tool event. On a non-tool event the same handler would never run at all.
+`if` is a handler field, so it sits beside `type`, not beside `matcher`. The script denies whatever reaches it, so without a working `if` it blocks every edit. Test it with a path that should pass as well as one that should not.
 
 ## Notify without a terminal
 

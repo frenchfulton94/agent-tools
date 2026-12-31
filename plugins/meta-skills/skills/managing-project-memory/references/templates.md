@@ -1,13 +1,14 @@
 # Starter Templates
 
-Pruned templates by project type. Every line demonstrates the governing test — it names something an agent would otherwise get wrong; the closing section explains what was deliberately left out and why. Replace the examples with your repo's facts; delete any section with nothing non-obvious to say. Draw headers from this menu, keeping only those with something non-obvious to say: Commands, Architecture, Key files, Code style, Environment, Testing, Gotchas, Workflow. If you want to annotate your own file with per-line justifications, use HTML comments — they're stripped before the agent sees the file, so they cost nothing.
+Pruned templates by project type. Every line names something an agent would otherwise get wrong. Replace the examples with your repo's facts.
+
+Draw headers from this menu, keeping only those with something non-obvious to say: Commands, Architecture, Key files, Code style, Environment, Testing, Gotchas, Workflow.
 
 Contents:
 - [Web application](#web-application)
 - [Library / package](#library--package)
 - [Monorepo root](#monorepo-root)
 - [Monorepo package](#monorepo-package)
-- [What was deliberately left out](#what-was-deliberately-left-out)
 
 ## Web application
 
@@ -78,14 +79,3 @@ Lives at `packages/<name>/CLAUDE.md`; loads only when the agent works in this pa
 # Gotchas
 - Session tokens here are opaque strings; `apps/web` calls the same concept `sid` — same value, different name
 ```
-
-## What was deliberately left out
-
-Every template omits, on purpose:
-
-- Language/framework tutorials and standard conventions (the model knows them)
-- File-by-file directory listings (derivable, goes stale)
-- Code style rules a linter enforces (route to the linter; the agent reads linter config)
-- API endpoint documentation (link it, or path-scope it to the API directory)
-- Deploy runbooks and multi-step procedures (route to a skill)
-- Aspirational statements ("we value clean code") — not actionable, costs adherence budget

@@ -11,7 +11,7 @@ Contents:
 - [Imports](#imports)
 - [Rules directories and path scoping](#rules-directories-and-path-scoping)
 - [Compaction behavior](#compaction-behavior)
-- [Cost model](#cost-model)
+- [Instruction budget](#instruction-budget)
 - [Interop: AGENTS.md and other agents](#interop-agentsmd-and-other-agents)
 - [Advisory vs. enforced](#advisory-vs-enforced)
 - [Maintenance affordances](#maintenance-affordances)
@@ -73,11 +73,9 @@ When the context window compacts mid-session:
 - Path-scoped rules and lazily-loaded subdirectory files are **lost until re-triggered** by touching matching files again.
 - Implication: a rule that is genuinely universal must live in the root file, not a path-scoped rule, or it will silently vanish in long sessions.
 
-## Cost model
+## Instruction budget
 
-- The conversation — including all loaded memory — is re-sent with **every message**; prompt caching softens but doesn't eliminate the cost.
-- A 400-line CLAUDE.md is paid for on every turn of every session by every teammate, whether or not its content is relevant to the task at hand. This is the economic argument for the routing table: skills and path-scoped rules make rarely-needed content free until needed.
-- Instruction budget matters as much as tokens: models follow a limited number of instructions with high consistency, and the product's own system prompt already consumes a sizable share. Count instructions, not just lines, when auditing.
+- The number of instructions matters as much as tokens: models follow a limited number of instructions with high consistency, and the product's own system prompt already consumes a sizable share. Count instructions, not just lines, when auditing.
 
 ## Interop: AGENTS.md and other agents
 
@@ -100,6 +98,6 @@ When a user asks for "make the agent always/never X", deliver the hook recommend
 ## Maintenance affordances
 
 - Block HTML comments (`<!-- -->`) are stripped before injection — free for changelog notes, review dates, and per-line justifications that humans need and agents shouldn't see.
-- Quick capture in Claude Code: saying "remember that…" saves a learning without leaving the session, and `/memory` opens the files to edit. Route by scope — an explicit "add this to CLAUDE.md" edits the shared file; a bare "remember" goes to auto memory. Use these to capture learnings the moment they surface, then prune in a later pass so quick-capture doesn't re-bloat the file.
+- Quick capture in Claude Code: saying "remember that…" saves a learning without leaving the session, and `/memory` opens the files to edit. Use these to capture learnings the moment they surface, then prune in a later pass so quick-capture doesn't re-bloat the file.
 - Treat the file like code: review it when the agent misbehaves, prune on a schedule, and test edits by watching whether behavior actually shifts.
 - Diagnostic heuristics: the agent repeatedly violates a written rule → the file is too long or the rule is buried; the agent asks questions the file answers → the phrasing is ambiguous; the agent follows a documented command that fails → currency rot, fix immediately (one broken command discredits the whole file).

@@ -12,7 +12,6 @@ Contents:
 - [Behavior shift: over-prescription degrades output](#behavior-shift-over-prescription-degrades-output)
 - [Effort and adaptive thinking](#effort-and-adaptive-thinking)
 - [Tokenizer and budget notes](#tokenizer-and-budget-notes)
-- [What did not change](#what-did-not-change)
 
 ## Removed: assistant prefill
 
@@ -81,7 +80,3 @@ For prompts that ship with an API configuration:
 
 - Opus 4.7 and later, Sonnet 5 and later, and Fable 5 and later use a newer tokenizer that can produce around 30% more tokens for the same text than earlier models — revisit `max_tokens` limits copied from older configs (risk: truncation at `stop_reason: max_tokens`).
 - Long-context behavior is much improved, but placement still matters: longform data at the top, query at the end (up to ~30% quality difference on long-context tasks); quote-extraction grounding still helps above ~20k tokens.
-
-## What did not change
-
-The durable core that survives every model generation: explicit beats implied; motivation ("why") generalizes better than bare rules; relevant, diverse examples steer format- and judgment-sensitive tasks; XML tags cleanly bound content types in complex prompts; a one-line role in the system prompt helps tone and domain focus; direct action verbs get action ("Change this function", not "Can you suggest changes?"); permission to say "I don't know" reduces fabrication; and chaining separates stages that need separate attention.

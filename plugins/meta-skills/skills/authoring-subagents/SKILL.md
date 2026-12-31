@@ -1,6 +1,6 @@
 ---
 name: authoring-subagents
-description: Creates, audits, and debugs Claude Code subagents — agent markdown files with frontmatter, tool grants, model and permission settings, and descriptions that drive delegation. Use when the user wants a specialized agent for a recurring task, wants to review or improve an agent they already have, wants to move noisy work out of the main context, wants to restrict which tools an agent can touch, or has a subagent that is never delegated to, launches with no tools, returns thin results, or ignores fields set in its frontmatter. Also use when the user asks whether to use a subagent, a skill, or an agent team for a piece of work.
+description: Creates, audits, and debugs Claude Code subagents — agent markdown files, their tool grants, and the descriptions that drive delegation. Use when the user wants a specialized agent for a recurring task, wants noisy work kept out of the main context, wants to review an agent they already have or restrict its tools, or has one that is never delegated to, launches with no tools, returns thin results, or ignores its frontmatter. Also use when choosing between a subagent, a skill, and an agent team.
 license: MIT
 ---
 
@@ -8,18 +8,20 @@ license: MIT
 
 A subagent is a markdown file: YAML frontmatter that configures it, and a body that becomes its entire system prompt. It runs in its own context window and returns a summary to whoever called it.
 
-Two things make subagents harder to author than they look. The body is not an instruction added to Claude's existing context — it is all the context there is. And the `tools` field does not mean what it says: several tools are removed no matter what, and the default background execution mode strips more, so the same definition can resolve to different tools depending on how it runs.
+The `tools` field is where authors get surprised. Several tools are removed no matter what it says, and background execution, the default, strips more — so one definition can resolve to different tools depending on how it runs.
 
 ## Subagent, skill, or main context?
 
 | The work is... | Use... |
 |---|---|
 | Self-contained, verbose, and only the conclusion matters | A subagent |
-| A reusable procedure the main conversation should follow itself | A skill |
+| A reusable procedure the main conversation should follow itself | A skill — see `authoring-skills` |
 | Iterative, or shares heavy context with what came before | The main conversation |
 | Several tracks that need to talk to each other while working | An agent team |
 
 The costs are real in both directions. A subagent starts cold and has to rediscover context, which adds latency; several returning detailed results consume as much context as doing the work inline would have. Reach for one when the output is large and the answer is small.
+
+Read `references/patterns.md` when starting from a similar agent, chaining several, or weighing an agent team.
 
 ## Where the file goes
 
@@ -27,7 +29,7 @@ The costs are real in both directions. A subagent starts cold and has to redisco
 |---|---|
 | `.claude/agents/` | The project — checked in, shared with the team |
 | `~/.claude/agents/` | All of your projects |
-| `<plugin>/agents/` | Wherever the plugin is enabled |
+| `<plugin>/agents/` | Wherever the plugin is enabled — see `authoring-plugins` |
 
 Project definitions win over user ones, and both win over a same-named plugin agent. Both `.claude/agents/` and `~/.claude/agents/` are scanned recursively, and subdirectories are organizational only — identity comes from the frontmatter `name`, never the filename or folder.
 
@@ -69,8 +71,8 @@ Phrases like "use proactively" and "use immediately after X" increase automatic 
 Four rules, in the order they apply:
 
 1. Omitting both `tools` and `disallowedTools` inherits every tool available to subagents. Setting `tools` restricts to that list. Setting `disallowedTools` subtracts from the inherited set. Setting both applies `disallowedTools` first, then resolves `tools` against what remains.
-2. Some tools are removed from every subagent regardless of what `tools` says — `AskUserQuestion`, `EnterPlanMode`, `ExitPlanMode` (unless `permissionMode: plan`), `EndConversation`, `ScheduleWakeup`, `WaitForMcpServers`, `Workflow`, `CodeHost`, `propose_skills`, and `Agent` at the nesting depth limit.
-3. Subagents run in the background by default, and a background subagent keeps every MCP tool but only a reduced built-in set: the file, search, shell, web, `LSP`, `Skill`, worktree, and messaging tools listed in `references/tool-access.md`. Most others are dropped even when listed. The same definition therefore resolves differently in foreground and background.
+2. Some tools are removed from every subagent regardless of what `tools` says. `AskUserQuestion` is one, so a subagent can never question the user. `references/tool-access.md` has the full list.
+3. Subagents run in the background by default, and a background subagent keeps every MCP tool but only a reduced built-in set: the file, search, shell, web, `LSP`, `Skill`, worktree, and messaging tools listed in `references/tool-access.md`. Most others are dropped even when listed.
 4. If nothing in `tools` resolves to a real tool, the agent usually refuses to launch and the error names the unresolved entries. A misspelling is the common cause.
 
 On macOS, Linux, and WSL, `Grep` and `Glob` are absent by default, because Claude searches with `grep` and `find` through Bash. A subagent gets both tools back when it lists them and leaves out `Bash`. That suits a read-only agent, since `Bash` can also change files.
@@ -88,7 +90,9 @@ Write the body as if to someone who has never seen the project or the conversati
 - State the role and what a finished result looks like.
 - Name the concrete steps where order matters, and give principles where judgment is needed.
 - Say what to return, and in what shape — the caller sees only the final message.
-- Do not reference "the file we discussed" or anything else from a conversation the agent cannot see.
+- Name every file and fact outright. "The file we discussed" points at a conversation the agent cannot see.
+
+Once the configuration is right, `improving-prompts` covers tightening the wording.
 
 ## Auditing an existing subagent
 
@@ -111,11 +115,3 @@ Run `bun scripts/validate_agent.ts <file> --strict` (add `--plugin` when the age
 
 - **Creating:** the complete agent file, plus one line on where it goes and how it will be invoked.
 - **Auditing:** findings keyed to the symptom checklist first, then the diffs, each with a one-line why. If the agent is sound, say so and stop — do not invent findings.
-
-`references/patterns.md` has worked examples, chaining, and the comparison with agent teams. Read it when starting from a similar agent, or when the user asks whether a team fits better.
-
-## Related skills
-
-- `authoring-skills` — for reusable procedures that run in the main context instead. This skill is self-contained without it.
-- `authoring-plugins` — for shipping agents inside a distributable plugin. Self-contained without it.
-- `improving-prompts` — for tightening an agent body once its configuration is right. Self-contained without it.

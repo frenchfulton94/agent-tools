@@ -9,7 +9,6 @@ that hatch, made enforceable.
 Contents:
 - [Core word list](#core-word-list)
 - [Glossary file format](#glossary-file-format)
-- [Discovery chain](#discovery-chain)
 - [Admission rules](#admission-rules)
 - [Stack terms](#stack-terms)
 - [Who writes the glossary](#who-writes-the-glossary)
@@ -110,16 +109,6 @@ Column rules:
   document, backfilled on first use. The gloss is written once here and reused
   in every document, so the concept is explained the same way everywhere.
 
-## Discovery chain
-
-1. A pointer line in `AGENTS.md` or the harness's memory-file equivalent:
-   `Glossary: <path>`. Whatever it points at is the glossary.
-2. `docs/GLOSSARY.md`.
-3. None found: apply the rules without it, say so, offer setup, never block.
-
-No ecosystem's filename is hardcoded. A `CONTEXT.md`, a `CLAUDE.md`, or a
-wiki page are all valid pointer targets; none of them is the default.
-
 ## Admission rules
 
 **Decisions, not detections.** A detected candidate is a proposal. It becomes
@@ -156,10 +145,8 @@ A stack term enters in exactly two cases:
 
 ## Who writes the glossary
 
-Humans decide. Agents draft. This skill writes glossary entries only inside the setup or proposal flow in
-`references/setup.md`, and only for entries the user has approved. Writing a
-document never edits the glossary. A document
-task that discovers a missing term reports it as a candidate and stops there.
+Humans decide. Agents draft. Entries are written only inside the setup or
+proposal flow in `references/setup.md`, and only after the user approves them.
 
 Where the project's pointer targets a glossary another skill owns — a
 `CONTEXT.md` under domain-modeling, for example — authorship defers to that

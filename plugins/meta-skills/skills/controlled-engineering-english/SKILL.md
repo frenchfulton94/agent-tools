@@ -1,6 +1,7 @@
 ---
 name: controlled-engineering-english
-description: Writes and reviews documentation in Controlled Engineering English, a controlled language with register-specific rules and a project glossary. Use when the user is drafting, rewriting, or reviewing a README, CONTRIBUTING guide, API reference, architecture overview, runbook, onboarding guide, ADR or design-doc prose, code review comment, release note, status update, executive summary, incident summary, user guide, or the prose layer of a spec. Also use on symptoms the user names without naming documentation — docs that drift between synonyms for one concept, jargon a non-engineer cannot read, a README whose commands no longer match the repo, requirements that bury implementation detail, or SHOULD used where the requirement is absolute. Also use when the user wants a project glossary set up or maintained. For UI labels and in-product copy prefer the impeccable clarify flow; for code identifiers, neither.
+description: Writes and reviews documentation in Controlled Engineering English, with a project glossary. Use this on a README, runbook, spec, release note, status update, or any other document people read.
+disable-model-invocation: true
 license: MIT
 ---
 
@@ -10,6 +11,8 @@ Controlled Engineering English (CEE) is a standard for documents humans read.
 It has two halves: rules that bind how sentences are built, and a dictionary
 that binds which words are used. This skill applies both, then checks the
 result.
+
+UI labels, in-product copy, and code identifiers are out of scope.
 
 The rules in `references/rules.md` are authoritative. The digest below carries
 each rule in one line so a normal run needs no file load. Read
@@ -162,18 +165,14 @@ implementation inside a requirement:
 
 ## Where the rest lives
 
-- `references/rules.md` — every rule with a violating and a conforming
-  example, and the `version:` line. Read it to quote a rule or to check an
-  edge case the digest does not settle.
 - `references/dictionary.md` — the core word list, the glossary table format,
   and the admission rules for new terms. Read it before proposing a glossary
   entry.
-- `references/setup.md` — the run-once flow that builds a glossary. Read it
-  when the task is setup rather than a document.
 - `references/background.md` — where the rules come from. Read it only when
   the user asks why a rule exists.
-- `assets/distillation.md` — the compiled core of the rules, for ambient use
-  in a session.
+- `references/ambient-style.md` — installing the core rules so they apply to
+  every reply. Read it when the user wants the style always on, or after a rule
+  change, to recompile the targets with `scripts/compile-targets.py`.
 - `scripts/vale/` — the optional deterministic backend: `.vale.ini` and the
   `styles/CEE` rule files. Nothing here loads into context; Vale reads it.
 - `scripts/tests/` — maintainer tests. Run `python3
@@ -181,30 +180,3 @@ implementation inside a requirement:
   scripts/tests/test_glossary_to_vale.py`, and `python3
   scripts/tests/test_vale_rules.py` after changing a script, a rule file, or
   any frontmatter.
-
-## Installing the ambient style
-
-The distillation makes the core rules apply to every reply, not only to
-document tasks. It is compiled to one file per harness by
-`scripts/compile-targets.py`; edit `assets/distillation.md` and recompile
-rather than editing a target.
-
-| Harness | Install |
-|---|---|
-| Claude Code | Copy `assets/controlled-english.output-style.md` to `.claude/output-styles/` (project) or `~/.claude/output-styles/` (user), then select it under `/config` |
-| claude.ai | Paste `assets/distillation.md` into a personal style or the preferences field. Use that file, not a compiled target: the targets carry a terminal line-wrap rule that fights a browser's own reflow |
-| Any agents-file harness | Paste `assets/agents-fragment.md` into `AGENTS.md` |
-| SDK, CI, headless | `claude --append-system-prompt "$(cat assets/system-prompt-append.md)"`, or point `--system-prompt-file` at it |
-| Subagents | Paste `assets/subagent-prompt-block.md` into the subagent's prompt |
-
-Output styles reach the main conversation only. A subagent that writes
-documents needs the skill or the paste-in block; it inherits neither the style
-nor the session's register.
-
-Run `python3 scripts/compile-targets.py --check` after any rule change. It
-fails when a target has drifted from the distillation.
-
-Each compiled target ends in a terminal addendum that wraps prose at about 80
-characters. It sits outside the distillation because line width belongs to the
-surface, not to the language. Edit it in `scripts/compile-targets.py` and
-recompile.

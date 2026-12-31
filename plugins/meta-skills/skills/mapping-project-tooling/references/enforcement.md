@@ -1,8 +1,5 @@
 # Enforcement
 
-Read this when the user asks to make reading or updating `TOOLS.md` mandatory, or when
-they report that the file drifted despite the pointer line being in place.
-
 Contents:
 - [The routing decision](#the-routing-decision)
 - [Portable: CI drift check](#portable-ci-drift-check)
@@ -21,9 +18,8 @@ Two different rules get confused here. Separate them before choosing a mechanism
 So: advisory for reading, enforced for accuracy. That split keeps the portable half
 portable and puts the machinery where it can actually decide something.
 
-Escalate the reading rule only on evidence — a landed change that contradicts the file,
-or a repeat of the original failure with the pointer already in place. Enforcement added
-pre-emptively costs review friction on every unrelated change.
+Enforcement added before the pointer has demonstrably failed costs review friction on
+every unrelated change.
 
 ## Portable: CI drift check
 

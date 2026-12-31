@@ -45,7 +45,7 @@ The same handler defined in more than one settings file runs once. A plugin's or
 
 It is evaluated **only** on `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `PermissionRequest`, `PermissionDenied`, and `PreSkillShellCommand`. On any other event, a handler carrying `if` never runs at all — which is a common cause of a hook that appears configured and does nothing.
 
-File-tool matching is directory-sensitive: `"Edit(src/**)"` matches only the `src` directory in the working directory (v2.1.214+). Use `"Edit(**/src/**)"` to match at any depth.
+File-tool matching is directory-sensitive: `"Edit(src/**)"` matches only the `src` directory in the working directory (v2.1.214+). Use `"Edit(**/src/**)"` to match at any depth. An `Edit` pattern does not cover `Write`: use two handlers, one per tool.
 
 Bash matching digs into the command string:
 
@@ -60,6 +60,8 @@ Bash matching digs into the command string:
 When the Bash command cannot be parsed, the hook runs without applying the pattern, which is why `if` is a filter for convenience, not a security boundary. Use the permission system for hard allow and deny.
 
 ## Command handlers
+
+A command hook communicates only through stdout, stderr, and its exit code. It cannot trigger a slash command or a tool call.
 
 | Field | Required | Notes |
 |---|---|---|
@@ -159,7 +161,3 @@ An agent handler is a subagent with Read, Grep, and Glob, capped at 50 tool-use 
 | `CLAUDE_CODE_DEBUG_LOG_LEVEL=verbose` | Extra matcher and query logging |
 
 `ANTHROPIC_MODEL` is inherited from the shell and does not track `/model`. All `OTEL_*` exporter variables are stripped from every subprocess Claude Code spawns, hooks included.
-
-## Documented limitations
-
-Command hooks communicate only through stdout, stderr, and exit codes — they cannot trigger slash commands or tool calls. `PostToolUse` cannot undo anything, since the tool has already run. And when several `PreToolUse` hooks return `updatedInput` for the same tool, the last to finish wins, non-deterministically, because hooks run in parallel; keep it to one.
