@@ -5,8 +5,8 @@
 # displays and records which one is active.
 # Usage: capture.sh <simulator-udid> <out-dir> <state-name>
 set -euo pipefail
-# Same toolchain as run.sh; xcode-select may point at an older Xcode.
-export DEVELOPER_DIR="/Applications/Xcode 27-1-beta.app/Contents/Developer"
+# Same toolchain as run.sh.
+export DEVELOPER_DIR="${DEVELOPER_DIR:-$(xcode-select -p)}"
 UDID="$1"; OUT="$2"; STATE="$3"
 mkdir -p "$OUT"
 sleep 2

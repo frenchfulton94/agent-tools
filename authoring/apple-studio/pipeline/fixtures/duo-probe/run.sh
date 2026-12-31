@@ -4,10 +4,9 @@
 # ~/Projects/StudioFixture itself.
 # Usage: run.sh <simulator-udid> <out-dir>
 set -euo pipefail
-# The probe needs the iOS 27.1 SDK. xcode-select may point at an older Xcode
-# and must not be changed, so pin the 27.1 beta toolchain for every
-# xcodebuild, xcrun, and simctl call below.
-export DEVELOPER_DIR="/Applications/Xcode 27-1-beta.app/Contents/Developer"
+# The probe needs the iOS 27.1 SDK or later. It uses the selected Xcode; set
+# DEVELOPER_DIR to run it with another one.
+export DEVELOPER_DIR="${DEVELOPER_DIR:-$(xcode-select -p)}"
 UDID="$1"; OUT="$2"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 WORK="$(mktemp -d)"
