@@ -1,19 +1,11 @@
 # CEE Rules
 
-`version: 1.2`
+`version: 1.3`
 
 **Change rule:** any change to a rule, or to the core word list in
 `dictionary.md`, bumps this version and requires the user's approval. The
 digest in `SKILL.md` and the compiled `assets/distillation.md` are derived
 from this file; regenerate both when this file changes.
-
-**Version history.**
-
-| Version | Date | Change |
-|---|---|---|
-| 1.2 | 2026-08-20 | Spec prose: added the boundary rule for tool-owned scenario formats. Dictionary: the modify and remove families moved to a case-sensitive rule so ALL-CAPS delta keywords (OpenSpec's ADDED / MODIFIED / REMOVED / RENAMED) are not rewritten as vocabulary violations. |
-| 1.1 | 2026-08-20 | G-P1: added the hedges the first pilot found in real prose — "probably", "it is recommended", "should be posted". The original token list was written from imagination and caught none of them. |
-| 1.0 | 2026-08-20 | First rule set, drafted from the frozen design. Not yet reviewed line by line. |
 
 Contents:
 - [How to read a rule](#how-to-read-a-rule)
@@ -68,10 +60,10 @@ Where the expansion is unknown, do not invent one. Flag the term and ask. A
 guessed expansion is worse than an undefined acronym: it is wrong and it looks
 authoritative.
 
-### G-S1 — One idea, active, under 25 words
+### G-S1 — One idea, active, 25 words or fewer
 
 Write in the active voice. Put one idea in each sentence. Keep every sentence
-under 25 words.
+to 25 words or fewer.
 
 **Why.** Long sentences hide the actor and the action. The 25-word ceiling is
 arbitrary in the way a speed limit is arbitrary. The number matters less than

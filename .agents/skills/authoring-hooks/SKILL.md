@@ -73,13 +73,15 @@ The same object goes in `~/.claude/settings.json`, `.claude/settings.json`, `.cl
 
 | Exit | Meaning |
 |---|---|
-| `0` | Success. Stdout is parsed as JSON if it starts with `{` |
-| `2` | Blocking error. Stdout and any JSON are ignored; stderr is fed back to Claude |
-| anything else | Non-blocking error. Execution continues; the transcript shows a hook-error line |
+| `0` | Success. Stdout is applied as JSON when it is exactly one JSON object |
+| `2` | Blocking error, on events that can block. Stderr is the reason. JSON on stdout is still read, but it cannot turn a blocked tool call into an allowed one |
+| anything else | Non-blocking error; execution continues. Two exceptions: valid JSON on stdout decides the outcome, and `onFailure: "block"` makes the failure block |
 
 Exit `1` does not block. This is the single most common hook bug: the script uses the conventional Unix failure code, the tool runs anyway, and nothing looks wrong. Use `exit 2` to enforce policy. (`WorktreeCreate` is the exception — any non-zero exit aborts creation there.)
 
-Do not mix the two channels. Either exit with a code and write a message to stderr, or exit 0 and print a JSON object as the entire contents of stdout. JSON printed alongside exit 2 is discarded.
+A hook that crashes, times out, or has a wrong path also lets the action through. For a policy hook, set `"onFailure": "block"` on the `command`, `http`, or `mcp_tool` handler (v2.1.295+; v2.1.328+ for `mcp_tool`).
+
+Do not mix the two channels. Either exit with a code and write a message to stderr, or exit 0 and print a JSON object as the entire contents of stdout. Mixing them gives results that differ by event.
 
 ## JSON output
 
@@ -100,7 +102,7 @@ Decision fields differ by event family:
 - `PreToolUse` uses `hookSpecificOutput.permissionDecision` (`allow`, `deny`, `ask`, `defer`) with `permissionDecisionReason`. Across hooks, precedence is deny > defer > ask > allow. A hook can tighten permissions but never loosen them — `allow` does not override a deny rule.
 - `PermissionRequest` uses `hookSpecificOutput.decision.behavior`.
 
-Universal fields: `continue: false` stops Claude entirely and takes precedence over any decision field, with `stopReason` shown to the user (not to Claude); `systemMessage` surfaces a warning to the user; `suppressOutput` hides stdout from the transcript. Every output string is capped at 10,000 characters — longer content is written to a file and replaced with a preview and path.
+Universal fields: `continue: false` ends the turn after the hook runs, with `stopReason` shown to the user. It does not block a `PreToolUse` call, so return `permissionDecision: "deny"` as well. `systemMessage` surfaces a warning to the user, though some events discard it. `suppressOutput` has no effect. `additionalContext`, `systemMessage`, and plain stdout are each capped at 10,000 characters — longer content is written to a file and replaced with a preview and path.
 
 ## Matchers
 
@@ -135,7 +137,7 @@ Command hooks run with full user permissions and can touch anything the user can
 |---|---|
 | Never fires | Event name casing; matcher class (exact vs. regex); `if` set on a non-tool event, where the hook never runs; the plugin not reloaded after an edit; `/hooks` to confirm it registered at all |
 | Fires but does not block | `exit 1` instead of `exit 2`; an event that cannot block regardless of exit code |
-| Runs, but its output is ignored | JSON printed alongside exit 2; `additionalContext` not nested in `hookSpecificOutput`; anything other than the JSON object on stdout, including shell-profile banners |
+| Runs, but its output is ignored | `additionalContext` not nested in `hookSpecificOutput`; anything other than the JSON object on stdout, including shell-profile banners |
 | Fires far too often | An unanchored regex matcher — `Edit.*` catching `NotebookEdit`, or a bare `.*` |
 | Blocks forever | A `Stop` hook without a `stop_hook_active` guard; the harness overrides it after 8 consecutive blocks |
 | Reported as "command not found" | A relative path — use an absolute one, `${CLAUDE_PROJECT_DIR}`, or `${CLAUDE_PLUGIN_ROOT}` in a plugin; also check `chmod +x` |
@@ -152,9 +154,9 @@ Then run `bun scripts/validate_hooks.ts <config> --strict` for the configuration
 
 - [ ] Every event name is spelled and cased exactly as documented
 - [ ] Every matcher is in the class its author intended, and anchored if it names a tool
-- [ ] Handler types are supported by their events (`SessionStart` and `Setup` accept only `command` and `mcp_tool`)
-- [ ] `if` appears only on tool events, where it is evaluated
-- [ ] Scripts signal blocking with exit 2, and never print JSON alongside it
+- [ ] Handler types are supported by their events (`SessionStart` accepts only `command` and `mcp_tool`, and `Setup` only `command`)
+- [ ] `if` appears only on tool events and `PreSkillShellCommand`, where it is evaluated
+- [ ] Scripts signal blocking with exit 2, and never print JSON alongside it; policy hooks set `onFailure: "block"`
 - [ ] `additionalContext` is nested inside `hookSpecificOutput`
 - [ ] Paths are absolute or go through `${CLAUDE_PROJECT_DIR}` / `${CLAUDE_PLUGIN_ROOT}`, and shell-form commands quote them
 - [ ] `Stop` and `SubagentStop` hooks check `stop_hook_active` before blocking

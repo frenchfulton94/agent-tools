@@ -74,6 +74,15 @@ const KNOWN_MANIFEST_KEYS = new Set([
 	'dependencies',
 	'experimental',
 	'settings',
+	'metadata',
+	'engines',
+	'network',
+	'types',
+	'icon',
+	'documentationUrl',
+	'supportUrl',
+	'privacyPolicyUrl',
+	'termsOfServiceUrl',
 	...PATH_FIELDS,
 ]);
 
@@ -84,6 +93,7 @@ const HOOK_EVENTS = new Set([
 	'InstructionsLoaded',
 	'UserPromptSubmit',
 	'UserPromptExpansion',
+	'PreSkillShellCommand',
 	'MessageDisplay',
 	'PreToolUse',
 	'PermissionRequest',
@@ -93,6 +103,7 @@ const HOOK_EVENTS = new Set([
 	'PostToolBatch',
 	'Stop',
 	'StopFailure',
+	'Interrupt',
 	'SubagentStart',
 	'SubagentStop',
 	'TaskCreated',
@@ -101,11 +112,14 @@ const HOOK_EVENTS = new Set([
 	'Notification',
 	'ConfigChange',
 	'CwdChanged',
+	'DirectoryAdded',
 	'FileChanged',
 	'WorktreeCreate',
 	'WorktreeRemove',
 	'PreCompact',
 	'PostCompact',
+	'PreModelSwitch',
+	'PostModelSwitch',
 	'SessionEnd',
 	'Elicitation',
 	'ElicitationResult',
@@ -114,7 +128,7 @@ const HOOK_EVENTS = new Set([
 const HANDLER_TYPES = new Set(['command', 'http', 'mcp_tool', 'prompt', 'agent']);
 
 /** Agent frontmatter fields that are silently dropped when the agent ships in a plugin. */
-const PLUGIN_IGNORED_AGENT_FIELDS = ['hooks', 'mcpServers', 'permissionMode'];
+const PLUGIN_IGNORED_AGENT_FIELDS = ['hooks', 'mcpServers', 'permissionMode', 'initialPrompt'];
 
 const errors: string[] = [];
 const warnings: string[] = [];

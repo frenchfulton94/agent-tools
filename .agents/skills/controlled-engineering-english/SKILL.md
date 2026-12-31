@@ -111,7 +111,7 @@ gate it.
 
 Then read the rewrite once more against these, in order:
 
-- Every sentence under 25 words.
+- Every sentence 25 words or fewer.
 - Every glossary term spelled as the glossary spells it, and no banned synonym
   anywhere.
 - R1-S only: no untranslated stack term survives, and every number has its

@@ -109,7 +109,7 @@ Two costs worth naming before recommending a chain. Every hop is a cold start, s
 | `Plan` | Inherits | Read-only | Codebase research for planning |
 | `general-purpose` | Inherits | Everything available to subagents | Multi-step research and code modification |
 
-Explore takes a thoroughness level — quick, medium, or very thorough. Explore and Plan are one-shot, return no agent ID, and cannot be resumed; use `general-purpose` or a custom agent when the work continues.
+Explore takes a thoroughness level — quick, medium, or very thorough. Use `general-purpose` or a custom agent when the work continues past one search.
 
 A user or project subagent named `Explore` overrides the built-in and keeps its own `model` field, which is the supported way to make exploration cheaper: define one with `model: haiku`.
 
@@ -127,9 +127,9 @@ To restrict them: `"deny": ["Agent(Explore)"]` in permissions, `CLAUDE_CODE_DISA
 
 Team practices worth stating when recommending one: start with three to five teammates and five or six tasks each; partition files so teammates do not collide, because teams are **not** worktree-isolated; start with research and review work rather than parallel implementation.
 
-Limits that matter when authoring for teams: there is no session resumption with in-process teammates (`/resume` and `/rewind` do not restore them), one team per session, no nested teams, and permissions are fixed at spawn with every teammate inheriting the lead's mode. A teammate cannot spawn a background subagent — asking for one, or using a definition with `background: true`, returns an error. Teammates do not inherit the lead's `/model` by default; that is a separate setting.
+Agent teams are experimental and off by default; `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` enables them. Limits that matter when authoring for teams: resuming a session leaves in-process teammates stopped, there is one team per session, teams do not nest, and every teammate starts in the lead's permission mode. An in-process teammate's own subagents run in the foreground, and a definition with `background: true` returns an error. A teammate runs on the model its spawn prompt or definition names, and otherwise on `CLAUDE_CODE_SUBAGENT_MODEL` or the lead's model.
 
-Definitions used as teammates also do not get `skills` preloading or `mcpServers`, so an agent that depends on either will behave differently on that path.
+Definitions used as teammates do not get `skills` preloading, and in-process teammates ignore `mcpServers`, so an agent that depends on either will behave differently on that path.
 
 ## Resuming a subagent
 

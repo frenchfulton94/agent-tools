@@ -13,16 +13,16 @@ Contents:
 - [Output contract](#output-contract)
 - [Uncertainty grant](#uncertainty-grant)
 - [Scope fence](#scope-fence)
-- [Self-check closer](#self-check-closer)
+- [Named check](#named-check)
 - [Chaining](#chaining)
 
 ## Explicit ask
 
 **When:** output is generic, shallow, or minimal.
-Name the depth and features wanted; models calibrate effort to the ask.
+Name the depth and features wanted. List the features themselves: an open-ended push ("as many as possible", "go beyond the basics") invites scope nobody asked for.
 
 > Weak: "Create an analytics dashboard."
-> Strong: "Create an analytics dashboard. Include as many relevant features and interactions as possible. Go beyond the basics to a fully-featured implementation."
+> Strong: "Create an analytics dashboard for the support leads' weekly review: ticket volume and first-response time by team, a date-range filter, and CSV export."
 
 ## Motivation with constraint
 
@@ -116,13 +116,13 @@ Pairs with: "Only use the provided documents; do not draw on outside knowledge" 
 > Too little: "Apply this formatting to every section, not just the first."
 > Too much: "Fix the failing test. Don't refactor surrounding code, add features, or change public APIs beyond what the fix requires."
 
-## Self-check closer
+## Named check
 
-**When:** multi-step or high-stakes tasks where errors are costly.
+**When:** the task has a written definition of done, or a failure the model would not see in its own tool results.
 
-> "Before finishing, verify: every requirement above is addressed, the code compiles, and each cited figure appears in the source. Fix anything that fails before responding."
+> "Run `bun test` before reporting done. The import script exits 0 on partial failure, so read `import.log` too."
 
-One check, concretely stated. Don't stack multiple vague "double-check your work" lines.
+Name the command or the criterion. Leave out generic lines ("double-check your work", "verify before responding"): Claude Opus 5 and 5.5 verify unprompted, and there such lines add turns without catching more.
 
 ## Chaining
 

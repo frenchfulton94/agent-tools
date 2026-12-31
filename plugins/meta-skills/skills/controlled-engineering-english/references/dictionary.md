@@ -1,7 +1,5 @@
 # CEE Dictionary
 
-`version: 1.0`
-
 The dictionary has two strata. The **core list** is general English and ships
 with the skill. The **project glossary** is domain vocabulary and lives in the
 project's own repo. No core list can predict a domain, so every controlled
@@ -20,7 +18,7 @@ Contents:
 
 One approved word per meaning. The banned column lists what people write
 instead. Grow this list only on drift observed in real documents, never on
-speculation, and bump the `version:` line when it grows.
+speculation, and bump the `version:` line in `rules.md` when it grows.
 
 | Use | Not | Note |
 |---|---|---|

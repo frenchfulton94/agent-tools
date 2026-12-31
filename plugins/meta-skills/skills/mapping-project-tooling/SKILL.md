@@ -63,9 +63,9 @@ When evidence is missing, thin, or contradictory, do not settle it by picking th
 
 ## Stage 2: Inventory agent capabilities
 
-Start from what you can actually invoke. The skills, tools, MCP servers, and subagents available to you are already in your context — enumerate those. Do not scan `.claude/` to discover them: a directory scan returns names without descriptions, misses everything provided outside the repo, and lists things that may not be loadable at all.
+Start from what you can actually invoke. The skills, tools, MCP servers, and subagents available to you are already in your context — enumerate those first. A scan of `.claude/` is not a substitute: directory names carry no descriptions, and the scan misses everything provided outside the repo.
 
-The repo answers one question only: whether each capability travels with the project.
+Then read the repo's own config (`.mcp.json`, `.claude/skills/`, `.claude/agents/`) for two things: whether each capability travels with the project, and what the project declares that you cannot load.
 
 | Available to you and… | Record it as |
 |---|---|
@@ -74,7 +74,7 @@ The repo answers one question only: whether each capability travels with the pro
 
 That split matters because `TOOLS.md` is committed. A capability you happen to have is not one a teammate has, and an unconditional entry for it makes the file wrong for every other reader. When such a capability is load-bearing for work here, the fix is to commit it to the repo and then list it.
 
-The reverse case is just as common: repo config declares capabilities your agent cannot load. Record those from the config, marked conditional, because another agent on the same repo will have them.
+The reverse case is just as common: repo config declares capabilities your agent cannot load. Read each one's own description, and record it marked conditional, because another agent on the same repo will have them.
 
 Give each entry this project's policy on when to reach for it rather than a copy of the description you already have — "writing or altering a migration; it enforces the reversible-migration rule this repo requires." An entry you cannot phrase in terms of a task in this repo does not belong in the file.
 

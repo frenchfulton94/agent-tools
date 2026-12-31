@@ -19,7 +19,7 @@ Design against the mechanics, not folklore. Read `references/mechanics.md` when 
 - `.claude/rules/*.md` files with `paths:` frontmatter load **only when matching files are touched** — this is the actual context-saving mechanism for path-specific guidance.
 - After context compaction, the root memory file is re-injected, but path-scoped rules are lost until re-triggered — keep universally-critical rules in the root.
 - HTML comments are stripped before the agent sees the file — free for maintainer notes.
-- For cross-agent repos, keep one source of truth: put shared content in AGENTS.md and make CLAUDE.md `@AGENTS.md` plus Claude-specific lines (or symlink).
+- For cross-agent repos, keep one source of truth in AGENTS.md. Claude Code reads it directly when no CLAUDE.md or CLAUDE.local.md exists in the working directory or above (v2.1.277+). **Adding either file switches that off**, so a repo that needs Claude-specific lines puts `@AGENTS.md` at the top of its CLAUDE.md.
 
 ## What belongs
 
@@ -60,8 +60,8 @@ Starter templates by project type, each line pre-justified: `references/template
 Produce the report **before** editing anything — the user decides on evidence, not on a diff fait accompli.
 
 1. **Discover all files:** every `CLAUDE.md` variant across hierarchy levels (user, project, local, subdirectories), `.claude/rules/`, `AGENTS.md`. If you can execute code, `bun scripts/audit_memory.ts <repo-root>` collects inventory, line counts, import graph, and mechanical red flags; otherwise gather the same by hand.
-2. **Score** against the rubric in `references/rubric.md` — six weighted criteria totaling 100 points, plus pass/fail mechanics gates (no cross-level contradictions, local file gitignored, rules path-scoped, imports within depth).
-3. **Report:** score with per-criterion evidence, red flags (stale paths, commands that would fail, template boilerplate, duplicated guidance), and the routing opportunities.
+2. **Rate** against the rubric in `references/rubric.md` — six criteria, each met, partial, or missing, plus pass/fail mechanics gates (no cross-level contradictions, local file gitignored, rules path-scoped, imports within depth).
+3. **Report:** rating with evidence per criterion, red flags (stale paths, commands that would fail, template boilerplate, duplicated guidance), and the routing opportunities.
 4. **Then propose diffs**, each with a one-line why tied to a criterion. Cuts are the usual bulk of the value: worked before/after examples are in `references/examples.md`.
 
 ## Capturing session learnings

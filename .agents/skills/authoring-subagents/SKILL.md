@@ -31,9 +31,9 @@ The costs are real in both directions. A subagent starts cold and has to redisco
 
 Project definitions win over user ones, and both win over a same-named plugin agent. Both `.claude/agents/` and `~/.claude/agents/` are scanned recursively, and subdirectories are organizational only — identity comes from the frontmatter `name`, never the filename or folder.
 
-Plugin-shipped agents silently ignore `hooks`, `mcpServers`, and `permissionMode`. This is a security restriction, not a bug, and there is no warning: the fields are simply dropped. If an agent needs them, it belongs in `.claude/agents/` instead.
+Plugin-shipped agents silently ignore `hooks`, `mcpServers`, `permissionMode`, and `initialPrompt`. This is a security restriction, not a bug, and there is no warning: the fields are simply dropped. If an agent needs them, it belongs in `.claude/agents/` instead.
 
-Edits are picked up within a few seconds without a restart, with one exception — the file watcher only covers directories that existed when the session started, so creating the *first* agent in a brand-new `agents/` directory needs a restart.
+New and edited files are picked up within a few seconds without a restart. The exception is `.claude/agents/` inside a directory added with `--add-dir`, which is not watched.
 
 ## Frontmatter essentials
 
@@ -62,24 +62,26 @@ description: Reviews database migrations for destructive operations and missing
   before any deploy that includes schema changes.
 ```
 
-Phrases like "use proactively" and "use immediately after X" measurably increase automatic delegation. Users can also invoke one explicitly by name, by `@`-mention (`@agent-<name>`, or `@agent-my-plugin:<name>` for a plugin agent), or session-wide with `claude --agent <name>` — which replaces the default system prompt entirely.
+Phrases like "use proactively" and "use immediately after X" increase automatic delegation. Add one when the work is self-contained and Claude should hand it off without being asked, and leave it out when the agent should run only on request: every delegation starts cold, and recent Opus models already delegate readily. Users can also invoke one explicitly by name, by `@`-mention (`@agent-<name>`, or `@agent-my-plugin:<name>` for a plugin agent), or session-wide with `claude --agent <name>` — which replaces the default system prompt entirely.
 
 ## Tool access is where it goes wrong
 
 Four rules, in the order they apply:
 
 1. Omitting both `tools` and `disallowedTools` inherits every tool available to subagents. Setting `tools` restricts to that list. Setting `disallowedTools` subtracts from the inherited set. Setting both applies `disallowedTools` first, then resolves `tools` against what remains.
-2. Some tools are removed from every subagent regardless of what `tools` says — `AskUserQuestion`, `EnterPlanMode`, `ExitPlanMode` (unless `permissionMode: plan`), `EndConversation`, `ScheduleWakeup`, `TaskOutput`, `WaitForMcpServers`, `Workflow`, and `Agent` at the nesting depth limit.
-3. Subagents run in the background by default since v2.1.198, and a background subagent keeps only a reduced built-in set — Read, Grep, Glob, Bash, PowerShell, Edit, Write, NotebookEdit, WebFetch, WebSearch, TodoWrite, Skill, ToolSearch, EnterWorktree, ExitWorktree, Monitor, TaskStop, SendMessage, Artifact — plus every MCP tool. Anything else is dropped even when listed. The same definition therefore resolves differently in foreground and background.
+2. Some tools are removed from every subagent regardless of what `tools` says — `AskUserQuestion`, `EnterPlanMode`, `ExitPlanMode` (unless `permissionMode: plan`), `EndConversation`, `ScheduleWakeup`, `WaitForMcpServers`, `Workflow`, `CodeHost`, `propose_skills`, and `Agent` at the nesting depth limit.
+3. Subagents run in the background by default, and a background subagent keeps every MCP tool but only a reduced built-in set: the file, search, shell, web, `LSP`, `Skill`, worktree, and messaging tools listed in `references/tool-access.md`. Most others are dropped even when listed. The same definition therefore resolves differently in foreground and background.
 4. If nothing in `tools` resolves to a real tool, the agent usually refuses to launch and the error names the unresolved entries. A misspelling is the common cause.
 
-In YAML frontmatter `tools` is a comma-separated string; in `--agents` JSON it is an array. Both fields accept `mcp__<server>` or `mcp__<server>__*` to grant or remove a whole server.
+On macOS, Linux, and WSL, `Grep` and `Glob` are absent by default, because Claude searches with `grep` and `find` through Bash. A subagent gets both tools back when it lists them and leaves out `Bash`. That suits a read-only agent, since `Bash` can also change files.
+
+In YAML frontmatter `tools` is a comma-separated string or a list; in `--agents` JSON it is an array. Both fields accept `mcp__<server>` or `mcp__<server>__*` to grant or remove a whole server.
 
 Read `references/tool-access.md` for the canonical tool names and the full resolution matrix.
 
 ## The body is the entire system prompt
 
-A subagent receives its own body plus basic environment details — not Claude Code's system prompt, not the conversation so far, not the output style, not the main conversation's memory. CLAUDE.md and a git-status snapshot do load, except for the built-in Explore and Plan agents, which skip both with no way to change that.
+A subagent receives its own body plus basic environment details — not Claude Code's system prompt, not the conversation so far, not the output style, not the main conversation's memory. CLAUDE.md and a git-status snapshot do load, except for the built-in Explore and Plan agents, which skip both. Set `omitClaudeMd: true` (v2.1.271+) to start your own agent without the user, project, and local CLAUDE.md files.
 
 Write the body as if to someone who has never seen the project or the conversation:
 
@@ -92,9 +94,9 @@ Write the body as if to someone who has never seen the project or the conversati
 
 Symptom first, because each one has a distinct cause.
 
-- [ ] **Never delegated to** — the description describes the agent rather than when to use it, or omits proactive phrasing; or a same-named definition at a higher-priority scope is shadowing it
+- [ ] **Never delegated to** — the description describes the agent rather than when to use it, or omits proactive phrasing on an agent meant to run unprompted; or a same-named definition at a higher-priority scope is shadowing it
 - [ ] **Launches with no tools, or the wrong ones** — a misspelled entry, a tool never available to subagents, or the background filter dropping built-ins that are listed
-- [ ] **Frontmatter appears ignored** — `hooks`, `mcpServers`, or `permissionMode` in a plugin agent; or a parent running `bypassPermissions`, `acceptEdits`, or auto mode, which override the child's `permissionMode`
+- [ ] **Frontmatter appears ignored** — `hooks`, `mcpServers`, `permissionMode`, or `initialPrompt` in a plugin agent; or a parent running `bypassPermissions`, `acceptEdits`, plan, or auto mode, which override the child's `permissionMode`
 - [ ] **Returns thin or confused results** — the body was written as a note to someone who already has context; check it stands alone
 - [ ] **`memory` set but nothing persists** — auto memory is disabled at the session level, which makes the field inert
 - [ ] **Costs more than expected** — `model` left to `inherit` where `haiku` or `sonnet` would do

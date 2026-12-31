@@ -73,7 +73,7 @@ claude --plugin-dir ./my-plugin          # load a local plugin for one session
 claude plugin validate ./my-plugin --strict
 ```
 
-A `--plugin-dir` plugin shadows an installed plugin of the same name for that session, which is how you test a change against real usage. Inside a session, `/reload-plugins` picks up edits to `hooks/`, `agents/`, `.mcp.json`, and `output-styles/` without a restart — its summary line counts only `commands/` entries, so "0 skills" does not mean your skill failed to reload. Skill file edits take effect immediately with no reload at all.
+A `--plugin-dir` plugin shadows an installed plugin of the same name for that session, which is how you test a change against real usage. Inside a session, `/reload-plugins` picks up edits to `hooks/`, `agents/`, `.mcp.json`, and `output-styles/` without a restart — its summary line counts plugins, skills, agents, hooks, and servers, and adds an error count when something failed to load. Skill file edits take effect immediately with no reload at all.
 
 When the `claude` CLI is not available, run `bun scripts/validate_plugin.ts <plugin-dir> --strict` for the layout, manifest, and hooks checks that catch the failures above.
 
@@ -81,7 +81,7 @@ When the `claude` CLI is not available, run `bun scripts/validate_plugin.ts <plu
 
 Version resolves from the first of: `version` in `plugin.json`, `version` in the marketplace entry, the git commit SHA, then `unknown`. Setting an explicit version pins the plugin — users get updates only when you bump it, and `/plugin update` reports "already at the latest version" until you do. Omitting it from both places means every new commit ships. `plugin.json` wins over the marketplace entry when they disagree.
 
-Read `references/marketplace.md` when publishing: the `marketplace.json` schema, the five source types, strict mode, install scopes, and the `claude plugin` CLI surface.
+Read `references/marketplace.md` when publishing: the `marketplace.json` schema, the source types, strict mode, install scopes, and the `claude plugin` CLI surface.
 
 ## Auditing an existing plugin
 
@@ -92,10 +92,10 @@ Work through in order and report findings before editing anything. The order mat
 - [ ] Every component path field starts with `./`, resolves, and escapes nothing via `../`
 - [ ] Replace-vs-add semantics are intended: a `commands` or `agents` key silently replaces the default directory
 - [ ] Bundled scripts, MCP servers, and hooks reference `${CLAUDE_PLUGIN_ROOT}` rather than a relative or absolute path, and write state to `${CLAUDE_PLUGIN_DATA}`
-- [ ] `hooks/hooks.json` parses — a malformed one stops the whole plugin from loading — with correctly cased event names
-- [ ] Plugin agents avoid `hooks`, `mcpServers`, and `permissionMode`, which are ignored when an agent loads from a plugin
+- [ ] `hooks/hooks.json` parses — with a malformed one the plugin loads without those hooks — with correctly cased event names
+- [ ] Plugin agents avoid `hooks`, `mcpServers`, `permissionMode`, and `initialPrompt`, which are ignored when an agent loads from a plugin
 - [ ] MCP matchers and `mcp_tool` hook `server` fields use the scoped plugin names, not the bare server key
-- [ ] The manifest version and the marketplace entry version agree, and the version was bumped if behavior changed
+- [ ] The version in `plugin.json` was bumped if behavior changed, and a marketplace entry that also carries a version agrees with it
 - [ ] Components actually load: `claude --plugin-dir ./my-plugin --debug` and confirm each one registers
 - [ ] Deletion pass, last: component directories and manifest keys that no longer carry anything
 

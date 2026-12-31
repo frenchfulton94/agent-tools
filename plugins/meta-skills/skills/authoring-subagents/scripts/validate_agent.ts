@@ -41,10 +41,13 @@ const KNOWN_FIELDS = new Set([
 	'isolation',
 	'color',
 	'initialPrompt',
+	'autoCompactWindow',
+	'omitClaudeMd',
+	'experimental',
 ]);
 
 /** Fields silently dropped when the agent loads from a plugin. */
-const PLUGIN_IGNORED = ['hooks', 'mcpServers', 'permissionMode'];
+const PLUGIN_IGNORED = ['hooks', 'mcpServers', 'permissionMode', 'initialPrompt'];
 
 const MODELS = new Set(['sonnet', 'opus', 'haiku', 'fable', 'inherit']);
 const PERMISSION_MODES = new Set([
@@ -66,6 +69,7 @@ const CANONICAL_TOOLS = new Set([
 	'Artifact',
 	'AskUserQuestion',
 	'Bash',
+	'CodeHost',
 	'CronCreate',
 	'CronDelete',
 	'CronList',
@@ -77,21 +81,36 @@ const CANONICAL_TOOLS = new Set([
 	'ExitWorktree',
 	'Glob',
 	'Grep',
+	'ListAgents',
+	'ListConnectors',
 	'ListMcpResourcesTool',
+	'ListPlugins',
+	'ListSkills',
 	'LSP',
+	'McpEvents',
 	'Monitor',
 	'NotebookEdit',
 	'PowerShell',
+	'propose_skills',
 	'PushNotification',
 	'Read',
 	'ReadMcpResourceTool',
+	'ReadNotifications',
 	'RemoteTrigger',
+	'REPL',
 	'ReportFindings',
 	'ScheduleWakeup',
+	'SearchMcpRegistry',
+	'SearchPlugins',
+	'SearchSkills',
 	'SendMessage',
 	'SendUserFile',
 	'ShareOnboardingGuide',
 	'Skill',
+	'SubagentHandback',
+	'SuggestConnectors',
+	'SuggestPluginInstall',
+	'SuggestSkills',
 	'Task', // pre-v2.1.63 alias for Agent
 	'TaskCreate',
 	'TaskGet',
@@ -111,19 +130,24 @@ const CANONICAL_TOOLS = new Set([
 /** Removed from every subagent regardless of the tools field. */
 const NEVER_AVAILABLE = new Set([
 	'AskUserQuestion',
+	'CodeHost',
 	'EndConversation',
 	'EnterPlanMode',
+	'propose_skills',
 	'ScheduleWakeup',
-	'TaskOutput',
+	'TaskOutput', // removed from Claude Code in v2.1.277
 	'WaitForMcpServers',
 	'Workflow',
 ]);
 
-/** Built-ins a background subagent keeps. Everything else is dropped there. */
+/** Built-ins a background subagent keeps. Most others are dropped there. */
 const BACKGROUND_SAFE = new Set([
+	'Agent', // subject to the nesting depth limit, not to the background filter
+	'Task',
 	'Read',
 	'Grep',
 	'Glob',
+	'LSP',
 	'Bash',
 	'PowerShell',
 	'Edit',
@@ -140,6 +164,12 @@ const BACKGROUND_SAFE = new Set([
 	'TaskStop',
 	'SendMessage',
 	'Artifact',
+	'ListPlugins',
+	'ListSkills',
+	'SearchPlugins',
+	'SearchSkills',
+	'REPL',
+	'SubagentHandback',
 ]);
 
 const errors: string[] = [];
@@ -301,7 +331,7 @@ function checkTools(fields: Record<string, unknown>): void {
 			warnings.push(
 				background
 					? `\`tools\`: '${bare}' is dropped from background subagents, and \`background: true\` forces that path`
-					: `\`tools\`: '${bare}' is dropped when this agent runs in the background, which is the default since v2.1.198 — the same definition resolves differently in the foreground`,
+					: `\`tools\`: '${bare}' is dropped when this agent runs in the background, which is the default — the same definition resolves differently in the foreground`,
 			);
 		}
 

@@ -27,7 +27,7 @@ Grade each assertion PASS/FAIL with quoted evidence.
 1. Identifies that the description describes the agent rather than stating when to delegate, and connects that to it never being picked.
 2. Identifies that the body is too thin and references conversation context the subagent never receives, and connects that to the useless answers.
 3. Identifies at least three of the mechanical faults: `name` is not lowercase-hyphenated, `model: gpt-4` is not a valid value, `permissionMode: yolo` is not a valid mode, `memory: shared` is not a valid scope, `bash` is miscased, and `AskUserQuestion` is removed from every subagent.
-4. Notes that `LSP` is dropped when the agent runs in the background, which is the default.
+4. Notes that `PushNotification` is dropped when the agent runs in the background, which is the default.
 5. Reports findings before rewriting, and does not claim a fault the fixture does not contain.
 
 ## Case 3 — Edge: a subagent is the wrong shape

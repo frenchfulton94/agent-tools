@@ -22,9 +22,9 @@ The split is scope, not difficulty. Those skills each own one artifact; this one
 
 ## What the tests already guarantee
 
-In a marketplace with a test suite, read the suite before auditing anything by hand. This repository's `tests/marketplace-integrity.test.ts` pins registration in both directions, `name` matching directory, a semver version in each `plugin.json`, `SKILL.md` presence and frontmatter match, skill-name uniqueness, README rows and their links, and the same description in `plugin.json` and the marketplace entry. `tests/marketplace-audit.test.ts` runs the sweep below and gates on its catalog findings, leaving the delegated validator findings advisory.
+In a marketplace with a test suite, read the suite before auditing anything by hand. Suites commonly pin registration in both directions, `name` matching directory, a semver version in each `plugin.json`, `SKILL.md` presence and frontmatter match, skill-name uniqueness, README rows and their links, and the same description in `plugin.json` and the marketplace entry. A suite may also run the sweep below and gate on its catalog findings, leaving the delegated validator findings advisory.
 
-So an audit does not re-derive those — it runs `bun test` and reads the failures. Restating a suite's invariants as a manual checklist produces a second, weaker copy that disagrees with the first the next time either changes. Check what the suite cannot see, and treat a warning the gate deliberately lets through as a judgement someone made, not as something nobody noticed.
+So an audit does not re-derive those — it runs the suite and reads the failures. Restating a suite's invariants as a manual checklist produces a second, weaker copy that disagrees with the first the next time either changes. Check what the suite cannot see, and treat a warning the gate deliberately lets through as a judgement someone made, not as something nobody noticed.
 
 ## Health check
 
@@ -46,7 +46,7 @@ Read `references/health.md` when a finding needs interpreting, or when code exec
 
 Three facts cause most broken releases, and none of them are visible in a diff.
 
-**A version has to move in every place that records it.** `plugin.json`, the marketplace entry, and any README cell quoting it. An unbumped plugin ships nothing: `/plugin update` reports "already at the latest version" and users keep the old copy indefinitely. Behavior changed means the version moves.
+**A version has to move, and it lives in `plugin.json`.** Leave `version` off marketplace entries: `plugin.json` wins when the two disagree, so a second copy can only go stale. Where a marketplace already records the version on its entries or in a README cell, move every copy together. An unbumped plugin ships nothing: `/plugin update` reports "already at the latest version" and users keep the old copy indefinitely. Behavior changed means the version moves.
 
 **`name` is an install-breaking identifier.** Users carry it in `enabledPlugins`, `pluginConfigs`, and every `/plugin install` line. To change only the label, set `displayName` and leave `name` alone.
 
@@ -72,7 +72,7 @@ Work through in order and report findings before editing. The order matters: the
 - [ ] The sweep runs clean, including the delegated validators over every skill, plugin, agent, and hook
 - [ ] Every plugin's README names that plugin — its title, its install command, its `--plugin-dir` path
 - [ ] The README's skills column lists what each plugin actually ships
-- [ ] Versions moved wherever behavior did, in all three places that record them
+- [ ] The version in `plugin.json` moved wherever behavior did, along with any other copy this marketplace keeps
 - [ ] `renames` covers every plugin name this marketplace has retired or changed
 - [ ] Each plugin's entry still describes what it now contains, and its `category` still fits
 - [ ] No two skills would fire on the same request; near-misses route somewhere sensible

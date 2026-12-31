@@ -1,38 +1,38 @@
 # Audit Rubric
 
-Score the project's memory files (all hierarchy levels together) against six criteria totaling 100 points, then apply the pass/fail mechanics gates. Present the full report before proposing any edit.
+Rate the project's memory files (all hierarchy levels together) against six criteria, then apply the pass/fail mechanics gates. Present the full report before proposing any edit.
 
 Contents:
-- [Scoring criteria](#scoring-criteria)
+- [Criteria](#criteria)
 - [Mechanics gates (pass/fail)](#mechanics-gates-passfail)
 - [Red flags](#red-flags)
 - [Report template](#report-template)
 
-## Scoring criteria
+## Criteria
 
-**Commands and workflows — 20 points.**
-Full marks: the build, test, lint, and run commands an agent needs are present, exact, and copy-pasteable, including nonstandard variants (`make test-fast`, required env vars). Half: commands present but generic or incomplete ("run the tests"). Zero: absent, or documented commands that would fail if run — verify against the repo's actual package.json/Makefile/CI config; a failing documented command scores zero for this criterion regardless of the rest.
+Rate each criterion **met**, **partial**, or **missing**, with quoted evidence. The first two matter most: they change what the agent does in nearly every session.
 
-**Architecture clarity — 20 points.**
-Full: the 3–8 facts about structure an agent can't cheaply infer — where handlers/entry points live, how packages relate, what's generated vs. hand-written. Half: partial, or accurate but drowned in derivable detail. Zero: absent, or a file-by-file tour that substitutes for insight.
+**Commands and workflows.**
+Met: the build, test, lint, and run commands an agent needs are present, exact, and copy-pasteable, including nonstandard variants (`make test-fast`, required env vars). Partial: commands present but generic or incomplete ("run the tests"). Missing: absent, or a documented command would fail if run — verify against the repo's actual package.json/Makefile/CI config.
 
-**Non-obvious patterns and gotchas — 15 points.**
-Full: the environment facts that defy reasonable assumption (soft-delete filters, cross-service naming mismatches, known-broken tooling) captured one line each. Half: some present, mixed with restatements of standard practice. Zero: none, or only generic advice.
+**Architecture clarity.**
+Met: the 3–8 facts about structure an agent can't cheaply infer — where handlers/entry points live, how packages relate, what's generated vs. hand-written. Partial: incomplete, or accurate but drowned in derivable detail. Missing: absent, or a file-by-file tour that substitutes for insight.
 
-**Conciseness — 15 points.**
-Full: ≤200 lines per file, one statement per bullet, no line that fails the governing test ("would removing this cause a mistake?"). Deduct proportionally for length beyond 200 lines, multi-clause bullets, filler ("write clean code"), and duplication within or across files.
+**Non-obvious patterns and gotchas.**
+Met: the environment facts that defy reasonable assumption (soft-delete filters, cross-service naming mismatches, known-broken tooling) captured one line each. Partial: some present, mixed with restatements of standard practice. Missing: none, or only generic advice.
 
-**Currency — 15 points.**
-Full: every referenced path exists, every command runs, no references to removed tools/files/processes. Deduct per stale item; more than two stale items caps this criterion at half, because staleness anywhere breeds distrust everywhere.
+**Conciseness.**
+Met: ≤200 lines per file, one statement per bullet, no line that fails the governing test ("would removing this cause a mistake?"). Partial: some excess length, multi-clause bullets, filler ("write clean code"), or duplication within or across files. Missing: most lines fail the governing test.
 
-**Actionability — 15 points.**
-Full: every line concrete enough to act on without a follow-up question ("Run `npm test` before committing", "handlers live in `src/api/handlers/`"). Deduct per vague line ("test your changes", "keep files organized", "be careful with the database").
+**Currency.**
+Met: every referenced path exists, every command runs, no references to removed tools/files/processes. Partial: one or two stale items. Missing: more than two, because staleness anywhere breeds distrust everywhere.
 
-Grade bands: A ≥90, B 80–89, C 70–79, D 60–69, F <60.
+**Actionability.**
+Met: every line concrete enough to act on without a follow-up question ("Run `npm test` before committing", "handlers live in `src/api/handlers/`"). Partial: some vague lines ("test your changes", "keep files organized", "be careful with the database"). Missing: mostly vague lines.
 
 ## Mechanics gates (pass/fail)
 
-Independent of the score; any failure is a finding to fix:
+Independent of the ratings; any failure is a finding to fix:
 
 - [ ] No contradictions across hierarchy levels (user vs. project vs. local) — levels concatenate, so contradictions are coin flips
 - [ ] `CLAUDE.local.md`, if present, is in `.gitignore`
@@ -40,11 +40,11 @@ Independent of the score; any failure is a finding to fix:
 - [ ] Import graph resolves: no missing targets, no cycles, depth ≤4
 - [ ] No import used where lazy loading was intended (imports still load at launch)
 - [ ] Universal rules live in the root file, not only in path-scoped rules (which don't survive compaction)
-- [ ] Multi-agent repos: single source of truth (AGENTS.md bridge), not divergent parallel files
+- [ ] Multi-agent repos: single source of truth in AGENTS.md, not divergent parallel files; if a CLAUDE.md or CLAUDE.local.md exists beside it, AGENTS.md is imported (otherwise Claude does not read it)
 
 ## Red flags
 
-Immediate findings regardless of score:
+Immediate findings regardless of rating:
 
 - Template boilerplate left uncustomized (placeholder project names, generic section stubs)
 - Multi-step procedures inline (route to a skill)
@@ -63,15 +63,14 @@ Immediate findings regardless of score:
 Files found: <list with line counts and hierarchy level>
 Total always-loaded lines: <n> (target ≤200 per file)
 
-| Criterion | Score | Evidence |
+| Criterion | Rating | Evidence |
 |---|---|---|
-| Commands & workflows | x/20 | <quote or gap> |
-| Architecture clarity | x/20 | ... |
-| Non-obvious patterns | x/15 | ... |
-| Conciseness | x/15 | ... |
-| Currency | x/15 | ... |
-| Actionability | x/15 | ... |
-| **Total** | **x/100 (grade)** | |
+| Commands & workflows | met / partial / missing | <quote or gap> |
+| Architecture clarity | ... | ... |
+| Non-obvious patterns | ... | ... |
+| Conciseness | ... | ... |
+| Currency | ... | ... |
+| Actionability | ... | ... |
 
 Mechanics gates: <pass list / failures>
 Red flags: <list>

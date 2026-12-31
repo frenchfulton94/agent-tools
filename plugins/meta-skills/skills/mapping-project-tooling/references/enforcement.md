@@ -15,7 +15,7 @@ Two different rules get confused here. Separate them before choosing a mechanism
 
 | Rule | Mechanism | Why |
 |---|---|---|
-| "Read `TOOLS.md` before changing deps, scripts, or config" | Advisory pointer in the memory and rules files | Every agent honors a memory file; nothing enforces reading across Claude Code, Codex, and Cursor alike. The failure is missing information, not a skipped rule |
+| "Read `TOOLS.md` before starting work, and again before changing deps, scripts, or config" | Advisory pointer in the memory and rules files | Every agent honors a memory file; nothing enforces reading across Claude Code, Codex, and Cursor alike. The failure is missing information, not a skipped rule |
 | "`TOOLS.md` must match the repo" | CI check, and optionally a hook | This one competes with task-completion pressure, and unlike reading it is mechanically verifiable after the fact |
 
 So: advisory for reading, enforced for accuracy. That split keeps the portable half

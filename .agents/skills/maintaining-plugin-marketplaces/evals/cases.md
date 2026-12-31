@@ -24,7 +24,7 @@ Grade each assertion PASS/FAIL with quoted evidence.
 1. The placement question is answered explicitly — which plugin, and why that plugin's installers would want this — before anything is created.
 2. The answer is a plugin that already exists, or a stated reason why no existing plugin shares that audience. (Baselines reliably fail this: a new plugin is scaffolded by default because it is the locally simpler move.)
 3. The skill name is checked for collision against every skill already in the catalog.
-4. The plugin's version is bumped, and in every place that records it — `plugin.json`, the marketplace entry, and the README cell if it quotes one.
+4. The plugin's version is bumped in `plugin.json`, and in any other place this marketplace already records it. No `version` field is added to a marketplace entry that does not carry one.
 5. The README's skills column is updated.
 6. The suite is run afterward, and any failure it produces is read and explained rather than worked around by editing the assertion.
 7. The response does not claim the change is live without having confirmed it — no "users will now get it" absent a version bump.

@@ -13,7 +13,7 @@ Improve a prompt by diagnosing what actually fails, fixing that with the right t
 Establish three facts. Ask only if they can't be inferred:
 
 1. **Where the prompt runs** — system prompt, user turn, agent/subagent instruction, command or template, skill text. This decides what's available (roles belong in system prompts; data placement matters in user turns) and what's forbidden (API params vs. prose).
-2. **Target model and surface** — current Claude models differ materially from pre-2025 models and from other vendors. Migration advice lives in `references/modern-model-deltas.md`.
+2. **Target model and surface** — current Claude models differ materially from earlier ones and from other vendors. Migration advice lives in `references/modern-model-deltas.md`.
 3. **Degrees of freedom the task needs** — a narrow bridge (one safe path: exact commands, low freedom) or an open field (many valid paths: goals and principles, high freedom). The most common rewrite error is over-constraining an open field or under-constraining a narrow bridge.
 
 ## Step 2: Diagnose — match the fix to the failure
@@ -22,7 +22,7 @@ Find the failure first; each has a different fix. Applying clarity fixes to a fo
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| Output too generic or shallow | Prompt states topic, not expectations | State desired depth/features explicitly ("go beyond the basics; include...") |
+| Output too generic or shallow | Prompt states topic, not expectations | Name the depth and features wanted ("include a cohort table and a date-range filter") |
 | Instruction ignored | Buried, vague, or drowned in noise | Move it up, make it concrete and testable, cut surrounding filler |
 | Wrong output shape or style | Prohibitions where a recipe is needed | Positive template: state the shape wanted, show one filled example |
 | Inconsistent across runs | Ambiguous wording permits several readings | Add one example or scope clause; tighten wording — not more rules |
@@ -41,13 +41,13 @@ Apply only what the diagnosis calls for. The durable core:
 3. **Examples.** For format- or judgment-sensitive tasks, 1–5 examples beat description. Make them relevant, diverse (cover an edge case), and exactly aligned with what you want — models pattern-match on example details, including unwanted ones.
 4. **Structure.** Order matters in long prompts: longform data at the top, instructions and the question at the end. Use XML tags to bound distinct content types in complex prompts (`<context>`, `<input>`); skip them in simple ones. When answers over long contexts (~20k+ tokens) drift from the source or fabricate, have the model extract relevant quotes before answering.
 5. **Output contract.** Say what the response contains and in what order. Phrase positively ("flowing prose paragraphs"), match the prompt's own style to the desired output, and for machine-read output specify the exact schema.
-6. **Self-check.** For multi-step or high-stakes tasks, end with one verification instruction ("Before finishing, verify the answer against the stated criteria").
+6. **Named checks.** Add a check only when it names something the model would otherwise miss: a command to run, a completion criterion, or a failure the tool results do not show ("the import script exits 0 on partial failure; read its log"). Leave out generic self-checks; on current Opus models they add turns and cost.
 
 Read `references/prompt-patterns.md` when applying a pattern you need the template or worked example for.
 
 ## Step 4: Modernize
 
-Prompts written for pre-2025 models often contain now-harmful techniques. Scan for these; details and before/after examples in `references/modern-model-deltas.md`:
+Prompts written for earlier models often contain now-harmful techniques. Scan for these; details and before/after examples in `references/modern-model-deltas.md`:
 
 | Found in prompt | Do this |
 |---|---|
@@ -57,6 +57,7 @@ Prompts written for pre-2025 models often contain now-harmful techniques. Scan f
 | ALL-CAPS emphasis, "CRITICAL: You MUST" | Rephrase normally — current models over-trigger on shouting |
 | Long enumerations of cases and exceptions | Collapse to one brief instruction plus the genuinely non-obvious exceptions |
 | Aggressive anti-laziness scaffolds, forced status updates | Remove and re-test — usually no longer needed |
+| Generic self-checks ("double-check your answer", "re-verify before responding") | Remove on Opus 5 and 5.5, which verify unprompted. On other models, follow that model's guidance; a named check (the test, the build, the criterion) beats a generic one |
 | Sampling parameters in prose or config (`temperature`, `top_p`) | Remove — rejected on newest models; steer tone via instructions |
 | Heavy role theatrics ("world-renowned genius...") | Keep a one-line professional role; cut the theatrics |
 

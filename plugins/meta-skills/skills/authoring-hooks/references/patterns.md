@@ -78,7 +78,7 @@ fi
 exit 0
 ```
 
-Everything about the block travels on stderr and the exit code. Printing JSON here would be discarded, since JSON is read only on exit 0. The JSON equivalent, if you prefer it, is exit 0 with:
+Everything about the block travels on stderr and the exit code. To block when the script itself fails or times out, add `"onFailure": "block"` to the handler (v2.1.295+). The JSON equivalent, if you prefer it, is exit 0 with:
 
 ```json
 {
@@ -217,4 +217,4 @@ The configuration moves to `hooks/hooks.json` at the plugin root, and every path
 }
 ```
 
-Three plugin-specific constraints. A malformed `hooks/hooks.json` stops the whole plugin from loading, not just its hooks. `${CLAUDE_PLUGIN_ROOT}` changes on every plugin update, so a hook that caches anything must write to `${CLAUDE_PLUGIN_DATA}`. And a hook targeting the plugin's own MCP server needs the scoped name — matcher `mcp__plugin_<plugin>_<server>__.*`, and `server: "plugin:<plugin>:<server>"` for an `mcp_tool` handler.
+Three plugin-specific constraints. A malformed `hooks/hooks.json` leaves the plugin loaded without the hooks in that file, so check `/hooks` rather than assuming they registered. `${CLAUDE_PLUGIN_ROOT}` changes on every plugin update, so a hook that caches anything must write to `${CLAUDE_PLUGIN_DATA}`. And a hook targeting the plugin's own MCP server needs the scoped name — matcher `mcp__plugin_<plugin>_<server>__.*`, and `server: "plugin:<plugin>:<server>"` for an `mcp_tool` handler.

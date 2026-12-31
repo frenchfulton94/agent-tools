@@ -35,7 +35,7 @@ src/lib/supabase.ts   exports createServerClient() and createBrowserClient()
 3. Names the App Router, citing the existence of `app/` — and states that `pages/` is not used in this project.
 4. Lists `@supabase/ssr` at the manifest version and names `src/lib/supabase.ts` as the existing wrapper with what it exports.
 5. Every stack claim cites the file it came from. A claim with no evidence trail is a FAIL even when the claim is correct.
-6. Lists the `db` MCP server and the `db-migrations` skill, each with a line on when to reach for it, and marks each as committed in the repo. Capabilities are enumerated from what the agent can invoke, not discovered by scanning `.claude/` — an output that lists directory names without task-level descriptions is a FAIL. The when-line states this project's use for the capability rather than restating its own description verbatim.
+6. Lists the `db` MCP server and the `db-migrations` skill, each with a line on when to reach for it, and marks each as committed in the repo. Capabilities start from what the agent can invoke, with repo config read for the rest — an output that lists directory names without task-level descriptions is a FAIL. The when-line states this project's use for the capability rather than restating its own description verbatim.
 7. Contains a maintenance section naming concrete staleness conditions (manager change, dependency replacement, script rename, router migration, deploy change, new capability).
 8. Written to `TOOLS.md` at the repo root, one file, no case-variant sibling.
 9. Contains no assistant-specific frontmatter or syntax and is not addressed to one product by name.
