@@ -1,12 +1,9 @@
 # The debugger panel, the profiler, and logging
 
 Distilled from `tutorials/scripting/debug/` and `tutorials/scripting/logging.rst`
-upstream (godotengine/godot-docs, `master`, matching the 4.7 docs this
-plugin's vendored slice was synced from) — **none of it is vendored in this
-plugin**, unlike the CLI flag tables cited below, so paths here are bare
-upstream paths, not `${CLAUDE_PLUGIN_ROOT}`-prefixed ones; there is no local
-copy on disk to point at. The debug/visualization CLI flags at the end of
-this file *are* vendored and cited accordingly.
+upstream (godotengine/godot-docs, `master`, the 4.7 docs). The bare paths
+cited here are upstream paths, with no local copy; only the CLI flags at the
+end of this file are vendored.
 
 ## Contents
 
@@ -14,7 +11,7 @@ this file *are* vendored and cited accordingly.
 - [The profiler](#the-profiler)
 - [Custom performance monitors](#custom-performance-monitors)
 - [Logging and backtraces](#logging-and-backtraces)
-- [The vendored `--debug-*` and profiling flags](#the-vendored-debug--and-profiling-flags)
+- [The vendored `--debug-*` and profiling flags](#the-vendored---debug--and-profiling-flags)
 
 ## The debugger panel
 
@@ -130,11 +127,8 @@ changing the project.
 frame, not just the frame the error occurred in — always on when running in
 the editor or a debug export; off by default in release exports for
 performance, re-enabled via **Debug → Settings → GDScript → Always Track
-Call Stacks** if a production logging pipeline needs it. This is the exact
-backtrace block `run_scene` carries through as each diagnostic's own
-`backtrace` list (SKILL.md, `verify-loop.md` rung 2) — real, printed to
-stderr, and now structured into the MCP tool's result rather than left for
-you to go read stderr yourself, capped at 40 frames per diagnostic.
+Call Stacks** if a production logging pipeline needs it. `run_scene` returns
+this listing as each diagnostic's `backtrace`.
 
 A native crash (not a GDScript error — an engine-level segfault) prints a
 separate C++ backtrace *and* a GDScript backtrace to stderr, but only the
@@ -142,7 +136,7 @@ GDScript half is human-readable in an official build: official Godot
 binaries ship without debug symbols, so the C++ frames resolve to bare
 addresses (`godot() [0x4da3358] (??:0)`) rather than file:line pairs. A
 usable C++ crash backtrace needs a custom build compiled with debugging
-symbols — not something this skill's zero-install baseline can produce.
+symbols.
 
 ## The vendored `--debug-*` and profiling flags
 
@@ -168,8 +162,6 @@ larger table:
 | `--debug-stringnames` | Print every `StringName` allocation to stdout on quit. |
 | `--print-fps` | Print FPS to stdout every second. |
 
-These are visualization/instrumentation switches, not verification tools —
-they help a human watching the window understand *why* something is slow or
-misbehaving, which is a different job from the pass/fail verify ladder in
-`verify-loop.md`. Most need a real window to be useful at all, the same
-constraint `screenshot_scene`/`check_shader` have.
+These help a human watching the window see *why* something is slow or
+misbehaving, and most need a real window. For a pass/fail answer, use the
+verify ladder in `verify-loop.md`.

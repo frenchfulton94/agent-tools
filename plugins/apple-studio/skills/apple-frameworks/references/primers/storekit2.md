@@ -27,9 +27,9 @@ For production apps with real revenue at stake, mirror entitlements server-side 
 
 The core lifecycle pattern is a long-lived listener, not a request/response call.
 
-Start a `Task` iterating `Transaction.updates` early in app startup, not just after tapping "buy." That async sequence is how you learn about renewals, purchases completed outside your app, and purchases made on other devices — a listener scoped only to the purchase button misses all of that.
+Start a `Task` iterating `Transaction.updates` early in app startup, not just after tapping "buy." That async sequence is how you learn about renewals, Ask to Buy approvals, purchases completed outside your app, and purchases made on other devices — a listener scoped only to the purchase button misses all of that.
 
-Use `Transaction.currentEntitlements` as your source of truth for "what is this customer entitled to right now," rather than a locally cached purchase flag that can drift from reality.
+Use `Transaction.currentEntitlements` as your source of truth for "what is this customer entitled to right now," rather than a locally cached purchase flag, which refunds, renewals, and other devices leave out of date.
 
 **Where it sits.** Because purchase state can change out-of-band (renewals, refunds, other devices, the App Store's own UI), don't let StoreKit types leak into view code. Wrap `Product` fetching, `purchase()` calls, and the `Transaction.updates` listener behind a single app-level entitlement/store layer that the rest of the app reads from — the listener needs to run for the app's whole lifetime, which fits a long-lived service object far better than a view-scoped one.
 
@@ -54,7 +54,7 @@ Separately, App Store Server Notifications requires configuring an HTTPS endpoin
 
 ## Availability
 
-Per the docs fetched this session, availability differs sharply by sub-API — do not treat "StoreKit" as one floor:
+Availability differs sharply by sub-API — do not treat "StoreKit" as one floor:
 
 - **StoreKit** (the framework overall, including legacy surface): iOS/iPadOS 3.0+, macOS 10.7+, Mac Catalyst 13.0+, tvOS 9.0+, watchOS 6.2+, visionOS 1.0+.
 - **Core StoreKit 2 transaction APIs** (`Transaction`, `VerificationResult`) — the practical floor for "StoreKit 2" as commonly meant: iOS/iPadOS 15.0+, macOS 12.0+, tvOS 15.0+, watchOS 8.0+, visionOS 1.0+.
@@ -62,25 +62,15 @@ Per the docs fetched this session, availability differs sharply by sub-API — d
 - **External Purchase / External Purchase Link**: iOS/iPadOS 17.4+, macOS 14.4+, tvOS 17.4+, watchOS 10.4+, visionOS 1.1+.
 - **External Purchase Custom Link**: newer still — iOS/iPadOS 18.1+, macOS 15.1+, with later region-specific floors layered on top (Brazil from iOS 26.5+; Japan from iOS 26.2+, its token function from iOS 26.4+).
 
-If a target OS floor is below iOS 15, the `Transaction`/`VerificationResult` API surface that defines "StoreKit 2" isn't available at all. That's a real go/no-go constraint for the framework choice, not a nice-to-have.
-
-Note the granularity: External Purchase's sub-features (base link, custom link, region-specific rollouts) each shipped on their own timeline, years after core StoreKit 2. Don't assume "External Purchase" as a whole has one floor — check the specific sub-API you need.
+If a target OS floor is below iOS 15, the `Transaction`/`VerificationResult` API surface that defines "StoreKit 2" isn't available at all.
 
 ## Classic pitfalls
-
-- **Listener scoped to the purchase button, not the app lifecycle.** `Transaction.updates` is what catches renewals, Ask to Buy approvals, and purchases completed on other devices. If you only await it inside the "buy" action's scope, you silently miss all of that traffic.
 
 - **Trusting on-device verification alone for high-value entitlements.** `.verified` means StoreKit's local JWS check passed. Apple's own docs describe the additional step — sending `jwsRepresentation` to your server and re-validating with the App Store Server Library — as the path for "added control and security." Skipping it is fine for low-stakes content, riskier for anything expensive.
 
 - **Forgetting to call `finish()` on a transaction after delivering content.** The lifecycle the docs describe is: unlock the content, *then* finish the transaction. An unfinished transaction keeps reappearing in `Transaction.updates` and in `Transaction.all`, which reads as a bug even though it's working as designed.
 
-- **Treating a locally cached purchase flag as truth instead of `Transaction.currentEntitlements`.** Entitlement state can change from outside your running app — refunds, other devices, renewals — so re-derive it from StoreKit rather than trusting a boolean set once at purchase time.
-
 - **Only testing against the network sandbox.** Sandbox has real App Store latency and behavioral quirks, and isn't scriptable. Use `SKTestSession` or a local StoreKit configuration file for the fast day-to-day loop and CI, and treat sandbox as the final pre-release check rather than the primary test environment.
-
-- **Guessing at External Purchase entitlements and regions.** The four entitlements map to different, non-overlapping region sets (EU/South Korea vs. EEA/Russia vs. EU/Brazil/Japan). Picking the wrong one, or omitting the mandatory disclosure notice or External Purchase Server API reporting, is an App Review failure mode specific to this feature.
-
-- **Forgetting the separate sandbox opt-in for App Store Server Notifications.** Production and sandbox notification delivery are configured independently in App Store Connect. Assuming one implies the other leads to "notifications vanished" debugging sessions that are actually just a missing config toggle.
 
 - **Restoring purchases as an afterthought.** Because `currentEntitlements` and `Transaction.all` are the durable source of truth, "restore purchases" should be a thin call into the same entitlement-refresh path you already use elsewhere — not a separate, bespoke code path that can drift out of sync with the main purchase flow.
 

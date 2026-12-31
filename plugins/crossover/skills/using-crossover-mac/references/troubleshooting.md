@@ -59,7 +59,7 @@ The KB documents exactly one channel set: `+seh,+tid`. Other Wine channels exist
 
 `--cx-log` overrides `$CX_LOG`, and `--debugmsg` overrides `$CX_DEBUGMSG`. A name ending `.gz` or `.bz2` compresses on the fly. The log starts with a `** <date>` header and a `Starting '…wineloader' …` line naming the command. After that, lines read `TID:class:channel:function message` (for example `00b4:err:hid:…`). If the program itself cannot be found, no log is written; the error goes to stderr.
 
-**Reading it.** Delegate to the `crossover-log-triage` agent, giving it the log path and what the user did. A clean `cmd /c ver` on 25.1.1 already logs `err:hid` lines, a `winebth` driver failure, and a MoltenVK capability dump of over 100 lines. None of those is the problem, and reading the log inline spends the conversation on them.
+**Reading it.** Delegate to the `crossover-log-triage` agent, giving it the log path and what the user did. The agent knows which errors every healthy run logs.
 
 ## Antivirus
 

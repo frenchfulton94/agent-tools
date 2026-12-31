@@ -10,8 +10,8 @@ Keys are kebab-case. The values below are the Clippy book's, checked against `ca
 
 ## Syntax that trips people
 
-- **Lists replace their default.** Add `".."` to keep it: `doc-valid-idents = ["MyCorp", ".."]`. Measured: `disallowed-names = ["toto"]` stopped flagging the default `foo`, and `["toto", ".."]` flagged both. Keys with a default to keep: `doc-valid-idents`, `disallowed-names`, `allowed-idents-below-min-chars`, `allowed-prefixes`, `allow-renamed-params-for`.
-- **`msrv` is a string**: `msrv = "1.70"`. Unquoted, TOML reads a float (`1.7`) and Clippy fails.
+- **Lists replace their default.** Add `".."` to keep it: `doc-valid-idents = ["MyCorp", ".."]`. Without it, `doc_markdown` starts flagging the ~80 built-in words such as GitHub and macOS. Measured: `disallowed-names = ["toto"]` stopped flagging the default `foo`, and `["toto", ".."]` flagged both. Keys with a default to keep: `doc-valid-idents`, `disallowed-names`, `allowed-idents-below-min-chars`, `allowed-prefixes`, `allow-renamed-params-for`.
+- **`msrv` is a string**: `msrv = "1.70"`. Unquoted, TOML reads a float and Clippy fails ("invalid type: floating point `1.7`, expected a string"). Usually leave it out: it defaults to `rust-version` in `Cargo.toml`.
 - **`disallowed-methods`, `-types`, `-macros`, `-fields`** take a path string or an inline table:
 
   ```toml

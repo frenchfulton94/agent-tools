@@ -1,8 +1,8 @@
 # Animation standards reference
 
-The precise values behind the review. Cite these in findings instead of
-approximating. Distilled from Emil Kowalski's design engineering philosophy,
-with the Svelte defaults verified against the `svelte` package source.
+The precise values behind a motion review or audit. Cite these in findings and
+plans instead of approximating. Distilled from Emil Kowalski's design engineering
+philosophy, with the Svelte defaults verified against the `svelte` package source.
 
 ## Contents
 
@@ -83,26 +83,28 @@ Find further curves at [easing.dev](https://easing.dev/) or
 | Modals, drawers | 200–500ms |
 | Marketing, explanatory | Can be longer |
 
-UI animations stay under 300ms. A 180ms dropdown feels more responsive than a
-400ms one. A faster spinner makes a load feel faster at identical elapsed time.
-Instant tooltips after the first make a whole toolbar feel faster.
+Everything except modals, drawers, and marketing stays under 300ms. A 180ms
+dropdown feels more responsive than a 400ms one. A faster spinner makes a load
+feel faster at identical elapsed time. Instant tooltips after the first make a
+whole toolbar feel faster.
 
 ## Svelte defaults that fail the bar
 
-Every built-in transition defaults to 400ms, over the UI budget. Three go
-further:
+Cite these directly; they are the source of a large share of findings. Durations
+are in milliseconds.
 
-| Default | Why it is a finding | Fix |
-| --- | --- | --- |
-| `scale` uses `start: 0` | A `scale(0)` entrance — the element comes from nowhere | `{ start: 0.95 }` |
-| `fade` uses `easing: linear` | Linear is for constant motion, not entrances | `{ easing: quintOut }` |
-| `slide` animates height, width, padding, margin, and border-width | Layout and paint on every frame | Acceptable in an accordion; use `fly` elsewhere |
-| `Tween` uses `easing: linear` | Same as `fade` | Pass an easing |
-| `animate:flip` duration is `√distance × 120` ms | Exceeds 300ms past roughly 6px of travel | Pass `duration` |
-| `crossfade` with no `fallback` | An item with no counterpart vanishes abruptly | Supply a `fallback` |
-
-`fly` with no `x` or `y` is a fade wearing a different name — either pass a
-distance or use `fade`.
+| API | Duration | Easing | Other default | Finding | Fix |
+| --- | --- | --- | --- | --- | --- |
+| `fade` | 400 | `linear` | — | Linear is for constant motion, not entrances | `{ duration: 200, easing: quintOut }` |
+| `fly` | 400 | `cubicOut` | `x: 0`, `y: 0` | Over budget; with no distance it is a fade wearing a different name | Pass `duration`, and a distance or use `fade` |
+| `scale` | 400 | `cubicOut` | `start: 0` | Over budget; a `scale(0)` entrance, so the element comes from nowhere | `{ start: 0.95, duration: 200 }` |
+| `slide` | 400 | `cubicOut` | `axis: 'y'` | Animates height, width, padding, margin, and border-width: layout and paint on every frame, worse on a list | Acceptable in an accordion; use `fly` elsewhere |
+| `blur` | 400 | `cubicInOut` | `amount: 5` | Over budget | Pass `duration` |
+| `draw` | 800 | `cubicInOut` | — | Fine for marketing | — |
+| `crossfade` | `√distance × 30` | `cubicOut` | no `fallback` | An item with no counterpart vanishes abruptly | Supply a `fallback` |
+| `animate:flip` | `√distance × 120` | `cubicOut` | — | Exceeds 300ms past roughly 6px of travel | Pass `duration` |
+| `Tween` | 400 | `linear` | — | Same as `fade` | Pass both |
+| `Spring` | — | — | `stiffness: 0.15`, `damping: 0.8` | Clamped 0–1, not Motion's scale | See [Springs](#springs) |
 
 ## Physicality
 
@@ -257,7 +259,8 @@ motion in question comes from a `transition:` directive, is a block.
 ```
 
 For a `Spring`, `spring.set(target, { instant: prefersReducedMotion.current })`.
-CSS-driven motion still needs the media query; most codebases need both guards.
+For a view transition, skip `startViewTransition` entirely. CSS-driven motion
+still needs the media query; most codebases need both guards.
 
 Reduced motion means fewer and gentler animations, not zero — keep opacity and
 colour transitions that aid comprehension, remove movement.
@@ -278,6 +281,9 @@ because its easing, duration, design, and even its name are in harmony — it ru
 slightly slower than typical UI and uses `ease` rather than `ease-out` to feel
 elegant. Opacity against height in entering and exiting lists is trial and
 error; there is no formula, only adjusting until it feels right.
+
+A crossfade that visibly shows two overlapping states can be masked with
+`filter: blur(2px)` during the transition.
 
 Curves and durations belong in shared tokens. Five hand-typed cubic-beziers that
 almost match is a consolidation finding.

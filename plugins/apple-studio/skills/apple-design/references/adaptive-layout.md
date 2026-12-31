@@ -1,7 +1,7 @@
 > verified: 2026-09 against https://developer.apple.com/design/human-interface-guidelines/designing-for-iphone-duo, https://developer.apple.com/design/human-interface-guidelines/layout, https://developer.apple.com/design/human-interface-guidelines/designing-for-games, https://developer.apple.com/documentation/technologyoverviews/preparing-your-app-for-iphone-duo.md, https://developer.apple.com/documentation/swiftui/reservedregion.md, https://developer.apple.com/documentation/swiftui/geometryproxy/reservedregions(kind:options:layoutdirectionbehavior:).md, https://developer.apple.com/documentation/swiftui/arrangementview.md, https://developer.apple.com/documentation/swiftui/view/arrangementviewstyle(_:).md, https://developer.apple.com/documentation/swiftui/view/toolbarverticalbehavior(_:).md, https://developer.apple.com/documentation/swiftui/toolbarcontent/axisbehavior(_:).md, https://developer.apple.com/documentation/swiftui/environmentvalues/toolbarverticaledge.md; compiled against iPhoneOS 27.1 SDK (27A9269); re-checked 2026-10 against https://developer.apple.com/documentation/swiftui/view/ongeometrychange(for:of:action:).md and the `ReservedRegion` frame and margins in the iPhoneOS 27.1 SDK `UIViewReservedRegion.h` (Phase 9 final review: badge snippet, arrangement-view nesting, vertical-bar asymmetry)
 > sources: live HIG and developer documentation (DocC JSON)
 > typecheck: ios 27.1
-> note: iPhone Duo APIs are iOS 27.1 beta as of 2026-09. Re-verify at 27.1 GA (docs/deferred.md). Behavioral claims R1–R7 cite runtime evidence in records/2026-09-30-phase9-adaptive-layout/task-8-probe/results.md. Each citation carries its label in brackets.
+> note: iPhone Duo APIs shipped in iOS 27.1. The snippets compile against the iOS 27.3 SDK. Claims marked runtime-checked were measured in the iOS 27.1 beta simulator; those about the closed phone in portrait gave the same result on iOS 27.3 (2026-12). The landscape and open-phone claims were not rerun.
 
 # Adaptive Layout
 
@@ -38,13 +38,13 @@ A reserved region is an area of your view that another element owns. Your conten
 - `occlusion`: hardware covers the content, so the content is not visible. Cameras and the Dynamic Island are occlusions. Apple's definition also names window controls, so iPad's windowed mode is the familiar precedent.
 - `division`: the fold splits one area into two separate areas.
 
-A region is either active or inactive. Each `ReservedRegion` carries `isActive`, `frame`, and `margins`; the frame already includes the margins that interactive content needs. The default query returns only the active regions that intersect your view. Add the `.includeInactive` option to also receive inactive ones. On a fully open device, the default query returns no fold, and the `.includeInactive` query returns the fold with `isActive` false. The ReservedRegion docs say that the query returns regions whether or not they are active, but the runtime follows the SDK header [R5]. Check `isActive` before you move content anyway, so the code stays correct when a query adds `.includeInactive`. (ReservedRegion; `UIViewReservedRegion.h`, iPhoneOS 27.1 SDK; runtime-checked 2026-10, iOS 27.1 simulator: records/2026-09-30-phase9-adaptive-layout/task-8-probe/results.md)
+A region is either active or inactive. Each `ReservedRegion` carries `isActive`, `frame`, and `margins`; the frame already includes the margins that interactive content needs. The default query returns only the active regions that intersect your view. Add the `.includeInactive` option to also receive inactive ones. On a fully open device, the default query returns no fold, and the `.includeInactive` query returns the fold with `isActive` false. The ReservedRegion docs say that the query returns regions whether or not they are active, but the runtime follows the SDK header. Check `isActive` before you move content anyway, so the code stays correct when a query adds `.includeInactive`. (ReservedRegion; `UIViewReservedRegion.h`, iPhoneOS 27.1 SDK; runtime-checked 2026-10, iOS 27.1 simulator)
 
 iPhone Duo has three regions:
 
 - The outer front camera. This occlusion is always active. It grows into the Dynamic Island for a Live Activity.
 - The inner front camera. This occlusion is active only while the camera runs. At other times the camera is not visible.
-- The fold. This division is active only when the device is partly open. It is inactive when the device is fully open [R3] (runtime-checked 2026-10, iOS 27.1 simulator: records/2026-09-30-phase9-adaptive-layout/task-8-probe/results.md).
+- The fold. This division is active only when the device is partly open. It is inactive when the device is fully open (runtime-checked 2026-10, iOS 27.1 simulator).
 
 (HIG: Designing for iPhone Duo § Reserved regions)
 
@@ -120,13 +120,13 @@ With `.axes(.horizontal)`, a container that is taller than it is wide shows only
 
 ## Bars that adapt to space
 
-**Where bars go vertical.** On iPhone Duo, the system moves the navigation bar, the toolbar, and the tab bar to one edge. The outer display does this in every orientation, and the inner display does it in landscape. The inner display in portrait keeps horizontal bars [R1] (runtime-checked 2026-10, iOS 27.1 simulator: records/2026-09-30-phase9-adaptive-layout/task-8-probe/results.md). The vertical bar stays on the hardware side in right-to-left languages (documented, not runtime-checked). When Split View multitasking puts two apps on the inner display, each app puts its bar on its own outer edge. (HIG: Designing for iPhone Duo § Vertical controls)
+**Where bars go vertical.** On iPhone Duo, the system moves the navigation bar, the toolbar, and the tab bar to one edge. The outer display does this in every orientation, and the inner display does it in landscape. The inner display in portrait keeps horizontal bars (runtime-checked 2026-10, iOS 27.1 simulator). The vertical bar stays on the hardware side in right-to-left languages (documented, not runtime-checked). When Split View multitasking puts two apps on the inner display, each app puts its bar on its own outer edge. (HIG: Designing for iPhone Duo § Vertical controls)
 
 Some contexts have their own rules (Preparing your app for iPhone Duo § Optimize bars for vertical presentation):
 
 - Inspectors: bars are always horizontal.
 - A split view that shows more than one column: the sidebar and content columns get horizontal bars, and the detail column gets a vertical bar.
-- Sheets on the outer display: bars are vertical by default [R4] (runtime-checked 2026-10, iOS 27.1 simulator: records/2026-09-30-phase9-adaptive-layout/task-8-probe/results.md).
+- Sheets on the outer display: bars are vertical by default (runtime-checked 2026-10, iOS 27.1 simulator).
 - Sheets on the inner display: the toolbar is horizontal for a centered or leading sheet, and vertical for a trailing sheet.
 
 **Get the behavior for free.** Attach `toolbar(content:)` inside a `NavigationStack` or `NavigationSplitView`. A bar that you build as a custom view gets none of this behavior.
@@ -138,7 +138,7 @@ Some contexts have their own rules (Preparing your app for iPhone Duo § Optimiz
 - A vertical bar shows the symbol.
 - A horizontal bar shows the symbol or the title, and prefers the symbol.
 - The overflow menu shows both.
-- An item with a title and no symbol never goes into a vertical bar [R2] (runtime-checked 2026-10, iOS 27.1 simulator: records/2026-09-30-phase9-adaptive-layout/task-8-probe/results.md). An item with a custom view never goes into a vertical bar either.
+- An item with a title and no symbol never goes into a vertical bar (runtime-checked 2026-10, iOS 27.1 simulator). An item with a custom view never goes into a vertical bar either.
 
 Keep text-only buttons rare, and use a symbol wherever one works.
 
@@ -178,7 +178,7 @@ struct MessageDetail: View {
 }
 ```
 
-On iPhone Duo, `.secondaryAction` items start in the overflow menu on both displays, with or without a symbol [R6]. `visibilityPriority(.high)` does not bring one into the bar, even when the bar has room [R7]. For `.primaryAction` items the priority works: when the bar overflows, a `.high` item stays and a `.low` item leaves first [R7]. For this reason, the example puts Reply and Flag in `.primaryAction`. R6 and R7 are runtime-checked (2026-10, iOS 27.1 simulator: records/2026-09-30-phase9-adaptive-layout/task-8-probe/results.md).
+On iPhone Duo, `.secondaryAction` items start in the overflow menu on both displays, with or without a symbol. `visibilityPriority(.high)` does not bring one into the bar, even when the bar has room. For `.primaryAction` items the priority works: when the bar overflows, a `.high` item stays and a `.low` item leaves first. For this reason, the example puts Reply and Flag in `.primaryAction`. The overflow and priority behavior is runtime-checked (2026-10, iOS 27.1 simulator).
 
 **Opt out rarely.** Do not change the default bar placement in most apps. Apply `toolbarVerticalBehavior(.disabled)` only to full-screen media or a non-scrolling layout such as a calculator. Choose it once per screen, and do not toggle it from view state. To hide the bars instead, use `toolbarVisibility(_:for:)`. `NavigationStack` reads the behavior from its top view, `TabView` from the selected tab, and `NavigationSplitView` from its trailing column. On the inner display, `presentationPlacement(_:)` sets the side that a sheet uses, and so the axis of its bar. `axisBehavior(_:)` limits one item to `.horizontalOnly` or makes it `.verticalPreferred`. (toolbarVerticalBehavior(_:); axisBehavior(_:))
 
@@ -217,7 +217,7 @@ Place custom bars and floating controls relative to `toolbarVerticalEdge`. Apple
 - Change the aspect ratio in preference to letterboxing or pillarboxing.
 - If letterboxing is unavoidable, fill the padding with artwork.
 
-(HIG: Designing for iPhone Duo § Best practices; Designing for games, https://developer.apple.com/design/human-interface-guidelines/designing-for-games)
+(HIG: Designing for iPhone Duo § Best practices; Designing for games)
 
 ## Checking a layout on iPhone Duo
 

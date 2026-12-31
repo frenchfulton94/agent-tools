@@ -1,6 +1,6 @@
 ---
 name: configuring-biome
-description: Sets up and configures Biome — installation, biome.json/biome.jsonc, formatter, linter, and assist options, file globs, monorepo and nested configs, editor and CI wiring, and migration from ESLint and Prettier. Use when a project needs formatting or linting set up or replaced with a single toolchain, when the user mentions Biome, biome.json, `biome check`, or `biome ci`, when a Biome config is being tuned or reviewed, and when Biome silently ignores files, ignores settings, or breaks after a version upgrade.
+description: Sets up, tunes, and repairs Biome, the formatter and linter configured in biome.json. Use when a project needs formatting or linting set up, including in an editor, a pre-commit hook, or CI; when replacing ESLint and Prettier; when writing or reviewing a Biome config, single or monorepo; and when Biome ignores files or settings, or breaks after an upgrade.
 license: MIT
 ---
 
@@ -10,29 +10,30 @@ Produce a working Biome setup: a valid `biome.json` matched to the installed ver
 
 ## Before starting
 
-Establish the version first — it determines the entire config shape:
+Establish the version first, because it determines the entire config shape:
 
 ```sh
 npx --no-install @biomejs/biome --version
 ```
 
-If Biome isn't installed yet, you're on v2 (start at Stage 1). If the project has an existing config written for v1, run `biome migrate --write` before hand-editing anything; it rewrites the config to the installed version's shape.
+- **Not installed.** You're on v2. Start at Stage 1.
+- **ESLint or Prettier in the project.** Do Stage 1, then read `references/migration.md` before Stage 2. It covers porting the old configs with `biome migrate eslint` and `biome migrate prettier`. Both overwrite `biome.json`, so they have to run before any hand edits; Stage 2 then tunes the file they wrote.
+- **An existing config written for v1.** Run `biome migrate --write` before hand-editing anything; it rewrites the config to the installed version's shape.
 
 This skill covers configuration and setup. For writing custom lint rules, see Biome's GritQL plugin docs instead. If the user just wants files formatted once, run `biome format --write` and skip the rest.
 
 ## Fields that changed in v2
 
-Model training data is full of v1 configs, and biomejs.dev's own migration guide still prints v1-shaped output in its examples. Trust the configuration reference and the JSON schema over any example, including those. The renames that matter:
+Model training data is full of v1 configs, and biomejs.dev's own migration guide still prints v1-shaped output in its examples. Trust the configuration reference and the JSON schema over any example, including those. The v1 names are not aliased: a config that still uses them parses, but applies none of their intent. So "Biome ignores my settings" is usually a v1 field rather than a glob problem.
 
 | v1 (silently ignored or deprecated in v2)   | v2                                                                   |
 | ------------------------------------------- | -------------------------------------------------------------------- |
 | `"organizeImports": { "enabled": true }`    | `"assist": { "actions": { "source": { "organizeImports": "on" } } }` |
 | `files.include`, `files.ignore`             | `files.includes`, with `!` negations in the same list                |
+| `linter.include`, `linter.ignore`           | `linter.includes`                                                    |
 | `overrides[].include`, `overrides[].ignore` | `overrides[].includes`                                               |
-| `linter.rules.recommended: true`            | `linter.rules.preset: "recommended"`                                 |
+| `linter.rules.recommended: true`            | `linter.rules.preset: "recommended"` from 2.5; unchanged on 2.0–2.4  |
 | `biome check --apply`, `--apply-unsafe`     | `biome check --write`, `--write --unsafe`                            |
-
-New in v2 and worth reaching for: `root`/`extends: "//"` for monorepos, `linter.domains` for framework rule bundles, and `assist` as a third tool alongside the formatter and linter.
 
 ## Stage 1: Install and pin
 
@@ -53,11 +54,11 @@ Use `./node_modules/@biomejs/biome/configuration_schema.json` instead if the pro
 
 ## Stage 2: Write the config
 
-Start from this, swapping in the version you actually installed, and delete what the project doesn't need:
+Start from this, swapping in the version you actually installed, and delete what the project doesn't need. `linter.rules.preset` needs Biome 2.5 or later; on 2.0–2.4 write `"recommended": true` in its place:
 
 ```json
 {
-	"$schema": "https://biomejs.dev/schemas/2.4.13/schema.json",
+	"$schema": "https://biomejs.dev/schemas/<installed-version>/schema.json",
 	"vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
 	"files": { "includes": ["**", "!!**/dist", "!!**/build"] },
 	"formatter": { "indentStyle": "tab", "lineWidth": 80 },
@@ -70,10 +71,10 @@ Four decisions carry most of the weight:
 
 - **VCS integration.** Without `vcs.useIgnoreFile`, Biome lints everything `.gitignore` excludes. Turn it on unless there's a reason not to. If the config lives below the repo root, also set `vcs.root` to the relative path up to it.
 - **Formatter defaults.** Biome defaults to tabs at width 80; Prettier defaults to spaces at 80. Teams coming from Prettier want `"indentStyle": "space"`. Don't change defaults the user didn't ask about.
-- **Ignoring output directories.** `!` excludes a path from formatting and linting but still indexes it; `!!` (force-ignore) excludes it from indexing too. Use `!!` for `dist/` and `build/`, plain `!` for generated source you still want type information from. Negated patterns must follow a `**` entry, or they match nothing.
-- **Framework rules.** `linter.domains` bundles rules per ecosystem — `react`, `next`, `vue`, `solid`, `svelte`, `test`, `tailwind`, `turborepo`, plus `project` and `types` for cross-file analysis. Set `{ "domains": { "react": "recommended" } }` rather than enabling rules one at a time.
+- **Ignoring output directories.** `!` excludes a path from formatting and linting but still indexes it, so it stays in the module graph and its types are still inferred; `!!` (force-ignore) excludes it from indexing too. Use `!!` for `dist/`, `build/`, and vendored folders, and plain `!` for generated source you still import from. Negated patterns must follow a `**` entry, or they match nothing.
+- **Framework rules.** `linter.domains` bundles rules per ecosystem (`react`, `next`, `test`, and more), plus `project` and `types` for cross-file analysis. Set `{ "domains": { "react": "recommended" } }` rather than enabling rules one at a time.
 
-Read `references/config-reference.md` when tuning specific options, choosing between tool-level and language-level settings, writing `overrides`, or reasoning about glob precedence. Read `references/monorepo.md` if the repo has multiple packages or more than one config file.
+Read `references/config-reference.md` for every option's default, the full domain list, tool-level versus language-level settings, `overrides`, and glob precedence. Read `references/monorepo.md` if the repo has multiple packages, more than one config file, or a config shared through `extends`.
 
 ## Stage 3: Wire it up
 
@@ -89,29 +90,23 @@ Add scripts, then the two surfaces that make the config actually bind:
 }
 ```
 
-`biome ci` is the CI command, not `biome check` — it refuses `--write`, emits GitHub annotations, and uses `--changed` semantics where `check` uses `--staged`.
-
-Read `references/integrations.md` for editor settings (format-on-save, fix-on-save, import sorting), the GitHub Actions and GitLab workflows, and git hook configurations for lefthook, husky, and pre-commit.
+Read `references/integrations.md` for editor settings (format-on-save, fix-on-save, import sorting), the GitHub Actions and GitLab workflows (and how `biome ci` differs from `biome check`), and git hook configurations for lefthook, husky, and pre-commit.
 
 ## Stage 4: Verify
 
-Never report the setup as done without running it. If you can execute commands:
+The setup is done when this script exits 0:
 
 ```sh
 sh scripts/verify_setup.sh
 ```
 
-The script locates the config, compares its `$schema` version against the installed binary, and runs `biome check` to confirm the config parses and matches files. Otherwise check by hand:
+The path is relative to this skill's directory; pass the project directory as the argument when that is not the working directory. The script locates the config, compares its `$schema` version against the installed binary, and runs `biome check` to confirm the config parses and matches files. If you can't execute commands, check by hand. Check the last item either way, because the script looks for leftover configs but not dependencies:
 
 - [ ] `biome check` runs without a configuration-parse diagnostic
 - [ ] It reports a nonzero number of files checked — zero means the globs match nothing
 - [ ] `$schema` version equals the installed version
 - [ ] No field from the v2 rename table above appears in its v1 form
 - [ ] If the project had ESLint or Prettier, their configs and dependencies are removed so two formatters can't fight
-
-## Migrating from ESLint or Prettier
-
-`biome migrate eslint --write` and `biome migrate prettier --write` read the existing configs and port what they can. Both need Node.js to load JS-based configs, neither handles YAML, and the ESLint one disables `recommended` and enumerates rules explicitly. Read `references/migration.md` before running them — it covers the `--include-inspired` flag, the cyclic-reference failure and its workaround, and what to check afterward.
 
 ## Output contract
 

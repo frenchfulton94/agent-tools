@@ -19,8 +19,6 @@ Every compile result below was measured on rustc 1.97.1 by building the same fil
 ## How editions work
 
 - Editions are 2015, 2018, 2021 and 2024. Edition 2024 is stable since 1.85.
-- An edition affects only the front end, so crates of different editions link together freely.
-- No `edition` key in `Cargo.toml` means 2015. A bare `rustc` call also defaults to 2015.
 - The edition that applies to a macro is the edition of the crate that defines it. For method lookup on arrays and boxed slices, it is the edition of the method-name token, which matters inside macros.
 
 ## Migrating a crate

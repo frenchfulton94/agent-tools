@@ -1,60 +1,68 @@
-# `CalendarDateTime` — date + time, no time zone
+# `CalendarDate` — a date with no time
 
-Read this when the value is a wall-clock date+time that is **the same everywhere regardless of
-zone** — e.g. "New Year's Eve fireworks at midnight" happens at 00:00 local in every zone. This
-is rarer than it seems: if the value marks a real instant at a real place, use `ZonedDateTime`.
+Read this when the value is a **date only** and time-of-day is meaningless: birthdays,
+all-day events, due dates, date-range pickers. If time or zone matters, use
+`CalendarDateTime` or `ZonedDateTime` instead.
 
-Live doc (source of truth): https://react-aria.adobe.com/internationalized/date/CalendarDateTime.md
+Live doc (source of truth): https://react-aria.adobe.com/internationalized/date/CalendarDate.md
 
 ## Creating
 
 ```ts
-import { CalendarDateTime, parseDateTime } from '@internationalized/date';
+import { CalendarDate, parseDate, today, getLocalTimeZone } from '@internationalized/date';
 
-new CalendarDateTime(2022, 2, 3, 9, 15); // Feb 3 2022, 09:15
-parseDateTime('2022-02-03T09:15'); // from ISO (no zone)
+new CalendarDate(2022, 2, 3); // Feb 3, 2022 (Gregorian by default)
+parseDate('2022-02-03'); // from ISO string
+today(getLocalTimeZone()); // user's today
+today('America/New_York'); // today in a fixed zone
 ```
 
-## Manipulation (immutable — reassign)
+`today` needs a zone because the calendar date differs across zones at any given instant.
 
-Same model as `CalendarDate` plus time fields:
+## Manipulation (immutable — always reassign the result)
 
 ```ts
-let d = new CalendarDateTime(2022, 2, 3, 9, 45);
-d = d.add({ hours: 1 }); // balances (09:45 → 10:45)
-d = d.set({ hour: 18 }); // constrains (set({hour: 30}) → 23:45)
-d = d.cycle('minute', 15, { round: true }); // wraps one field; rounds to a multiple in
-// the sign's direction (+ up, - down)
-d.cycle('hour', 1, { hourCycle: 12 }); // 12-hour cycling preserves AM/PM
+let d = new CalendarDate(2022, 2, 3);
+d = d.add({ weeks: 1 }); // 2022-02-10  (balances across fields)
+d = d.subtract({ months: 1 }); // back a month
+d = d.set({ day: 10 }); // set a field; out-of-range is CONSTRAINED
+d.set({ day: 100 }); // → 2022-02-28 (last valid day), not March
+d = d.cycle('month', 1); // WRAPS within year: Dec → Jan, same year
+d.cycle('year', 5, { round: true }); // rounds to a multiple of 5 in the sign's direction
+// (+ rounds up, - rounds down; no "nearest" mode)
 ```
 
-## Converting
+`parseDuration('P3Y6M6W4D')` → a duration object you can pass to `add`/`subtract`.
+
+## Converting up to a time or zone
 
 ```ts
-import { toCalendarDate, toTime, toZoned } from '@internationalized/date';
+import { toCalendarDateTime, toZoned, Time } from '@internationalized/date';
 
-toCalendarDate(d); // drop the time
-toTime(d); // just the time → Time
-toZoned(d, 'America/Los_Angeles'); // attach a zone → ZonedDateTime
-d.toString(); // '2022-02-03T09:45:00'
+toCalendarDateTime(d); // midnight, no zone
+toCalendarDateTime(d, new Time(8, 30)); // attach a specific time
+toZoned(d, 'America/Los_Angeles'); // midnight in a zone → ZonedDateTime
+d.toDate('America/Los_Angeles'); // native Date (zone required)
+d.toString(); // '2022-02-03'
 ```
 
-### Converting to a zone can be ambiguous (DST)
+## Calendar systems
 
-`toZoned` and `toDate` may hit a skipped/repeated wall-clock time. Pass a `disambiguation`
-option — `'compatible'` (default), `'earlier'`, `'later'`, or `'reject'`:
-
-```ts
-// spring-forward: 2 AM doesn't exist that day
-new CalendarDateTime(2020, 3, 8, 2).toZoned?.('America/Los_Angeles'); // see toZoned()
-toZoned(new CalendarDateTime(2020, 3, 8, 2), 'America/Los_Angeles', 'earlier');
-// → 01:00-08:00
-```
-
-(Confirm the exact `toZoned` signature/argument order in the live doc if unsure.)
+Pass a `Calendar` instance for non-Gregorian systems; convert with `toCalendar`. See
+`calendars-and-eras.md`.
 
 ## Queries
 
-Identical surface to `CalendarDate` (comparison, same/equal helpers, start/end-of, and the
-**locale-taking** week/weekend/day-of-week functions). Start/end-of functions only touch the
-date part and leave the time unchanged.
+- Ordering: `a.compare(b)` (<0, 0, >0).
+- Cross-calendar partial equality: `isSameYear/Month/Day`, `isToday` (converts the second date
+  into the first's calendar).
+- Same-calendar equality: `isEqualYear/Month/Day` (no conversion; calendars must match).
+- Boundaries: `startOfYear/Month/Week`, `endOfYear/Month/Week`.
+- **Locale-dependent (pass a locale, optional `firstDayOfWeek`):** `startOfWeek`, `endOfWeek`,
+  `getDayOfWeek`, `isWeekday`, `isWeekend`, `getWeeksInMonth`.
+
+```ts
+startOfWeek(d, 'en-US'); // Sunday-based
+startOfWeek(d, 'fr-FR', 'mon'); // Monday-based / explicit override
+isWeekend(d, 'he-IL'); // Fri/Sat weekend
+```

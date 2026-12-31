@@ -78,7 +78,6 @@ For a receiver of type `T`, the compiler tries in order `T`, `&T`, `&mut T`, the
 
 ## Derives
 
-- Derivable std traits: `Debug`, `Clone`, `Copy`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, `Default`. `Display` is never derived.
 - A derive bounds **every** type parameter, even one used only in `PhantomData<T>`: `#[derive(Clone)] struct Id<T>(u32, PhantomData<T>)` is `Clone` only when `T: Clone`. Write the impl by hand when that bound is wrong.
 - Derived `PartialOrd`/`Ord` compare fields in declaration order; for enums, earlier variants are smaller.
 - `#[derive(Default)]` on an enum needs `#[default]` on a unit variant.
@@ -90,7 +89,6 @@ For a receiver of type `T`, the compiler tries in order `T`, `&T`, `&mut T`, the
 For a public API, the `designing-rust-apis` skill carries the API Guidelines checklist (generics versus trait objects for callers, sealed traits, conversions, future-proofing).
 
 - A closed set of types known at compile time → an `enum` and `match`. A set users can extend → a trait object. A homogeneous collection → a generic (`Screen<T: Draw>`); a heterogeneous one → `Vec<Box<dyn Draw>>`.
-- Generics monomorphise (static dispatch, more code). Trait objects use a vtable (one copy of the code, no inlining).
 - **Typestate** over a runtime state field: one type per state, transitions take `self` and return the next type, and methods exist only on the states where they are valid. Misuse becomes a compile error. The Book presents this as the Rust-idiomatic alternative to the object-oriented state pattern.
 - Default trait methods can call required methods, but an override cannot call the default implementation of the same method.
 - A `self: Box<Self>` receiver consumes the box; the method is callable only on a `Box<Self>`.
@@ -107,7 +105,6 @@ For a public API, the `designing-rust-apis` skill carries the API Guidelines che
 - **Constant patterns** require a type whose `PartialEq` is derived (structural equality); floats only if not NaN. A constant that depends on a generic parameter cannot be a pattern. A `c"…"` literal parses as a pattern but `&CStr` has no structural equality, so it is a type error.
 - **`let … else`**: the `else` block must diverge. The initializer cannot end in `}` or be a lazy boolean (`a && b`); parenthesise it.
 - **Rest and wildcards.** `..` may appear once per tuple or slice pattern (`(first, .., last)`); `name @ ..` binds a sub-slice (`[head, tail @ ..]`). Struct patterns must list every field or end in `..`. A tuple-struct can be matched by index: `Color { 0: r, .. }`.
-- **Binding and testing at once:** `id @ 3..=7`.
 - **Matching a `String` against literals:** `match s.as_str() { "a" => .. }`; `match` does not auto-deref the way `==` does.
 - A union field in a pattern may be read even when another part of the pattern fails to match. Match the tag first, then read the field inside the arm.
 - `matches!(v, Some(x) if x > 3)` for a boolean test; in tests prefer `assert_matches!` (1.96, `use std::assert_matches;`), which prints the value on failure.

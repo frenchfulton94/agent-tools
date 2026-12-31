@@ -1,12 +1,12 @@
 ---
 name: containerizing-apps
-description: Writes and fixes Dockerfiles, Compose files, and .dockerignore, and drives the build-run-debug loop for containerized apps. Use when the user wants to containerize or dockerize a project, add or edit a Dockerfile or compose.yaml, shrink an image or speed up a build, wire up multi-service local development, or work out why a container will not build, start, reach another service, or keep its data — including when they describe only the symptom ("the build takes forever", "my app can't connect to the database", "it works on my machine but not in the container").
+description: Writes and fixes Dockerfiles, Compose files, and .dockerignore, and drives the build-run-debug loop for containerized apps. Use when the user wants to containerize a project, shrink an image, speed up a build, wire up multi-service local development, harden a container, or work out why one will not build, start, reach another service, or keep its data — including when they describe only the symptom ("the build takes forever", "my app can't connect to the database", "it works on my machine but not in the container"). For a stopped Docker daemon or a full disk, use managing-container-runtimes.
 license: MIT
 ---
 
 # Containerizing Apps
 
-Produce images that build fast, run as a non-root user, carry no secrets, and start in a known-good order. This skill covers authoring `Dockerfile`, `compose.yaml`, and `.dockerignore`, and the loop of building and running them.
+Produce images that build fast, run as a non-root user, carry no secrets, and start in a known-good order.
 
 To install or repair the runtime the `docker` CLI talks to, use `managing-container-runtimes` instead.
 
@@ -21,7 +21,7 @@ docker compose up -d --build                        # compose projects
 docker build -t <name> . && docker run --rm <name>  # single image
 ```
 
-This holds when the change looks too small to matter. Chasing a bug that a stale image is still producing costs far more than the rebuild does.
+This holds when the change looks too small to matter.
 
 ## Dockerfile shape
 
@@ -144,4 +144,4 @@ When a container fails at any of these and the cause is not immediately visible 
 - `COPY --chown=` is cheaper than a separate `RUN chown -R`, which duplicates the whole tree into a new layer.
 - Publishing binds every interface. `ports: ["127.0.0.1:5432:5432"]` keeps a debugging port on the local machine; `"5432:5432"` on a laptop exposes a database to whatever network it joins.
 
-A symptom-to-cause table for containers that build but misbehave at runtime is in `references/troubleshooting.md`. For scanning an image for vulnerabilities, producing an SBOM, or signing images, use `securing-container-supply-chain`.
+Read `references/troubleshooting.md` for any failing build, exit code, unreachable service, vanished data, or permission error: it maps symptoms to causes. For scanning an image for vulnerabilities, producing an SBOM, or signing images, use `securing-container-supply-chain`.

@@ -1,5 +1,5 @@
 {
-  "description": "Blocks irreversible Dokploy removals — projects, databases, and volumes — and asks before disruptive but recoverable operations",
+  "description": "Blocks Dokploy commands that destroy data — projects, databases, Compose services, and volumes — and asks before disruptive but recoverable operations",
   "hooks": {
     "PreToolUse": [
       {

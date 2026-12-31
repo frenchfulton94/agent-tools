@@ -1,17 +1,19 @@
 # SSO providers and Application Authentication
 
-Verified: from docs.dokploy.com, retrieved 2026-09-09, not observed against a running instance.
+Verified: from docs.dokploy.com, retrieved 2026-12-31 (v0.32.2), not observed against a running instance. Statements marked "from the source" were read in Dokploy's v0.32.2 code.
 
 Contents:
 - [OIDC vs SAML, and which providers have which](#oidc-vs-saml-and-which-providers-have-which)
-- [Common Dokploy-side fields](#common-dokploy-side-fields)
-- [Callback URL patterns, and where they disagree](#callback-url-patterns-and-where-they-disagree)
+- [Adding a provider in Dokploy](#adding-a-provider-in-dokploy)
+- [Callback URLs](#callback-urls)
+- [How users sign in](#how-users-sign-in)
 - [Microsoft Entra ID (Azure AD)](#microsoft-entra-id-azure-ad)
 - [Okta](#okta)
 - [Auth0](#auth0)
 - [Keycloak](#keycloak)
 - [Zitadel](#zitadel)
-- [A doc-level inconsistency worth flagging](#a-doc-level-inconsistency-worth-flagging)
+- [Enforce SSO without locking everyone out](#enforce-sso-without-locking-everyone-out)
+- [Remote servers only](#remote-servers-only)
 - [Application Authentication (Forward Auth)](#application-authentication-forward-auth)
 
 ## OIDC vs SAML, and which providers have which
@@ -22,79 +24,75 @@ Zitadel. Any other OIDC- or SAML-compliant provider works too, configured manual
 against the same endpoints and flow — the docs don't walk through a sixth provider by
 name, so treat the five below as the worked examples, not an exhaustive list.
 
-Not every provider's guide covers both protocols. Auth0, Entra ID, and Okta each carry
-two tabs — SSO (OIDC) and SAML. Keycloak and Zitadel's guides show only an OIDC flow;
-no SAML tab exists for either. That's what the docs document, not a claim that Keycloak
-or Zitadel can't do SAML at all — if a SAML setup is needed for one of those two, the
-docs don't carry the steps and this file won't invent them.
+Auth0, Entra ID, and Okta each have a guide for both protocols. Keycloak and Zitadel have
+one for OIDC only. That does not mean those two can't do SAML, only that the docs carry no
+steps for it, so say so if it is asked for.
 
-## Common Dokploy-side fields
+Choose OIDC when either would do: Application Authentication works only with an OIDC provider.
 
-Every OIDC provider is configured the same way, from **Settings** (or **Organization** /
-**Security** in Enterprise) → **Enable SSO** → **OpenID Connect**:
+## Adding a provider in Dokploy
+
+In **Settings → Enterprise → SSO**, click **OIDC** or **SAML**, fill in the dialog, and click
+**Add provider**. Every provider below uses the same fields:
 
 | Field | What goes in it |
 |---|---|
-| Provider | A unique name you choose for this connection, used in the callback URL path |
-| Issuer URL | The provider's OIDC issuer — exact value differs per provider, see below |
-| Domain | The email domain your users authenticate with (e.g. `acme.com`) — **not** the Dokploy instance's own URL |
-| Client ID / Client Secret | From the application you register with the provider |
-| Scopes | `openid email profile` for every provider covered here |
+| Provider ID | A unique name you choose. It becomes part of the callback URL and **cannot be changed later** |
+| Issuer URL | OIDC: the provider's issuer, given below. SAML: the identity provider's Entity ID |
+| Email domains | The email domains whose users sign in with this provider, comma-separated (e.g. `acme.com`) — **not** the Dokploy instance's own URL. Each domain can belong to only one provider |
+| Client ID, Client secret (OIDC) | From the application you register with the provider |
+| Scopes, under Advanced (OIDC) | Leave empty for the default, `openid email profile` |
+| Claim mapping, under Advanced (OIDC) | Which claims hold the user ID, email, name, and image, when the defaults come through empty |
+| IdP SSO URL, Signing certificate (X.509) (SAML) | From the identity provider |
+| IdP metadata XML, under Advanced (SAML) | Optional |
 
-SAML providers (Auth0, Entra ID, Okta) instead take **Provider**, **Issuer URL** (the
-IdP's Entity ID), **SSO URL**, **Certificate** (x509), **Federation Metadata XML**, and
-**Domain**.
+To change the **Issuer URL** of an existing provider, first add the new issuer's origin under
+**Trusted origins** on the same page, or the change is rejected. **Details** on a provider's
+row shows its settings and callback URL again.
 
-## Callback URL patterns, and where they disagree
+## Callback URLs
 
-Dokploy shows the exact callback URL to register with the provider once the connection
-is being configured — read it from there rather than assuming one provider's pattern
-applies to another's. The docs' own worked examples use two different OIDC patterns:
+The dialog shows the exact URL to register with the identity provider. One pattern per
+protocol covers every provider:
 
-| Provider | Protocol | Callback / ACS URL shown in the docs |
-|---|---|---|
-| Entra ID (Azure AD) | OIDC | `https://your-dokploy-domain.com/api/auth/callback/myorg-name-azure` |
-| Okta | OIDC | `https://your-dokploy-domain.com/api/auth/callback/myorg-name-okta` |
-| Auth0 | OIDC | `https://your-dokploy-domain.com/api/auth/callback/myorg-name-auth0` |
-| Keycloak | OIDC | `https://your-dokploy-domain.com/api/auth/callback/my-client-id` |
-| Zitadel | OIDC | `https://your-dokploy-domain.com/api/auth/sso/callback/zitadel` |
-| Entra ID (Azure AD) | SAML | `https://your-dokploy-domain.com/api/auth/sso/saml2/callback/myorg-name-azure-saml` |
-| Okta | SAML | `https://your-dokploy-domain.com/api/auth/sso/saml2/callback/myorg-name-okta-saml` |
-| Auth0 | SAML | `https://your-dokploy-domain.com/api/auth/sso/saml2/callback/myorg-name-auth0-saml` |
+| Protocol | Callback URL |
+|---|---|
+| OIDC | `https://your-dokploy-domain.com/api/auth/sso/callback/<Provider ID>` |
+| SAML (ACS URL) | `https://your-dokploy-domain.com/api/auth/sso/saml2/callback/<Provider ID>` |
 
-Four of the five OIDC guides (Entra ID, Okta, Auth0, Keycloak) use
-`/api/auth/callback/<provider-name>`. **Zitadel's own guide uses
-`/api/auth/sso/callback/{providerId}` instead** — an extra `/sso` segment that makes its
-OIDC callback path look more like the SAML pattern than like the other four providers'
-OIDC pattern. Nothing in the corpus explains the difference; it isn't a version note or
-a typo call-out, it's just what each provider's page shows. Don't generalize one
-provider's callback path onto another — confirm it per provider, either from this table
-or, better, from what Dokploy's own SSO settings screen displays at setup time for the
-provider name actually chosen.
+A redirect URI mismatch is the most common failure with all five providers. Compare the
+protocol, the host, the `/sso/` segment, and the Provider ID, character by character. For
+SAML, Dokploy's own Entity ID (the audience) is the bare instance URL,
+`https://your-dokploy-domain.com`.
+
+## How users sign in
+
+On the login page the user clicks **SSO**, enters a work email, and is sent to the provider
+whose **Email domains** match it. A first sign-in creates the account and joins the
+organization with its default role; set that role first
+(`scim-and-roles.md#the-default-role`).
 
 ## Microsoft Entra ID (Azure AD)
 
 **OIDC**
 
 1. Azure Portal → **Microsoft Entra ID** → **App registrations** → **New registration**.
-   Set **Redirect URI** (Web) to a placeholder for now.
+   Set **Redirect URI** (type **Web**) to the callback URL for the Provider ID you chose.
 2. Register; note the **Application (client) ID** and **Directory (tenant) ID**.
 3. **Certificates & secrets** → **New client secret**; note its value immediately — it
-   isn't shown again.
+   isn't shown again. It expires, and SSO stops working when it does.
 4. Issuer URL: `https://login.microsoftonline.com/{tenant-id}/v2.0` (some setups expect
    a trailing slash; multi-tenant apps may use `common` in place of the tenant ID).
-5. In Dokploy: enable SSO, choose OpenID Connect, enter Provider, the Issuer URL above,
-   Domain, Client ID, Client Secret, Scopes `openid email profile`. Save.
-6. Back in Azure, under **Authentication → Web → Redirect URIs**, add
-   `https://your-dokploy-domain.com/api/auth/callback/<provider>`. Under **Token
-   Configuration**, add the optional claims **email**, **preferred_username**, and
-   **upn**.
+5. In Dokploy, add an OIDC provider with that issuer, the client ID, and the client secret.
+6. Back in Azure, confirm the callback URL under **Authentication → Web → Redirect URIs**.
+   Under **Token Configuration**, add the optional claims **email**, **preferred_username**,
+   and **upn**.
 
-Troubleshooting the docs name: redirect URI mismatch (must match exactly, including
-protocol and path), invalid client (check the client ID/secret and that the secret
+Troubleshooting the docs name: invalid client (check the client ID/secret and that the secret
 hasn't expired), wrong tenant (use the correct Directory ID, or `common` for
-multi-tenant apps), and missing scopes (confirm the app registration grants `openid`,
-`email`, `profile`).
+multi-tenant apps), missing scopes (confirm the app registration grants `openid`,
+`email`, `profile`), and a missing email (add the `email` optional claim; Dokploy pre-fills
+the claim mapping with `email` and `name` for this issuer).
 
 **SAML**
 
@@ -103,11 +101,11 @@ multi-tenant apps), and missing scopes (confirm the app registration grants `ope
    → **SAML**.
 2. Note the **Identifier (Entity ID)** and **Login URL**; download the **Certificate
    (Base64)** and the **Federation Metadata XML**.
-3. In Dokploy: enable SSO, choose SAML, enter Provider, Issuer URL (Azure's Entity ID,
-   e.g. `https://sts.windows.net/YOUR_TENANT_ID/`), SSO URL (Azure's Login URL), the
-   certificate, the metadata XML, and Domain. Save.
-4. Back in Azure, set **Identifier (Entity ID)** to the SP Entity ID Dokploy expects and
-   **Reply URL (ACS)** to `https://your-dokploy-domain.com/api/auth/sso/saml2/callback/<provider>-saml`.
+3. In Dokploy, add a SAML provider: Issuer URL (Azure's Entity ID,
+   e.g. `https://sts.windows.net/YOUR_TENANT_ID/`), IdP SSO URL (Azure's Login URL), the
+   certificate, and optionally the metadata XML.
+4. Back in Azure, under **Basic SAML Configuration**, set **Identifier (Entity ID)** to the
+   Dokploy base URL and **Reply URL (ACS)** to the callback URL.
 
 Troubleshooting: ACS URL mismatch, certificate format (Base64 as provided, or convert
 to PEM if Dokploy expects it), and Entity ID mismatch between the two sides.
@@ -118,29 +116,27 @@ to PEM if Dokploy expects it), and Entity ID mismatch between the two sides.
 
 1. Okta Admin Console → **Applications** → **Create App Integration** → **OIDC – OpenID
    Connect**, **Web Application**.
-2. Note the **Client ID** and **Client Secret**. Note the Okta domain and, for a custom
-   authorization server, its issuer (e.g. `https://your-domain.okta.com/oauth2/default`);
-   otherwise the issuer is `https://your-domain.okta.com`.
-3. In Dokploy: enable SSO, OpenID Connect, Provider, Issuer URL, Domain, Client ID,
-   Client Secret, Scopes `openid email profile`. Save.
-4. Back in Okta, set **Sign-in redirect URIs** to
-   `https://your-dokploy-domain.com/api/auth/callback/<provider>`, and add the Dokploy
+2. Note the **Client ID** and **Client Secret**. The issuer is
+   `https://your-domain.okta.com`, or, for a custom authorization server, its own issuer
+   (e.g. `https://your-domain.okta.com/oauth2/default`).
+3. In Dokploy, add an OIDC provider with that issuer, client ID, and secret.
+4. Back in Okta, set **Sign-in redirect URIs** to the callback URL, and add the Dokploy
    URL under **Trusted Origins** if CORS requires it.
 
-Troubleshooting: redirect URI mismatch, invalid client (confirm the grant type includes
+Troubleshooting: invalid client (confirm the grant type includes
 Authorization Code), wrong issuer (use the full authorization-server issuer URL), and
 scopes not permitted by the authorization server.
 
 **SAML**
 
 1. Okta Admin Console → **Applications** → **Create App Integration** → **SAML 2.0**.
-2. Set the **Single sign-on URL** to Dokploy's SAML ACS URL and the **Audience URI (SP
+2. Set the **Single sign-on URL** to the callback URL and the **Audience URI (SP
    Entity ID)** to the Dokploy instance URL.
 3. From the **Sign On** tab, note the **Issuer** (Entity ID) and the **Single sign-on
    URL**; from **Signing Certificate**, download the active x509 certificate and the
    IdP metadata XML.
-4. In Dokploy: enable SSO, SAML, Provider, Issuer URL, SSO URL, Certificate, Federation
-   Metadata XML, Domain. Save.
+4. In Dokploy, add a SAML provider with the issuer, SSO URL, certificate, and optionally the
+   metadata XML.
 
 Troubleshooting: ACS URL mismatch, using the certificate that actually signs assertions,
 and matching the Entity ID on both sides.
@@ -148,23 +144,20 @@ and matching the Entity ID on both sides.
 ## Auth0
 
 **OIDC**: create a Regular Web Application in the Auth0 Dashboard, note Domain/Client
-ID/Client Secret, then in Dokploy enable SSO → OpenID Connect with Issuer URL
+ID/Client Secret, then in Dokploy add an OIDC provider with Issuer URL
 `https://YOUR_AUTH0_DOMAIN/` (trailing slash required). Back in Auth0, set **Allowed
-Callback URLs** to `https://your-dokploy-domain.com/api/auth/callback/<provider>`,
-**Allowed Logout URLs** and **Allowed Origins** to the bare Dokploy URL.
+Callback URLs** to the callback URL, and **Allowed Logout URLs** and **Allowed Origins** to
+the bare Dokploy URL.
 
-**SAML**: in the same Auth0 application, enable the **SAML 2 Web App** add-on and set
-its callback to `https://your-dokploy-domain.com/api/auth/sso/saml2/callback/<provider>-saml`.
-In Dokploy, enable SSO → SAML with the add-on's Entity ID, Single Sign-On URL,
-certificate, and metadata XML. Back in Auth0's add-on **Settings**, paste a JSON block
-setting `audience`, `recipient`, `destination`, `signResponse: true`,
-`signAssertion: true`, the `nameIdentifierFormat`, and attribute `mappings` for email,
-displayName, givenName, and surname — the exact keys the docs show, reproduced here
-because getting one wrong silently drops an attribute rather than erroring:
+**SAML**: in the same kind of application, enable the **SAML 2 Web App** add-on and set
+its callback to the SAML callback URL. In Dokploy, add a SAML provider with the add-on's
+Entity ID, Single Sign-On URL, and certificate. Back in Auth0's add-on **Settings**, paste
+this JSON, with your own URL and Provider ID in all three places. The keys are reproduced
+from the docs, because getting one wrong silently drops an attribute rather than erroring:
 
 ```json
 {
-  "audience": "https://your-dokploy-domain.com/saml/metadata",
+  "audience": "https://your-dokploy-domain.com",
   "recipient": "https://your-dokploy-domain.com/api/auth/sso/saml2/callback/myorg-name-auth0-saml",
   "destination": "https://your-dokploy-domain.com/api/auth/sso/saml2/callback/myorg-name-auth0-saml",
   "signResponse": true,
@@ -180,7 +173,7 @@ because getting one wrong silently drops an attribute rather than erroring:
 }
 ```
 
-Troubleshooting (both): redirect/ACS URL mismatch, client ID/secret or certificate
+Troubleshooting (both): client ID/secret or certificate
 format, and scopes (`openid`, `email`, `profile`) for OIDC.
 
 ## Keycloak
@@ -189,46 +182,63 @@ OIDC only, per the docs. Create a client under the target realm (**Clients → C
 client**, Client type OpenID Connect), set its **Root URL** to the Dokploy base URL,
 set **Access type** to confidential and note the secret from the **Credentials** tab.
 From **Realm settings → OpenID Endpoint Configuration**, note the **Issuer** (e.g.
-`https://keycloak.example.com/realms/your-realm`). In Dokploy, enable SSO → OpenID
-Connect with that issuer, the client ID/secret, and Domain. Back in Keycloak, set
-**Valid redirect URIs** to `https://your-dokploy-domain.com/api/auth/callback/<provider>`,
+`https://keycloak.example.com/realms/your-realm`). In Dokploy, add an OIDC provider with
+that issuer and the client ID/secret. Back in Keycloak, set
+**Valid redirect URIs** to the callback URL,
 and **Valid post logout redirect URIs** / **Allowed Origins** to the bare Dokploy URL.
 
-Troubleshooting: redirect URI mismatch, client not confidential or not enabled, missing
-scopes, and — Keycloak-specific — mapping `email` or `preferred_username` attributes in
-Dokploy if the user's name or email doesn't come through.
+Troubleshooting: client not confidential or not enabled, missing
+scopes, and, if the user's name or email doesn't come through, the **Claim mapping** under
+Advanced. The defaults are `sub`, `email`, `email_verified`, `preferred_username` for the
+name, and `picture`.
 
 ## Zitadel
 
-OIDC only, per the docs, and its own callback pattern (see above). Create a **Web**
+OIDC only, per the docs. Create a **Web**
 application in a Zitadel project, authentication method **CODE** (Authorization Code
 with `client_secret_basic` — PKCE is not supported for this server-side flow), and add
-the redirect URI `https://your-dokploy-domain.com/api/auth/sso/callback/{providerId}`
-with `{providerId}` replaced by the provider name you'll use in Dokploy. Note the
-Client ID and Client Secret. The issuer is the instance's own base domain (Cloud:
-`https://your-instance.zitadel.cloud`; self-hosted: your own domain) — Dokploy fetches
-the OIDC discovery document from `{issuer}/.well-known/openid-configuration`
-automatically. In Dokploy: **Settings → SSO → Register OIDC Provider**, enter Provider
-ID (matching `{providerId}`), Issuer URL, Domains, Client ID/Secret, and leave Scopes
-empty to default to `openid email profile`. Confirm the Callback URL Dokploy shows
-matches the Redirect URI configured in Zitadel exactly, including the provider ID
-segment.
+the callback URL as its redirect URI. Note the
+Client ID and Client Secret before closing the dialog. The issuer is the instance's own base
+domain (Cloud: `https://your-instance.zitadel.cloud`; self-hosted: your own domain) — Dokploy
+fetches the OIDC discovery document from `{issuer}/.well-known/openid-configuration`
+automatically. In Dokploy, add an OIDC provider with that issuer, client ID, and secret.
 
-Troubleshooting: redirect URI mismatch (exact match including the provider ID segment),
+Troubleshooting:
 invalid client, wrong authentication method (must be CODE, not PKCE), HTTPS required in
 production (Zitadel's own Development Mode is the only way around that for testing),
 and the user not existing in the Zitadel project or missing the `email` scope.
 
-## A doc-level inconsistency worth flagging
+## Enforce SSO without locking everyone out
 
-Dokploy's own SSO overview page opens with: "Enterprise supports Single Sign-On via
-OpenID Connect (OIDC) and SAML. You can use Auth0, Keycloak, or any compatible identity
-provider." That sentence names two providers. The same page then lists five dedicated,
-step-by-step guides: Auth0, Azure AD (Microsoft Entra ID), Okta, Keycloak, and Zitadel.
-Read the provider list, not the opening sentence, as the authoritative one — a reader
-whose IdP is Entra ID or Okta (the two this skill leads with, since they're what a
-university identity team most likely already runs) would otherwise wrongly conclude
-from the prose alone that their provider isn't supported.
+**Enforce SSO**, under **Restrictions** in **Settings → Enterprise → SSO**, is for self-hosted
+instances only. It is enforced on the server: email and password, social, and passkey sign-in
+are all rejected, for the owner too. SSO becomes the only door, so prepare a second one first:
+
+1. Sign in through SSO as the owner, in a separate browser, and confirm the account that
+   arrives has the **Owner** role. An SSO account that landed as a Member cannot undo this.
+2. Create a **Full access** API key as the owner and store it outside Dokploy. Sign-in rules
+   do not apply to API keys.
+3. Turn **Enforce SSO** on, and sign in again before closing the first session.
+
+If SSO breaks later, turn enforcement off with that key. The CLI cannot send `false`, so call
+the API:
+
+```bash
+curl --fail-with-body -X POST https://your-dokploy-domain.com/api/settings.updateEnforceSSO \
+  -H 'x-api-key: <owner key>' -H 'content-type: application/json' \
+  -d '{"enforceSSO": false}'
+```
+
+From the source, that call needs a valid license, and a lapsed license also removes SSO from
+the login page while enforcement stays on. In that case, renew the license or restore the
+server's access to the license server, call `licenseKey.validate` with the same key, and then
+make the call above. Confirm the key works while you can still sign in.
+
+## Remote servers only
+
+The other toggle under **Restrictions**, self-hosted only, makes every new service deploy to a
+remote server, which keeps workloads off the machine that runs the panel. Add a remote server
+first: with it on, creating a service without choosing a server fails.
 
 ## Application Authentication (Forward Auth)
 
@@ -238,9 +248,9 @@ applications**, not the Dokploy panel itself. Built on
 middleware.
 
 **Prerequisites**: a valid Enterprise license, and an OIDC provider already registered
-under Settings → SSO — SAML providers are not supported for this feature, OIDC only. A
-domain you control as the shared **auth domain** (e.g. `auth.acme.com`), pointed at the
-target server. The auth domain must share the **same base domain** as any application
+under **Settings → Enterprise → SSO** — SAML providers are not supported for this feature,
+OIDC only. A domain you control as the shared **auth domain** (e.g. `auth.acme.com`), pointed
+at the target server. The auth domain must share the **same base domain** as any application
 domain being protected (`auth.acme.com` can protect `app.acme.com`, not
 `app.other.com`), because the authentication cookie is scoped to that shared base
 domain.
@@ -254,23 +264,34 @@ oauth2-proxy instance covers every protected domain on that server, and only one
 domain and one OIDC provider can be configured per server — different providers for
 different applications means deploying on different servers.
 
-**Setup**: Settings → SSO → Application Authentication → pick the server → set the auth
-domain and its TLS/certificate settings → Deploy, choosing which OIDC provider to use →
-Dokploy shows a callback URL to register with the identity provider if it isn't already
-covered.
+**Setup**: **Settings → Enterprise → SSO → Application authentication** → **Set up** beside
+the server → set the auth domain, HTTPS, and certificate → choose the identity provider →
+register the **Callback URL** the dialog shows with it → **Deploy**.
 
-**Protecting a domain**: Application → Domains tab → shield icon next to the domain →
-toggle **Protect this domain with SSO**. Enabled per domain — an application with
-several domains can protect some and not others. **Docker Compose service domains are
-not supported for this feature**, only application domains.
+**Protecting a domain**: the application's **General → Networking → Domains** card → shield
+icon next to the domain → toggle **Protect this domain with SSO**. It applies at once, and is
+enabled per domain — an application with several domains can protect some and not others, and
+an unprotected one, or a published port, is a way around the gate. **Docker Compose service
+domains are not supported for this feature.**
 
-**Removing protection**: toggle the domain off from the Domains tab to stop protecting
-one domain, or go to Settings → SSO → Application Authentication and click **Remove**
-for the server to tear down the entire proxy — this removes the `dokploy-forward-auth`
-service, and no application on that server can enable SSO protection again until it's
-redeployed.
+**Limiting who gets in**: by default any user who can sign in to the identity provider is
+granted access. **Access restrictions**, in the same dialog (v0.31.5 or newer), takes allowed
+emails, groups, and email domains, one per line, and covers every protected domain of the
+application and its previews. Others get a `403`.
 
-**No allow-list.** Any user who successfully authenticates against the configured
-identity provider is granted access — there is no allow-list by email, domain, or group
-inside Dokploy. Access control has to be enforced on the identity provider side (e.g.
-restrict who can sign in to the OIDC application registered for this).
+- With more than one list set, a user must match **all** of them.
+- Emails are case-sensitive and must match what the identity provider sends.
+- Groups work only if the SSO provider's scopes include `groups`.
+- `acme.com` matches only that domain. `.acme.com` also matches its subdomains.
+
+Before v0.31.5 there is no allow-list, so restrict who can sign in to the OIDC application on
+the identity provider side.
+
+**Previews**: **Protect with SSO** in **General → Preview deployments → Configure** covers
+every preview domain (v0.31.4 or newer). The preview wildcard must be under the auth domain's
+base domain, and must use HTTPS if the auth domain does.
+
+**Removing protection**: toggle the domain off to stop protecting one domain, or click the
+trash button for the server under **Application authentication** to tear down the entire
+proxy. That removes the `dokploy-forward-auth` service, and no application on that server can
+enable SSO protection again until it's redeployed.

@@ -28,4 +28,4 @@
 
 ## Notes on the negatives
 
-Negatives 1, 3 and 5 are the hard ones. Doctests, dev-dependencies and profiles are all words this skill's description uses, but the questions ask about doc-comment syntax, manifest tables and build tuning rather than about running or organising tests. The description scopes doctests to running and filtering, and profiles to the test and bench ones, to keep those questions with the sibling skills. Negatives 7 to 9 check that "tests" alone does not pull the skill into other languages.
+Negatives 1, 3 and 5 are the hard ones. Doctests, dev-dependencies and profiles are all subjects this skill touches, but the questions ask about doc-comment syntax, manifest tables and build tuning rather than about running or organising tests. The description scopes doctests to running them, and leaves out manifests and profiles, to keep those questions with the sibling skills. Negatives 7 to 9 check that "tests" alone does not pull the skill into other languages.

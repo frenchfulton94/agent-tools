@@ -1,12 +1,13 @@
 ---
 name: debugging-type-errors
-description: Diagnoses TypeScript compiler errors and build-shape problems by reading error elaborations bottom-up, isolating narrowing and inference failures, and tracing why tsc included a file or resolved an import a given way. Use when tsc reports an error the user wants explained or fixed, when an error message seems wrong or unrelated to the code, when narrowing "stops working" inside callbacks or after assignments, when a project errors or emits to unexpected output paths after a TypeScript upgrade, when an import type-checks but fails at runtime, or when the user pastes a compiler error. Also use for "cannot find name", "not assignable to", "possibly undefined", and excessively-deep instantiation errors, even when the user only pastes code and says it doesn't compile. Not for runtime exceptions or test-runner configuration that tsc never reported.
+description: Diagnoses TypeScript compiler errors and build-shape problems. Use when tsc reports an error the user wants explained or fixed, such as "possibly undefined", "not assignable to", or "cannot find name", even if they only describe it or say the code doesn't compile; when narrowing stops working; when tsc includes a file, resolves an import, or emits output somewhere unexpected; when errors flood in after a TypeScript upgrade; and when an import type-checks but fails at runtime. Not for runtime exceptions or test-runner configuration that tsc never reported.
 license: MIT
 ---
 
 # Debugging Type Errors
 
-Sourced from the TypeScript documentation through **TypeScript 6.0**.
+Sourced from the TypeScript documentation through **TypeScript 6.0** and the 7.0 and 7.1
+release announcements.
 
 The default failure mode is silencing rather than diagnosing: reaching for `as`, `!`,
 `@ts-ignore`, or a widened parameter type before knowing what the compiler objected to. Each
@@ -15,9 +16,8 @@ of those converts a compile error into a runtime bug. Diagnose first.
 ## Read the elaboration bottom-up
 
 A TypeScript error is a chain, not a sentence. The leading message states the assignment that
-failed; each sub-message answers "why?" about the line above it
-(`handbook-v2/Understanding Errors.md`). **The last sub-message is the root cause** — it names
-the two concrete types that are actually incompatible.
+failed; each sub-message answers "why?" about the line above it. **The last sub-message is the
+root cause**: it names the two concrete types that are actually incompatible.
 
 ```ts
 let a: { m: number[] };
@@ -42,12 +42,12 @@ direction in the message before concluding which side is wrong.
 | Narrowing lost inside a callback or after `await`                   | Narrowing doesn't survive function boundaries or assignments                     |
 | Property access errors after a `typeof x === "object"` check        | `null` is `"object"`; narrow it out separately                                   |
 | `Type instantiation is excessively deep and possibly infinite`      | A recursive conditional or mapped type; reduce depth or add a base case          |
-| Everything in the file errors at once                               | Usually a config or resolution failure, not a type failure — see the flags below |
+| Everything errors at once                                           | The program changed shape, not the code: see the config errors and flags below   |
 
-Narrowing rules worth checking explicitly (`handbook-v2/Narrowing.md`): assignments reset a
-narrowed type to its declared type; `in`, `instanceof`, `typeof`, and truthiness each narrow
-differently; and truthiness narrowing silently keeps `0` and `""` in the falsy branch, which
-is the standard source of "the empty-string case disappeared".
+Narrowing rules worth checking explicitly: assignments reset a narrowed type to its declared
+type; `in`, `instanceof`, `typeof`, and truthiness each narrow differently; and truthiness
+narrowing silently keeps `0` and `""` in the falsy branch, which is the standard source of
+"the empty-string case disappeared".
 
 Since TypeScript 5.5 the compiler infers type predicates for simple functions, so a
 hand-written predicate may now be unnecessary — and a _wrong_ hand-written predicate is
@@ -56,7 +56,7 @@ narrowing behaves impossibly, check whether a predicate in the chain is lying.
 
 ## Errors that are really config errors
 
-After a TypeScript upgrade — especially to 6.0 — several errors point nowhere near their
+After a TypeScript upgrade — especially to 6.0 or 7 — several errors point nowhere near their
 cause. The release notes state directly that some deprecations have no error message
 identifying the underlying issue.
 
@@ -67,9 +67,11 @@ identifying the underlying issue.
 | Import resolves in the editor but fails at runtime                  | `moduleResolution: bundler` accepts extensionless relative imports | Use `nodenext`, add the `.js` extension   |
 | `import * as x` suddenly wrong                                      | `esModuleInterop` can no longer be `false` in 6.0                  | Change to a default import                |
 | Reserved-word identifier errors (`await`, `static`, `private`)      | `alwaysStrict: false` is gone; all code is JS strict mode          | Rename the identifiers                    |
-
-A large, sudden error count almost always means the program changed shape, not that the code
-changed meaning.
+| TS5102 / TS5108, option "has been removed"                          | TypeScript 7 dropped every option 6.0 deprecated; `ignoreDeprecations` no longer helps | Use the option's replacement |
+| TS5112, "tsconfig.json is present but will not be loaded"           | Since 6.0, `tsc file.ts` is an error beside a tsconfig             | Run `tsc` alone, or pass `--ignoreConfig` |
+| A lint or build tool fails on `ts.createProgram` or another `ts.*`  | TypeScript 7 replaced the compiler API                             | Keep 6.0 for that tool: `npm:@typescript/typescript6` |
+| `'Color' refers to a value` or a JSDoc parse error in checked `.js` | TypeScript 7 dropped `@enum` and Closure-style JSDoc types         | Write `typeof Color`, `(s: string) => void` |
+| svelte-check: "No Svelte file is part of the TypeScript program"    | A Svelte project is on TypeScript 7, which svelte-check supports only as an experiment | `npm install -D typescript@6` |
 
 ## Diagnostic flags
 
@@ -82,13 +84,13 @@ Use these before hypothesizing:
   Verbose; pipe it to a file or a pager.
 - `tsc --traceResolution` — step-by-step module resolution, for imports that resolve to the
   wrong file or not at all.
-- `tsc --noEmit` — check without writing output while iterating.
 - `tsc --generateTrace <dir>` — event trace and type list, for compilations that are slow
   rather than wrong.
 - `tsc --extendedDiagnostics` — where compile time went.
 
 ## Verify the fix
 
-State which of the two types in the final elaboration link you changed and why that was the
-wrong one. If the fix was a type assertion, say what runtime guarantee justifies it — if
-there isn't one, the assertion is deferring the error to runtime rather than fixing it.
+The fix is done when `tsc --noEmit` no longer reports the error and reports no new one. State
+which of the two types in the final elaboration link you changed and why that was the wrong
+one. If the fix was a type assertion, say what runtime guarantee justifies it; if there isn't
+one, the assertion defers the error to runtime instead of fixing it.

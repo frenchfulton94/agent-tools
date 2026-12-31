@@ -1,14 +1,18 @@
 # Secrets providers
 
-Verified: from docs.dokploy.com, retrieved 2026-09-09, not observed against a running instance.
+Verified: from docs.dokploy.com, retrieved 2026-12-31, not observed against a running instance. 1Password and Infisical folder references are from the v0.32.2 source, because the docs do not cover them.
 
 Contents:
 - [What a Secrets Provider does](#what-a-secrets-provider-does)
+- [Setting one up](#setting-one-up)
+- [1Password](#1password)
+- [AWS Parameter Store](#aws-parameter-store)
 - [AWS Secrets Manager](#aws-secrets-manager)
 - [Azure Key Vault](#azure-key-vault)
 - [Doppler](#doppler)
 - [HashiCorp Vault / OpenBao](#hashicorp-vault--openbao)
 - [Infisical](#infisical)
+- [Phase](#phase)
 - [Scaleway Secret Manager](#scaleway-secret-manager)
 - [Access control](#access-control)
 - [Security model](#security-model)
@@ -27,8 +31,77 @@ Writing that reference into an environment editor, and how it interleaves with
 file covers the other half: standing a provider up, scoping its credentials, deciding
 who can use it, and each provider's own reference format.
 
-Six providers are supported, each with its own authentication model and its own
-`<ref>` shape.
+## Setting one up
+
+**Settings → Security → Secrets → Add provider**, then the provider type. Every form has a
+**Name**, a **Test connection** button, and the project assignments described under
+[Access control](#access-control). The name becomes `<provider-name>` in every reference, is
+unique per organization, and takes only letters, numbers, dashes, and underscores. The sections
+below give only what differs.
+
+Nine providers are supported. Check the installed version for the newer ones:
+
+| Provider | `<ref>` | Since |
+|---|---|---|
+| 1Password | `<VARIABLE_NAME>` | v0.32.1 |
+| AWS Parameter Store | `<parameter-name>` | v0.30.6 |
+| AWS Secrets Manager | `<secret-name>` or `<secret-name>:<field>` | v0.30.0 |
+| Azure Key Vault | `<secret-name>` | v0.30.0 |
+| Doppler | `<SECRET_NAME>` | v0.30.0 |
+| HashiCorp Vault / OpenBao | `<path>:<field>` | v0.30.0 |
+| Infisical | `<SECRET_NAME>` or `<path>:<SECRET_NAME>` | v0.30.0 |
+| Phase | `<SECRET_KEY>` | v0.30.4 |
+| Scaleway Secret Manager | `[folder/]<secret-name>[:field]` | v0.30.0 |
+
+## 1Password
+
+Create a 1Password **service account** with read access to the 1Password **Environment** to use.
+
+**Configuration**: Name (e.g. `op-prod`), Service Account Token, and Environment ID. A provider
+points at a single Environment.
+
+**Reference format** — the variable's name in that Environment:
+
+```bash
+DB_PASSWORD=${{vault.op-prod.DB_PASSWORD}}
+```
+
+## AWS Parameter Store
+
+Dokploy authenticates with IAM credentials. A least-privilege policy:
+
+```json
+{
+	"Version": "2012-10-17",
+	"Statement": [
+		{
+			"Effect": "Allow",
+			"Action": ["ssm:GetParameters"],
+			"Resource": "arn:aws:ssm:*:*:parameter/production/my-app/*"
+		},
+		{
+			"Effect": "Allow",
+			"Action": ["ssm:DescribeParameters"],
+			"Resource": "*"
+		}
+	]
+}
+```
+
+`DescribeParameters` powers Test connection and the autocomplete. Without it the test fails, but
+references still resolve. `SecureString` parameters under a customer-managed KMS key also need
+`kms:Decrypt` on that key.
+
+**Configuration**: Name (e.g. `aws-ssm`), Region, Access Key ID / Secret Access Key, an optional
+Endpoint, and an optional Discovery path that starts with `/`. **The discovery path only
+narrows the autocomplete. It is not a security boundary**; the IAM policy is.
+
+**Reference format** — the full parameter name, leading slash included. `SecureString` values
+are decrypted automatically:
+
+```bash
+DB_PASSWORD=${{vault.aws-ssm./production/my-app/db-password}}
+```
 
 ## AWS Secrets Manager
 
@@ -41,20 +114,25 @@ the secrets it should reach:
 	"Statement": [
 		{
 			"Effect": "Allow",
-			"Action": ["secretsmanager:GetSecretValue", "secretsmanager:ListSecrets"],
+			"Action": ["secretsmanager:GetSecretValue"],
 			"Resource": "arn:aws:secretsmanager:*:*:secret:dokploy/*"
+		},
+		{
+			"Effect": "Allow",
+			"Action": ["secretsmanager:ListSecrets"],
+			"Resource": "*"
 		}
 	]
 }
 ```
 
-`ListSecrets` only powers the autocomplete; the provider still resolves references
-without it.
+`ListSecrets` needs its own statement because AWS does not let it be limited to named secrets;
+in the policy that Dokploy's docs show, it grants nothing. It powers Test connection and the
+autocomplete and shows secret names, not values. Without it the test fails, but references
+still resolve.
 
-**Configuration** (Settings → Secrets → Add Provider → AWS Secrets Manager): Name (the
-identifier used in references, e.g. `aws-sm`), Region, Access Key ID / Secret Access
-Key, and an optional Endpoint for VPC endpoints or API-compatible emulators (e.g.
-LocalStack).
+**Configuration**: Name (e.g. `aws-sm`), Region, Access Key ID / Secret Access Key, and an
+optional Endpoint for VPC endpoints or API-compatible emulators (e.g. LocalStack).
 
 **Reference format** — the secret name, not the ARN:
 
@@ -79,7 +157,7 @@ under Certificates & secrets and copy its value immediately — it is shown once
 Grant access on the vault: the **RBAC permission model** (recommended) assigns the
 **Key Vault Secrets User** role to the app; the **access policies model** grants `Get`
 and `List` on secrets instead. RBAC role assignments can take a few minutes to
-propagate — if Test Connection fails right after assigning the role, wait and retry.
+propagate — if Test connection fails right after assigning the role, wait and retry.
 
 **Configuration**: Name (e.g. `azure-kv`), Vault URI (e.g.
 `https://my-vault.vault.azure.net`), Tenant ID, Client ID / Client Secret.
@@ -180,8 +258,36 @@ DB_PASSWORD=${{vault.infisical-prod.DB_PASSWORD}}
 STRIPE_KEY=${{vault.infisical-prod.STRIPE_KEY}}
 ```
 
+From v0.30.6, a reference can also name a folder, as `<path>:<SECRET_NAME>`. A path without a
+leading slash is taken from the provider's Secret Path; one with a leading slash is taken from
+the root:
+
+```bash
+SENTRY_DSN=${{vault.infisical-prod.external/sentry:SENTRY_DSN}}
+```
+
+So the Secret Path is not a security boundary either: a reference can reach any folder that the
+machine identity can read.
+
 Infisical is also available as a Dokploy template, so it's possible to run Infisical
 itself on Dokploy and point this provider at it.
+
+## Phase
+
+In the Phase Console, create a **Service Account** with access to the App and environment, and
+generate a **REST API token** for it — not the CLI/SDK token, which starts with `pss_`. The Phase
+App must have **Server-side Encryption (SSE)** enabled, or Test connection fails.
+
+**Configuration**: Name (e.g. `phase-prod`), Service Account REST API Token (without the
+`ServiceAccount` prefix), App ID, Environment (e.g. `Production`), Secret Path (defaults to `/`),
+and API URL (defaults to `https://api.phase.dev`; a self-hosted Phase serves it at
+`<your-host>/service/public`). A provider points at a single App, environment, and path.
+
+**Reference format** — the secret's key:
+
+```bash
+DATABASE_URL=${{vault.phase-prod.DATABASE_URL}}
+```
 
 ## Scaleway Secret Manager
 
@@ -208,7 +314,7 @@ Only the **latest enabled version** of a secret is read.
 
 ## Access control
 
-Two independent layers gate every provider, regardless of which of the six it is.
+Two independent layers gate every provider, whichever type it is.
 
 **Project and environment assignment.** Each provider carries an assignment list of
 where it may be used:

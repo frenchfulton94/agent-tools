@@ -6,11 +6,9 @@
 # Resources and Memory: Storage, Heaps, Residency, Streaming, Budgets
 
 Contents:
-- Three Metal 4 rules that break Metal 3 habits
 - Choosing a storage mode (Apple silicon)
 - Usage flags decide whether compression happens
 - Uploading in Metal 4: copies live on the compute encoder
-- CPU and GPU struct layout
 - Lifetime: release only after the GPU is done
 - Heaps
 - Residency sets
@@ -29,22 +27,8 @@ in and out, and how a game stays under its memory limit while the CPU-side simul
 shares the same RAM. Barriers, fences, events, and frames in flight are
 `command-model.md`; memoryless attachments and tile memory are `apple-gpu-tbdr.md`;
 drawables and the layer's own residency set are `display-and-upscaling.md`; the Memory
-viewer and the Game Memory template are `gpu-debugging-and-profiling.md`.
-
-## Three Metal 4 rules that break Metal 3 habits
-
-1. **Nothing is hazard-tracked.** Metal applies no hazard tracking to work on an
-   `MTL4CommandQueue`, even for a resource created `.tracked`. A `hazardTrackingMode`
-   setting is dead weight on the Metal 4 path. Every write that a later read depends on
-   needs a barrier, fence, or event (`command-model.md`).
-2. **Command buffers don't retain.** An `MTL4CommandBuffer` holds no reference to the
-   resources it uses. Freeing a staging buffer before the GPU has read it is a
-   use-after-free on the GPU timeline, and API Validation does not catch it
-   (`command-model.md`). See "Lifetime" below.
-3. **Residency is explicit and set-based.** Metal 4 encoders have no `useResource` or
-   `useHeap`. A resource the GPU touches must sit in a residency set attached to the
-   command buffer or the queue. Shader Validation reports a Metal 4 "resource not
-   resident" error when it isn't.
+viewer and the Game Memory template are `gpu-debugging-and-profiling.md`; the layout of a
+struct that the CPU and a shader share is `shading-language.md`.
 
 ## Choosing a storage mode (Apple silicon)
 
@@ -148,32 +132,6 @@ func waitForUploads(_ render: any MTL4RenderCommandEncoder) {
   change.
 - Skip the staging step for disk data: the IO queue loads straight into a private
   texture (see "Streaming from disk").
-
-## CPU and GPU struct layout
-
-The commonest resource bug is a struct the two sides lay out differently. In MSL a
-`float3` is 16 bytes with 16-byte alignment, and `float3x3` is 48 bytes. Use
-`packed_float3` (12 bytes, 4-byte aligned) in shared structs or pad the CPU side, and
-assert the size in the shader so a mismatch fails the build:
-
-```metal
-#include <metal_stdlib>
-using namespace metal;
-
-struct Particle {
-    packed_float3 position;   // 12 bytes, 4-byte aligned
-    float         radius;     // completes the first 16 bytes
-    float3        velocity;   // 16 bytes, 16-byte aligned
-};
-static_assert(sizeof(Particle) == 32, "must match the CPU-side struct");
-```
-
-Two more contracts from the MSL 4.1 spec: a pointer argument is assumed aligned to its
-pointee's natural alignment, so a misaligned bind offset is undefined; and separate
-`device` buffer arguments to one function are assumed not to overlap, so binding two
-overlapping ranges of one `MTLBuffer` to two arguments breaks the compiler's
-assumptions. Constant-buffer bind offsets must also meet the per-family minimum
-alignment in the Feature Set Tables (4 B on Apple GPUs; the Simulator needs 256 B).
 
 ## Lifetime: release only after the GPU is done
 
@@ -313,10 +271,9 @@ final class ZoneResidency {
   format. A layout-changing view needs `.pixelFormatView` on the parent, which costs
   lossless compression, so prefer a swizzle or an sRGB/linear view where one fits.
 - Model I/O loads every USD texture as linear `.rgba8Unorm`, base color included; the fix is
-  a `.rgba8Unorm_srgb` view of the base color only. *Metal by Tutorials* adds
-  `.pixelFormatView` for that view because the Simulator's validation rejected it
-  without. The `pixelFormatView` symbol page says an sRGB-only view doesn't need the
-  flag, and the docs win: leave it off on devices and keep the lossless compression.
+  a `.rgba8Unorm_srgb` view of the base color only. The Simulator's validation has
+  rejected that view without `.pixelFormatView`, but the symbol page says an sRGB-only
+  view doesn't need the flag. Leave it off on devices to keep lossless compression.
 - **`MTLTextureViewPool`** (Metal 4, Apple7 and later) makes lightweight views that
   aren't full `MTLTexture` objects. A pool from `makeTextureViewPool(descriptor:)` owns a
   contiguous range of `MTLResourceID`s that starts at `baseResourceID`, so slot *k* is
@@ -615,9 +572,8 @@ and can't be render targets.
 
 ## Maintaining older code: Metal 3
 
-The Metal 3 path applies on GPU families below Apple7 (A13 and earlier; Apple6 is the
-last Metal 3-only family) and on any OS release before 26.0. Gate at runtime: OS first,
-then family, and pick one resource strategy for the whole renderer.
+`../SKILL.md` says when the Metal 3 path applies. Pick one resource strategy for the whole
+renderer.
 
 Snippets in this section compile at the file's macOS 26.0 floor; they are not compile-checked against earlier OS releases.
 

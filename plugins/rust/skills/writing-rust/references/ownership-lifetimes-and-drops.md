@@ -130,18 +130,8 @@ Only **lifetime** bounds are implied: `fn f<'a, T>(x: &'a T)` gets `T: 'a` for f
 
 ## Smart pointers and interior mutability
 
-| Need | Use |
-|---|---|
-| Heap allocation, recursive type, trait object, cheap move of a large value | `Box<T>` |
-| Shared ownership, one thread | `Rc<T>`; with mutation `Rc<RefCell<T>>` |
-| Shared ownership across threads | `Arc<T>`; with mutation `Arc<Mutex<T>>`, `Arc<RwLock<T>>`, or atomics |
-| Mutate a `Copy` value through `&` | `Cell<T>` (never hands out a reference; `Cell::update` since 1.88) |
-| Mutate through `&` with runtime-checked borrows | `RefCell<T>`; a conflicting borrow panics `RefCell already borrowed` |
-| Initialise once | `OnceCell` / `OnceLock` |
-| Initialise lazily from one closure | `LazyCell` / `LazyLock` (1.80) |
-| A back-reference that must not keep its target alive | `Weak<T>` (`Rc::downgrade`, `upgrade()` returns `Option`) |
-
+- Use `OnceCell` / `OnceLock` when the value arrives at run time, and `LazyCell` / `LazyLock` (1.80) when one closure computes it.
+- `Cell::update` is stable since 1.88. A conflicting `RefCell` borrow panics `RefCell already borrowed`.
 - Write `Rc::clone(&a)` and `Arc::clone(&a)`, not `a.clone()`, so reference-count bumps stand out from deep clones.
-- `RefCell`, `Cell` and `Rc` are not `Sync`; `Rc` is not `Send`. The thread-safe counterpart of `Rc<RefCell<T>>` is `Arc<Mutex<T>>`.
 - Interior mutability is a last resort in the docs' words. Legitimate uses: shared state inside `Rc`/`Arc`, caches behind logically immutable methods, and test mocks whose trait methods take `&self` (do not change a production trait to `&mut self` for a test).
 - Deref coercion applies in exactly three cases: `&T` → `&U` when `T: Deref<Target = U>`; `&mut T` → `&mut U` when `T: DerefMut<Target = U>`; `&mut T` → `&U`. A shared reference never coerces to a mutable one. It chains as often as needed (`&Box<String>` → `&str`) at compile time.

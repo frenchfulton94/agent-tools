@@ -1,11 +1,8 @@
 # The import pipeline
 
-Read this when an imported asset (texture, audio, model, …) isn't behaving as
-expected, when deciding what belongs in version control, or when a headless
-CI step needs to force a reimport rather than relying on the editor to have
-done it. The `.import` file's own field-level format isn't part of this
+The `.import` file's own field-level format isn't part of this
 plugin's vendored doc slice, so treat the field names below as standard
-Godot 4.x engine behavior rather than a measurement from this plan; the parts
+Godot 4.x engine behavior rather than a measurement; the parts
 about what belongs in version control are read directly off
 `${CLAUDE_PLUGIN_ROOT}/godot-docs/best_practices/version_control_systems.rst`.
 
@@ -66,24 +63,13 @@ the next time the project is opened (or reimported headlessly), Godot
 regenerates it from the source assets and their `.import` sidecars.
 
 The same guidance does **not** list `.import` files for exclusion, and two
-separate things are lost if one goes missing. First, unlike a `.uid`
-sidecar's path-derived determinism, a deleted `.import` sidecar is **not**
-guaranteed to regenerate the same UID on reimport — measured alternating
-between two different values across repeated delete-and-reimport cycles on
-the same asset (see `uid-and-identity.md`). A scene that still names the
-asset's unchanged `path=` keeps loading regardless, since Godot falls back to
-the path when the UID doesn't match — and anything resolving that asset
-*purely* by `uid://` is exposed to the churn too, but only on a fresh clone
-or CI checkout. `.godot/uid_cache.bin` (itself gitignored, inside `.godot/`)
-accumulates historical UID→path mappings rather than replacing them, so a
-bare `uid://` load kept working in whatever local session did the reimport;
-it's the checkout that never had that cache built up which actually sees the
-stale UID resolve to nothing. Second, and independent of
-UID continuity, a missing `.import` file loses the `[params]` block: any
-non-default import setting — a specific compression mode, disabled
-mipmaps, a particular texture filter — resets to that importer's defaults on
-regeneration, silently, with no error. Commit `.import` files; gitignore
-`.godot/`.
+separate things are lost if one goes missing. First, the regenerated UID may
+differ, which breaks anything that resolves the asset purely by `uid://` on a
+fresh clone or CI checkout (`uid-and-identity.md` has the measurement).
+Second, the `[params]` block is gone: any non-default import setting — a
+specific compression mode, disabled mipmaps, a particular texture filter —
+resets to that importer's defaults on regeneration, silently, with no error.
+Commit `.import` files; gitignore `.godot/`.
 
 ## What triggers a reimport
 

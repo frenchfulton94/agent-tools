@@ -3,7 +3,7 @@
 
 # Transitions and Matched Geometry
 
-Mechanics only: how `transition(_:)`, custom `Transition`s, `matchedGeometryEffect`, and navigation/zoom transitions actually work — their insertion/removal contract, their signatures, and their concrete failure modes. This file does not cover content morphing *within* a single view (`Text`/SF Symbol glyph changes, `.numericText`, etc.) — that's `ContentTransition`/`contentTransition(_:)`, fully covered in `animation-fundamentals.md`. The two are frequently confused by name: `transition(_:)` animates a view *entering or leaving* the hierarchy; `contentTransition(_:)` animates a value changing *within* a view that never leaves.
+Mechanics only. `transition(_:)` animates a view *entering or leaving* the hierarchy. `contentTransition(_:)` animates a value changing *within* a view that never leaves (`Text` or SF Symbol glyph changes, `.numericText`); it is in `animation-fundamentals.md`.
 
 ## The Insertion/Removal Contract
 
@@ -33,7 +33,7 @@ If you need to animate a property on a view that stays resident the whole time, 
 
 ## `AnyTransition`: the Built-In Vocabulary
 
-`AnyTransition` is the type-erased transition value most APIs traffic in (Apple docs: `AnyTransition`). Built-in vocabulary, purely mechanical descriptions (their semantic fit — when a fade communicates something different from a slide — is judgment covered in `apple-design/references/animation-taste.md § Transition-Type Judgment`, not restated here):
+`AnyTransition` is the type-erased transition value most APIs traffic in (Apple docs: `AnyTransition`). Built-in vocabulary, purely mechanical descriptions (their semantic fit — when a fade communicates something different from a slide — is in `apple-design/references/animation-taste.md § Transition-Type Judgment`):
 
 - `.identity` — output equals input; no visual change on insertion/removal.
 - `.opacity` — interpolates alpha between transparent and opaque.
@@ -42,7 +42,7 @@ If you need to animate a property on a view that stays resident the whole time, 
 - `.scale` / `.scale(scale:anchor:)` — scales toward/away from an anchor point.
 - `.slide` — inserts from the leading edge, removes toward the trailing edge.
 - `.push(from:)` — combines a directional move with a fade.
-- `.blurReplace`, `.symbolEffect`, `.symbolEffect(_:options:)` — view-level transitions built around blur and SF Symbol replacement mechanics; distinct from `ContentTransition`'s symbol-effect case (that one morphs a symbol's glyph in place; these apply on insertion/removal of the whole view). Symbol-morphing semantics are covered in `animation-fundamentals.md`, not here.
+- `.blurReplace`, `.symbolEffect`, `.symbolEffect(_:options:)` — view-level transitions built around blur and SF Symbol replacement mechanics; distinct from `ContentTransition`'s symbol-effect case (that one morphs a symbol's glyph in place; these apply on insertion/removal of the whole view).
 
 **Combining and configuring** (Apple docs: `AnyTransition`):
 
@@ -80,7 +80,7 @@ struct RotatingFadeTransition: Transition {
 
 `AsymmetricTransition<Insertion, Removal>` is the concrete struct backing `.asymmetric(insertion:removal:)` for both `AnyTransition` and custom `Transition`s — `init(insertion:removal:)` stores one `Transition`-conforming value per direction (Apple docs: `AsymmetricTransition`).
 
-`TransitionProperties.hasMotion` exists so accessibility-aware code can ask "does this transition move things" without inspecting its implementation — matched-geometry and zoom-style transitions are exactly the kind of motion Reduce Motion targets; see `apple-design/references/accessibility.md § Reduce Motion` for the gating obligation itself, not restated here.
+`TransitionProperties.hasMotion` exists so accessibility-aware code can ask "does this transition move things" without inspecting its implementation — matched-geometry and zoom-style transitions are exactly the kind of motion Reduce Motion targets; see `apple-design/references/accessibility.md § Reduce Motion` for the gating obligation.
 
 ## `matchedGeometryEffect`: End to End
 
@@ -93,7 +93,7 @@ A namespace scopes which `id` values are allowed to match each other — two vie
 
 ### The modifier itself
 
-Confirmed against the live declaration (Apple docs: `View.matchedGeometryEffect(id:in:properties:anchor:isSource:)`):
+The declaration (Apple docs: `View.matchedGeometryEffect(id:in:properties:anchor:isSource:)`):
 
 ```swift
 nonisolated func matchedGeometryEffect<ID>(
@@ -105,11 +105,9 @@ nonisolated func matchedGeometryEffect<ID>(
 ) -> some View where ID: Hashable
 ```
 
-(Apple docs: `View.matchedGeometryEffect(id:in:properties:anchor:isSource:)`.)
-
 - `properties` restricts *which* geometry is copied: `.position`, `.size`, or the default `.frame` (both) (Apple docs: `MatchedGeometryProperties`). Restricting to `.size` alone lets two views share a growing/shrinking size while keeping independent positions (or vice versa with `.position`) — not every pairing needs full frame lock.
 - `anchor` is the `UnitPoint` used as the reference point for the shared position value — change it when the views should align by something other than their centers (e.g. `.topLeading`).
-- **`isSource` is the discipline that decides which view is authoritative.** The system computes the shared geometry from whichever view in the `id`+namespace group has `isSource: true`, and every other view in that group is driven from it (Apple docs: `View.matchedGeometryEffect(id:in:properties:anchor:isSource:)`). Confirmed verbatim from Apple's own discussion text: "If the number of currently-inserted views in the group with `isSource = true` is not exactly one results are undefined, due to it not being clear which is the source view" — exactly one source view is required at any moment several views in the same group are present; zero sources means nothing defines the shared geometry, and more than one means the two sources can disagree about what that geometry even is.
+- **`isSource` is the discipline that decides which view is authoritative.** The system computes the shared geometry from whichever view in the `id`+namespace group has `isSource: true`, and every other view in that group is driven from it (Apple docs: `View.matchedGeometryEffect(id:in:properties:anchor:isSource:)`). Apple's docs: "If the number of currently-inserted views in the group with `isSource = true` is not exactly one results are undefined, due to it not being clear which is the source view" — exactly one source view is required at any moment several views in the same group are present; zero sources means nothing defines the shared geometry, and more than one means the two sources can disagree about what that geometry even is.
 
 ### Failure modes (jump instead of animate)
 
@@ -161,7 +159,7 @@ Why this satisfies the discipline above: exactly one branch exists at a time (`i
 
 ## Zoom and Navigation Transitions
 
-`navigationTransition(_:)` sets the transition style used when a `NavigationLink` pushes its destination, or a presentation (e.g. a sheet) appears — apply it to the destination view, outside any container like a `VStack` (Apple docs: `View.navigationTransition(_:)`). Confirmed from Apple's own discussion text: "Add this modifier to a view that appears within a `NavigationStack` or a sheet, outside of any containers such as `VStack`."
+`navigationTransition(_:)` sets the transition style used when a `NavigationLink` pushes its destination, or a presentation (e.g. a sheet) appears — apply it to the destination view, outside any container like a `VStack` (Apple docs: `View.navigationTransition(_:)`).
 
 `matchedTransitionSource(id:in:)` marks the view that visually originates the transition — typically the tappable thumbnail/icon a `NavigationLink`'s label wraps (Apple docs: `View.matchedTransitionSource(id:in:)`). Same `id`+`Namespace.ID` matching discipline as `matchedGeometryEffect`, but this pair spans two independent view hierarchies (source screen, destination screen) connected only through navigation, rather than two views coexisting in one hierarchy toggled by a condition:
 
@@ -183,12 +181,10 @@ struct ContentView: View {
 }
 ```
 
-(Apple docs: `View.navigationTransition(_:)`, example confirmed from live docs.)
-
 A `.zoom(sourceID:in:)` navigation transition is conceptually a system-managed matched-geometry effect purpose-built for navigation: it interpolates the destination's frame from the source's frame the same way `matchedGeometryEffect` interpolates between two sibling views, but it's driven by push/dismiss/presentation events rather than an arbitrary `if`/`else`.
 
 **`matchedTransitionSource(id:in:configuration:)`** is the styling overload — its trailing closure receives an `EmptyMatchedTransitionSourceConfiguration` and returns anything conforming to `MatchedTransitionSourceConfiguration`, letting you apply `.background(_:)`, `.clipShape(_:)`, or `.shadow(color:radius:x:y:)` to the source so those specific visual properties interpolate smoothly during the zoom rather than snapping at either end (Apple docs: `View.matchedTransitionSource(id:in:configuration:)`, `MatchedTransitionSourceConfiguration`). Reach for it only when the source's shape/background/shadow needs to visibly morph into the destination's chrome — plain `matchedTransitionSource(id:in:)` is sufficient whenever the frame interpolation alone is enough.
 
-`NavigationTransition` is the protocol behind the `style:` argument, with built-in conforming types `AutomaticNavigationTransition` (the system default), `ZoomNavigationTransition` (via `.zoom(sourceID:in:)`), and `CrossFadeNavigationTransition` (via `.crossFade`) — a plain dissolve between source and destination with no shared-geometry interpolation at all, the right choice when there's no meaningful visual origin point to zoom from (Apple docs: `NavigationTransition`, `CrossFadeNavigationTransition`). Confirmed: `CrossFadeNavigationTransition` is currently beta across iOS, iPadOS, Mac Catalyst, tvOS, visionOS, and watchOS 27.0 — no stable-release platform yet, and notably no native macOS entry (Mac Catalyst only).
+`NavigationTransition` is the protocol behind the `style:` argument, with built-in conforming types `AutomaticNavigationTransition` (the system default), `ZoomNavigationTransition` (via `.zoom(sourceID:in:)`), and `CrossFadeNavigationTransition` (via `.crossFade`) — a plain dissolve between source and destination with no shared-geometry interpolation at all, the right choice when there's no meaningful visual origin point to zoom from (Apple docs: `NavigationTransition`, `CrossFadeNavigationTransition`). `CrossFadeNavigationTransition` needs iOS, iPadOS, Mac Catalyst, tvOS, visionOS, or watchOS 27.0, and is unavailable on native macOS.
 
 `AnyNavigationTransition` is the type-erased wrapper for dynamically choosing a `NavigationTransition` value at runtime — construct it from any conforming style (`AnyNavigationTransition(.crossFade)`, `AnyNavigationTransition(.automatic)`) when the choice depends on state rather than being fixed at the call site (Apple docs: `AnyNavigationTransition`).

@@ -31,7 +31,7 @@ Every code in the Rust 1.99 error index, as one-liners: what it means, then the 
 
 ## How to use this file
 
-- ★ marks the codes most often hit in ordinary stable code.
+- ★ marks the codes most often hit in ordinary stable code. Search for the code: a most-hit code appears in a family list as well only when there is more to say about it there.
 - The 1.99 index has 518 pages: 385 current codes, 130 retired, and 5 internal to the compiler (E0208, E0640, E0711, E0717, E0789; never emitted for normal code).
 - rustc 1.97.1 still treats as live 7 codes that the 1.99 docs list as retired: **E0232, E0517, E0537, E0552, E0693, E0718, E0734** (measured: `rustc --explain` on all 518 codes; E0517, E0552 and E0693 also reproduced). Accept either the old or the new code for those.
 - A code you remember may now be retired and folded into another. Check [the retired list](#retired-codes-and-where-each-went) before you conclude that the compiler is wrong.
@@ -50,7 +50,7 @@ Every code in the Rust 1.99 error index, as one-liners: what it means, then the 
 | E0594★ | cannot assign to `p.x`, which is behind a `&` reference | Take `&mut`, or use interior mutability |
 | E0384★ | cannot assign twice to immutable variable `x` | `let mut`, or shadow |
 | E0597★ | `x` does not live long enough | Move the owner to an outer scope, or store owned data |
-| E0716★ | temporary value dropped while borrowed | Bind the temporary with `let` first (the compiler's help shows this) |
+| E0716★ | temporary value dropped while borrowed | Bind the temporary with `let` first (the compiler's help shows this). `let r = &temp();` extends the temporary; `let r = f(&temp());` does not |
 | E0515★ | cannot return reference to local variable `s` · cannot return value referencing local variable `v` | Return owned data (`String`, `into_iter()`) |
 | E0373★ | closure may outlive the current function, but it borrows `v`, which is owned by the current function | `move`, or `std::thread::scope` to borrow |
 | E0521★ | borrowed data escapes outside of function · …outside of closure | Owned or `'static` data for `thread::spawn`; or scoped threads |
@@ -58,7 +58,7 @@ Every code in the Rust 1.99 error index, as one-liners: what it means, then the 
 | E0308★ | mismatched types | Read the expected/found pair; check for a trailing `;` on the tail expression |
 | E0282★ | type annotations needed for `Vec<_>` | Annotate the binding or turbofish |
 | E0283★ | type annotations needed (note: "the type must implement `FromIterator<i32>`") | Several impls fit (`collect`, `into`): name the target type |
-| E0284 | type annotations needed (note: "cannot satisfy `<_ as FromStr>::Err == _`") | `let n: i32 = s.parse()?` or `parse::<i32>()` |
+| E0284 | type annotations needed (note: "cannot satisfy `<_ as FromStr>::Err == _`") | `let n: i32 = s.parse()?` or `parse::<i32>()`. Also `into()` in arithmetic: bind it with a concrete type |
 | E0277★ | `S` doesn't implement `Debug` · the trait bound `X: Y` is not satisfied · `Rc<i32>` cannot be sent between threads safely · the `?` operator can only be used in a function that returns `Result` or `Option` … | Implement or derive the trait, or add the bound to the generic |
 | E0599★ | no method named `go` found for struct `S` in the current scope · no associated function or constant named `new` found for struct `S` | Import the trait (help: "trait `T` which provides `go` is implemented but not in scope"), satisfy the impl's bounds |
 | E0609★ | no field `b` on type `S` | Fix the name, or unwrap the `Option`/`Box` first |
@@ -86,7 +86,7 @@ Every code in the Rust 1.99 error index, as one-liners: what it means, then the 
 | E0107★ | enum takes 1 generic argument but 2 generic arguments were supplied | Supply exactly the declared count |
 | E0015★ | cannot call non-const function `g` in constants | `const fn` callee, or `LazyLock` |
 | E0728★ | `await` is only allowed inside `async` functions and blocks | Make the enclosing fn or closure `async` |
-| E0133★ | call to unsafe function `g` is unsafe and requires unsafe block | `unsafe {}`. In edition 2024 it also appears as a *warning* inside `unsafe fn` bodies (`unsafe_op_in_unsafe_fn`) |
+| E0133★ | call to unsafe function `g` is unsafe and requires unsafe block | `unsafe {}`. In edition 2024 it also appears as a *warning* inside `unsafe fn` bodies (`unsafe_op_in_unsafe_fn`), where ≤2021 is silent |
 | E0658★ | use of unstable library feature `str_as_str` | Use a stable alternative. Often the code needs a newer toolchain, not nightly |
 | E0423 | expected function, found macro `println` | `println!` (also `Foo()` on a braced struct, `a.b` for a module path) |
 
@@ -108,28 +108,17 @@ Patterns and measured fixes are in `borrow-checker-patterns.md`.
 - E0161 — moving an unsized value (by-value `self` on `Box<dyn Trait>`) — `&self`, or `self: Box<Self>`.
 - E0373★ — closure or async block may outlive borrowed locals — `move`/`async move`; `thread::scope` to borrow. Joining the thread does not satisfy the checker.
 - E0381 — use of a possibly-uninitialized variable — initialize on every path.
-- E0382★ — use after move (also moved in an earlier loop iteration, into a closure, by `for x in v`) — borrow, clone, `Copy`, `Rc`/`Arc`.
-- E0384★ — assign twice to an immutable binding — `let mut` or shadow.
-- E0499★ — two simultaneous `&mut` — sequence them, split borrows, indices.
 - E0500 — closure needs unique access to an already-borrowed variable — create the closure after the borrow ends.
 - E0501 — variable used while a closure holding a unique borrow is live — call or drop the closure first. (1.97.1 often reports this case as E0502 instead.)
-- E0502★ — `&mut` while `&` is live, or the reverse — end the first borrow, copy out, reorder.
 - E0503 — value used while mutably borrowed — finish with the `&mut` first.
-- E0505★ — move while borrowed — move after the borrow's last use.
-- E0506★ — assign to a borrowed place — end the borrow first.
 - E0507★ — move out of a borrow (`&`, `&mut`, index, `RefCell::borrow()`, `Rc`, an `Fn` capture) — borrow, clone, `Option::take`, `mem::take`/`replace`.
 - E0508 — move out of an array by index — borrow, clone, destructure, or `into_iter()`.
 - E0509 — move a field out of a type that implements `Drop` — `mem::take` on the field, or `Option` + `take()`.
 - E0510 — matched place assigned or `&mut`-borrowed inside a match guard — move the mutation into the arm body.
-- E0515★ — return a reference to a local or temporary — return owned data.
 - E0521★ — borrowed data escapes the closure or function — drop the closure-parameter type annotation (`|el: &str|` introduces a fresh lifetime); owned data for `spawn`.
 - E0524 — one variable needing unique access in two live closures — run them in turn, or `Rc<RefCell>`.
-- E0525 — closure is `FnOnce`/`FnMut` where `Fn` is required — stop moving or mutating the capture, or loosen the bound.
 - E0594★ — assign through `&` or to a non-`mut` binding — `let mut`, `&mut`, `FnMut`, interior mutability.
-- E0596★ — `&mut` borrow of a non-`mut` binding, including calling a mutating closure — add `mut`.
-- E0597★ — borrowed value does not live long enough — move the owner outward or store owned data.
 - E0713 — borrow of data owned by a `Drop` type outlives that value — take `&'a mut S<'a>`, or drop the `Drop` impl.
-- E0716★ — temporary dropped while borrowed — bind with `let`. `let r = &temp();` extends the temporary; `let r = f(&temp());` does not.
 
 ## 2. Lifetimes and outlives
 
@@ -150,11 +139,9 @@ Patterns and measured fixes are in `borrow-checker-patterns.md`.
 - E0496 — inner lifetime shadows an outer one — rename.
 - E0581 — fn-pointer lifetime only in the return type — use it in an argument, or `'static`.
 - E0582 — HRTB lifetime only in an associated-type binding or return — use it in an input.
-- E0621★ — signature lifetimes do not match the data flow — give the parameter the return's lifetime.
 - E0623 — value of one lifetime flows into an unrelated one — add `'a: 'b`, or use one lifetime.
 - E0637 — `'_` declared as a parameter, or `&T` without a lifetime where elision is not allowed (`Item = &u32`) — named lifetime or `for<'a>`.
 - E0657 — `impl Trait` capturing a higher-ranked lifetime — restructure with a named type.
-- E0700★ — hidden type captures a lifetime missing from the bounds — edition ≤2021 only (2024 captures every in-scope lifetime), or a `use<..>` list that omits it — add `+ use<'x>`.
 - E0726 — elided lifetime in a path type in an `async fn` parameter — `Content<'_>`.
 - E0747 — generic arguments out of order — lifetimes first.
 - E0794 — explicit argument for a late-bound lifetime — remove it.
@@ -169,7 +156,6 @@ Patterns and measured fixes are in `borrow-checker-patterns.md`.
 - E0276 — impl method adds bounds the trait lacks — remove them, or add to the trait.
 - E0277★ — trait bound not satisfied — implement it, or declare the bound on the generic. A generic body is checked against its signature only, so every bound it uses must be declared. Bounds on a struct are not implied for fns taking it (only lifetime bounds are). Read the `required for X to implement Y` notes; the last one names the real missing impl.
 - E0271★ — associated-type mismatch (`T: Trait<Assoc = u32>` given `&str`; most often an iterator's `Item`) — make the bound and the impl agree.
-- E0283★ — several impls fit (`collect`, `into`, `sum`) — annotate or turbofish.
 - E0391 — query cycle (supertraits `A: B`, `B: A`) — break the cycle.
 - E0404 — non-trait used as a bound (struct, or a type alias of a trait) — use a real trait or a supertrait with a blanket impl.
 - E0405 — trait not in scope — import it or fix the spelling.
@@ -179,10 +165,8 @@ Patterns and measured fixes are in `borrow-checker-patterns.md`.
 
 ## 4. Implementing a trait: signature conformance
 
-- E0046★ — missing required items — add them.
 - E0049 — wrong number of generic params on an impl method — match the trait.
 - E0050 — wrong number of fn params — match the trait.
-- E0053★ — param types or receiver mutability differ — copy the trait signature.
 - E0185 / E0186 — impl has a receiver where the trait has none, or the reverse — match.
 - E0201 — duplicate associated item in one impl — rename.
 - E0323 / E0324 / E0325 — impl item is a different kind (const, method, type) than the trait's — match.
@@ -199,9 +183,7 @@ Patterns and measured fixes are in `borrow-checker-patterns.md`.
 ## 5. Coherence, orphan rule, special traits
 
 - E0116 — inherent impl on a foreign type, also through a `type` alias — extension trait or newtype.
-- E0117★ — orphan rule: foreign trait for foreign types — newtype, or local trait.
 - E0118 — inherent impl on a non-nominal type (`impl<T> T`) — trait with blanket impl.
-- E0119★ — overlapping impls — remove the overlap (specialization is unstable).
 - E0184 — `Copy` and `Drop` on one type — not allowed.
 - E0197 / E0198 / E0199 — `unsafe` on an inherent impl, a negative impl, or a safe trait's impl — remove `unsafe`.
 - E0200 — safe impl of an `unsafe trait` (`Send`, `Sync`) — `unsafe impl`.
@@ -225,7 +207,6 @@ Patterns and measured fixes are in `borrow-checker-patterns.md`.
 - E0225 — more than one non-auto trait (`dyn Read + Write`) — supertrait `trait RW: Read + Write {}` with blanket impl. Auto traits (`+ Send + Sync`) are fine.
 - E0393 — `dyn A` where `A<T = Self>` — `dyn A<i32>`.
 - E0719 — associated type specified twice — remove one.
-- E0746★ — `dyn Trait` as a return type — `impl Trait`, `Box<dyn Trait>`, or an enum.
 - E0782 — trait object without `dyn` — `dyn Trait`. Hard error since edition 2021.
 - E0804 — pointer cast adds an auto trait to `dyn` (`as *const (dyn Any + Send)`) — not allowed with `as`. Emitted on 1.97.1.
 
@@ -246,11 +227,8 @@ Patterns and measured fixes are in `borrow-checker-patterns.md`.
 - E0054 — `x as bool` — `x != 0`.
 - E0055 — auto-deref hit the recursion limit — break the `Deref` loop.
 - E0057 — closure called with the wrong number of arguments — match its arity.
-- E0061 — wrong number of fn arguments — pass exactly N; Rust has no defaults.
 - E0067 / E0070 — `+=` or `=` to a non-place — assign to a variable, field, index, or `*deref`.
 - E0069 — `return;` in a fn returning a value — return one.
-- E0282★ — type annotations needed — annotate or turbofish (`collect::<Vec<_>>()`).
-- E0284 — return-type-generic result cannot be inferred (`parse()`, `into()` in arithmetic) — bind with a concrete type. The Book's `"42".parse()` example is E0284, not E0282.
 - E0308★ — mismatched types: wrong argument, non-`bool` condition (no truthiness), trailing `;` making the tail `()` (label: "implicitly returns `()`"), `if` without `else`, `&String` vs `&str`, `Option<T>` vs `T`, two `impl Trait`s being distinct opaque types, a fn item vs a fn pointer.
 - E0317 — `if` without `else` where a value is needed — add `else`.
 - E0368 — compound op unsupported (implementing `Add` does not give `+=`) — implement `AddAssign`.
@@ -262,7 +240,6 @@ Patterns and measured fixes are in `borrow-checker-patterns.md`.
 - E0606 — incompatible cast (`&u8 as u32`) — deref first.
 - E0607 — thin to wide pointer cast — `ptr::slice_from_raw_parts`.
 - E0608 — indexing a type without `Index` — `.0`/`.field`, or implement `Index`.
-- E0609★ — no such field — fix the name, or reach through the wrapper.
 - E0610 — field access on a primitive — wrong type.
 - E0614 — `*x` on a non-`Deref` type — remove the `*`.
 - E0615 — method used like a field — add `()`.
@@ -281,12 +258,10 @@ Patterns and measured fixes are in `borrow-checker-patterns.md`.
 - E0403 — same generic name declared twice (including a method shadowing the impl's `T`) — rename.
 - E0415 / E0416 — duplicate parameter name, or the same name bound twice in one pattern — rename.
 - E0422 — struct-literal syntax on an unknown name — define or import it.
-- E0423 — name in the wrong namespace (`println("")`, `Foo()` on a braced struct, `a.b` for a path) — fix the syntax.
 - E0425★ — unresolved value **or type** name (`fn f(x: T)` without `<T>` is E0425 on 1.97.1) — declare, import, or make `pub`.
 - E0426 — undeclared loop label — declare it.
 - E0428 — name defined twice in one namespace — rename.
 - E0432★ — unresolved import. Since 2018, `use` paths are relative to the current module unless they start with a crate name, `crate::`, `self::`, or `super::`. In a workspace, each member declares its own dependencies.
-- E0433★ — unresolved path prefix: `HashMap::new()` without `use` reports "cannot find type `HashMap` in this scope"; an unknown module reports "cannot find module or crate `x` in this scope" — `use` it, or add the dependency.
 - E0434 — inner `fn` uses a local of the outer fn — closure, or `const`.
 - E0531 — unknown tuple struct or variant in a pattern — import it.
 - E0573 — non-type where a type is expected (a variant as a return type) — use the enum type.
@@ -303,17 +278,12 @@ Patterns and measured fixes are in `borrow-checker-patterns.md`.
 - E0449 — visibility qualifier where not allowed (enum variants, trait items, trait impl items) — remove it.
 - E0451 — struct literal sets private fields — constructor.
 - E0577 — `pub(in path)` where the path is not a module — name a module.
-- E0603★ — private item used outside its module — `pub`, `pub(crate)`, or a re-export.
-- E0616 — private field — getter or `pub`.
-- E0624 — private method — `pub`. See the most-hit table for the misleading `Option` case.
 - E0639 — constructing a foreign `#[non_exhaustive]` struct with a literal — use its constructor.
 - E0704 — malformed `pub(foo)` — `pub(in crate::foo)`, `pub(crate)`, `pub(super)`, `pub(self)`.
 - E0742 — `pub(in path)` naming a non-ancestor — name an ancestor.
 
 ## 11. Patterns and match
 
-- E0004★ — non-exhaustive `match` — add arms or `_`.
-- E0005★ — refutable pattern in `let` — `let … else`, `if let`, `match`.
 - E0023 — wrong number of fields in a tuple-variant pattern — one per field, or `..`.
 - E0025 / E0026 / E0027 — field bound twice, nonexistent field, or fields omitted in a struct pattern — fix; `..` for the rest.
 - E0029 — range pattern on a non-number (`"a"..="z"`) — use a guard.
@@ -325,7 +295,7 @@ Patterns and measured fixes are in `borrow-checker-patterns.md`.
 - E0527 / E0528 / E0529 — slice pattern length wrong, too long, or on a non-slice — match the length or add `..`.
 - E0530 — binding shadows a variant, struct, `static`, or associated const — rename, or add `(_)`.
 - E0532 / E0533 / E0769 — pattern kind differs from the item (unit vs tuple vs struct variant, method path) — use the right form.
-- E0638 — exhaustive match of a foreign `#[non_exhaustive]` enum or struct — `_ =>` or `..`.
+- E0638 — destructuring a foreign `#[non_exhaustive]` struct or variant without `..` — add `..`. An exhaustive match of a foreign `#[non_exhaustive]` enum is E0004: add `_ =>`.
 - E0730 — matching an array of generic length — match a slice.
 
 ## 12. Struct and enum definition and construction
@@ -348,9 +318,7 @@ Patterns and measured fixes are in `borrow-checker-patterns.md`.
 
 ## 13. Generics, const generics, const evaluation
 
-- E0015★ — non-`const` fn in a const or static — `const fn`, or `LazyLock`.
 - E0080 — const evaluation failed (overflow, divide by zero, a panic in const). In a generic, it can appear only at `cargo build`, never at `cargo check` (measured: a `const { assert!(N > 0) }`-style associated const).
-- E0107★ — wrong number of generic arguments — match the declaration.
 - E0109 — generic arguments on a type that takes none — remove them.
 - E0121 — `_` in an item signature — write the type.
 - E0128 — a default names a later parameter — reorder.
@@ -385,7 +353,6 @@ Patterns and measured fixes are in `borrow-checker-patterns.md`.
 - E0045 — C-variadic `...` on a non-C ABI — `extern "C"` only.
 - E0060 — variadic fn called with fewer than its fixed params — pass them.
 - E0130 — pattern as a parameter in a foreign fn — plain name.
-- E0133★ — unsafe op outside `unsafe {}` — wrap it. Inside an `unsafe fn` body, 2024 warns (lint `unsafe_op_in_unsafe_fn`, still code E0133); ≤2021 is silent.
 - E0472 — `asm!` unsupported on the target (E0658 instead means support is in progress).
 - E0512 — `transmute` between differently-sized or generically-sized types — same sizes, or `ptr::read`.
 - E0566 / E0587 / E0588 / E0589 / E0634 — conflicting or invalid repr hints (`packed` with `align`, `align` not a power of two) — one valid hint.
@@ -412,7 +379,6 @@ Patterns and measured fixes are in `borrow-checker-patterns.md`.
 - E0565 — literal where an identifier is expected (`#[repr("C")]`) — `#[repr(C)]`.
 - E0602 — unknown lint on the command line — fix the name. An unknown lint in an attribute is the `unknown_lints` warning instead.
 - E0648 — NUL in `#[export_name]` — remove it.
-- E0658★ — unstable feature or library API — stable alternative or newer toolchain.
 - E0710 — unknown tool in a scoped lint (`clipy::x`) — `clippy::`, `rustdoc::`.
 - E0725 — feature not in `-Z allow-features` — remove.
 - E0774 / E0777 — `derive` on a non-ADT, or a string in `derive("Clone")` — fix.

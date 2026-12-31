@@ -1,6 +1,6 @@
 ---
 name: writing-rust
-description: Writes and reviews Rust against the current language and standard library — edition 2024 rules, ownership, borrowing, lifetimes and drop order, traits and generics, patterns, error-handling design, smart pointers, concurrency and async, unsafe code and undefined behaviour, macros, modules, and which std API to reach for, including APIs stabilised since 1.80. Use when the user is writing, refactoring, or reviewing Rust code, migrating a crate to edition 2024, choosing between Rust idioms or std types, or asks whether a Rust feature or std method exists or is stable yet. Also use for symptoms of stale Rust knowledge or edition semantics — code that built on edition 2021 but fails on 2024, an `extern` block or `#[no_mangle]` suddenly rejected, a `static mut` reference denied, a lock or `RefCell` borrow released earlier or later than expected, an `impl Trait` return that now keeps its argument borrowed, `lazy_static!` or `cfg_if!` in new code, or a pattern with `ref` or `mut` that stopped compiling.
+description: Writes and reviews Rust against the current language and standard library — edition 2024, ownership and drop order, traits and patterns, error-handling design, threads and async, unsafe code and undefined behaviour, macros and modules, and std APIs stabilised since 1.80. Use when writing, refactoring, or reviewing Rust, choosing between idioms or std types, migrating a crate to edition 2024, or asking whether a language feature or std method is stable yet or replaces a crate such as `lazy_static`. Also use when code changes between editions - an `extern` block, `static mut` reference, or pattern newly rejected, or a lock or `RefCell` borrow released earlier or later than expected. To read a compiler diagnostic, prefer `fixing-rust-compile-errors`.
 license: MIT
 ---
 
@@ -53,7 +53,7 @@ Versions are the release that stabilised the item. Each was compiled on 1.97.1 u
 
 **Language**
 
-- **`if let` guards in `match` arms** are stable since 1.95 on **every** edition, including chains: `Some(n) if let Some(m) = f(n) && m > 4 => ..`. The Book's claims that guards exist only as boolean `match` guards, and that `if let Ok(age) = age && age > 30` cannot be written, are both stale.
+- **`if let` guards in `match` arms** are stable since 1.95 on **every** edition, including chains: `Some(n) if let Some(m) = f(n) && m > 4 => ..`.
 - **`cfg_select!`** (1.95) replaces the `cfg-if` crate, in item and expression position: `let os = cfg_select! { unix => "unix", _ => "other" };`. `#[cfg(true)]` and `#[cfg(false)]` work since 1.88. cfg'd-out code must still parse.
 - **Raw borrows** `&raw const place` / `&raw mut place` (1.82) replace `addr_of!` and `&x as *const _`. They are required for `#[repr(packed)]` fields (`&p.field` is error E0793) and for fields of uninitialised memory.
 - **Precise capturing** `impl Trait + use<'a, T>` (1.82; in traits since 1.87). The list must name every in-scope type and const parameter.
@@ -96,13 +96,13 @@ Versions are the release that stabilised the item. Each was compiled on 1.97.1 u
 Read at most the file the question touches.
 
 - `references/edition-2024.md` — when migrating a crate, or when code behaves differently between editions. Every 2024 change with before/after code, its lint and default level, what `cargo fix --edition` does and does not fix, and the 2018/2021 changes still seen in old code.
-- `references/ownership-lifetimes-and-drops.md` — when a borrow error looks like a design problem, or when drop timing matters (locks, `RefCell`, guards). Temporary scopes and lifetime extension, drop order, two-phase borrows, moving out of `&mut`, closure capture rules, elision and default object lifetimes, variance, implied bounds, `impl Trait` capture, smart-pointer choice.
+- `references/ownership-lifetimes-and-drops.md` — when a borrow error looks like a design problem, or when drop timing matters (locks, `RefCell`, guards). Temporary scopes and lifetime extension, drop order, two-phase borrows, moving out of `&mut`, closure capture rules, elision and default object lifetimes, variance, implied bounds, `impl Trait` capture, smart pointers and interior mutability.
 - `references/traits-generics-and-patterns.md` — when designing trait or generic APIs or writing non-trivial patterns. Dyn compatibility, upcasting, method resolution traps, coherence and the orphan rule, `impl Trait` rules, const generics, derive bounds, and pattern semantics (binding modes, path-pattern capture, or-pattern precedence, guards, ranges, constants).
 - `references/macros-modules-and-attributes.md` — when writing `macro_rules!` or proc macros, organising modules and imports, or using `cfg`, lint, `must_use`, `non_exhaustive`, or `diagnostic` attributes.
-- `references/concurrency-and-async.md` — threads, scoped threads, channels, locks and guard lifetimes, atomics, `Send`/`Sync`, lazy statics, and async: laziness, `join` versus sequential `.await`, `select` fairness, blocking, `Pin`, async closures and async fns in traits, streams.
+- `references/concurrency-and-async.md` — when code spawns threads, shares state between them, or is async. Scoped threads, channels, locks and guard lifetimes, atomics, `Send`/`Sync`, lazy statics, and async: laziness, `join` versus sequential `.await`, `select` fairness, blocking, `Pin`, async closures and async fns in traits, streams.
 - `references/unsafe-and-ub.md` — when writing or reviewing `unsafe`, FFI, raw pointers, `MaybeUninit`, `transmute`, unions, inline or naked assembly, or `const` evaluation. The full UB list, validity invariants, aliasing, provenance APIs, FFI ABIs and unwinding, deny-by-default UB lints, Miri.
 - `references/std-recent-apis.md` — before calling a std method you are unsure exists, or when choosing between std APIs. APIs stabilised 1.80–1.97 by version, 1.98+ items, deprecations, still-unstable traps, the integer overflow families, float semantics, `str` and slice edge cases, collection choice.
-- `references/expressions-and-casts.md` — operator precedence (where it differs from C), evaluation order, `as` cast semantics, literal and array-repeat edge cases, and what `?` works on.
+- `references/expressions-and-casts.md` — when precedence, evaluation order, an `as` cast, or a literal decides the result. Operator precedence (where it differs from C), evaluation order, `as` cast semantics, literal and array-repeat edge cases, and what `?` works on.
 
 ## Neighbouring skills
 

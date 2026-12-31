@@ -1,6 +1,6 @@
 ---
 name: vite
-description: Professionally configure, use, debug, and upgrade Vite projects. Use this skill whenever a task involves Vite in any way — editing or creating vite.config.ts/js, scaffolding a frontend app (React, Vue, Svelte, Solid, etc. via create-vite), dev server issues (port, HMR, proxy, CORS), path aliases, environment variables (.env files, import.meta.env, VITE_ prefix), production builds (vite build, Rolldown, chunking, browser targets, library mode, multi-page apps), static deployment base paths, Vite plugins, SSR, or migrating between Vite majors. Trigger even when the user doesn't say "Vite" but mentions these files, commands, or errors (e.g. "npm run dev fails", "import.meta.env is undefined", "configure a proxy for my API"). Do NOT rely on training data for Vite specifics — this skill includes a live doc map because Vite changed bundlers (Rollup/esbuild → Rolldown/Oxc in v8).
+description: Configures, debugs, and upgrades Vite projects. Use when a task touches Vite, even if the user doesn't name it — scaffolding a frontend app, editing vite.config, a failing or slow dev server (port, HMR, API proxy, CORS), path aliases, .env files or an undefined import.meta.env, production builds (chunking, browser targets, library mode, multi-page apps), deploying under a base path, Vite plugins, SSR, or moving between Vite majors.
 metadata:
   version: '1.0'
   docs-verified-against: 'vite 8.1.5 (2026)'
@@ -8,28 +8,26 @@ metadata:
 
 # Vite
 
-Vite is two things: a dev server that serves your source over native ESM with on-demand
-transforms (near-instant startup, fast HMR), and a build command that bundles for
-production. `index.html` at the project root is real source code and the entry to the
-module graph — not a static file in `public/`.
-
 ## Step 0: Establish the project's Vite version, then trust live docs over memory
 
 Vite majors ship yearly with real breaking changes, and **Vite 8 replaced Rollup with
 Rolldown and esbuild with Oxc**, invalidating a lot of pre-2026 knowledge (including
 model training data and old blog posts). So before giving version-specific advice:
 
-1. Find the installed major: check `devDependencies.vite` in `package.json` (or run
-   `bun scripts/audit.ts <project-dir>` — see Scripts below — which reports this and
-   more in one shot).
-2. Match docs to the major. Current docs live at `https://vite.dev`; older majors keep
-   frozen docs at `https://v7.vite.dev`, `https://v6.vite.dev`, `https://v5.vite.dev`,
-   etc. (same paths).
-3. Fetch the relevant page instead of answering from memory whenever the question
-   touches config option names, defaults, CLI flags, plugin hooks, or anything that
-   plausibly changed between majors. `references/doc-map.md` maps every topic to its
-   URL. Append `.md` to any vite.dev page path (e.g. `https://vite.dev/guide/build.md`)
-   to get clean markdown instead of HTML; `https://vite.dev/llms.txt` is the full index.
+1. **On an existing project, run the audit first**: `bun scripts/audit.ts [project-dir]`
+   (the script is in this skill's directory; the project defaults to the working
+   directory). It is read-only and prints JSON: the installed Vite major and matching docs
+   URL, the config file, the framework plugin, the env files, whether `.gitignore` covers
+   `*.local`, tsconfig checks (`isolatedModules`, `vite/client` types), and any `VITE_`
+   variable whose name looks like a secret. Account for every warning it prints. Without
+   Bun, read the major from `devDependencies.vite` in `package.json`.
+2. **Match the docs to the major.** Current docs are at `https://vite.dev`; older majors
+   keep the same paths on a frozen host, such as `https://v7.vite.dev`.
+3. **Fetch the page instead of answering from memory** whenever the question touches
+   config option names, defaults, CLI flags, plugin hooks, or anything else that could
+   have changed between majors. `references/doc-map.md` maps each topic to its URL,
+   including the ones this file leaves out: SSR, the plugin API, backend integration,
+   platform deployment guides, and migration steps.
 
 If you can't fetch the web, say so and qualify advice with the version it applies to.
 
@@ -37,26 +35,18 @@ If you can't fetch the web, say so and qualify advice with the version it applie
 
 - Scaffold: `npm create vite@latest my-app -- --template react-ts` (templates: vanilla,
   vue, react, preact, lit, svelte, solid, qwik — each with a `-ts` variant). Requires
-  Node.js 20.19+ or 22.12+.
-- Default scripts: `dev` → `vite` (serves on port 5173), `build` → `vite build` (outputs
-  `dist/`), `preview` → `vite preview` (serves the built `dist/` on 4173 — use this to
-  verify production builds locally; never deploy the dev server).
-- Framework support comes from plugins (`@vitejs/plugin-react`, `@vitejs/plugin-vue`,
-  `@vitejs/plugin-react-swc`, community plugins for the rest). Templates preconfigure
-  them.
+  Node.js 20.19+ or 22.12+. The template sets up the framework plugin.
+- `index.html` at the project root is source code and the entry to the module graph, so it
+  does not belong in `public/`.
+- `vite` serves on port 5173. `vite preview` serves the built `dist/` on 4173; use it to
+  verify a production build locally. Neither is a production server.
 
 ## Configuration essentials
 
-Config lives in `vite.config.ts` (or `.js`) at the project root. Always use
-`defineConfig` for IntelliSense:
-
-```ts
-import { defineConfig } from 'vite';
-
-export default defineConfig({
-	plugins: [/* framework plugin here */]
-});
-```
+Read `references/config-recipes.md` before writing any of these: path aliases, a dev proxy,
+a multi-page app, library mode, `loadEnv` in the config, chunk splitting (v8 and earlier
+forms), or a base path for a subpath deploy. For the full option list and current
+defaults, fetch the config pages in `references/doc-map.md`.
 
 - **Conditional config**: export a function receiving `{ command, mode, isSsrBuild }`.
   `command` is `'serve'` in dev and `'build'` for builds. Compare optional flags
@@ -65,9 +55,6 @@ export default defineConfig({
   `.env*` only after the config resolves. If config values must depend on them, call
   `loadEnv(mode, process.cwd(), '')` explicitly. This is a top source of "my env var is
   undefined in vite.config" confusion.
-- For the full option list and current defaults, fetch the config reference pages in
-  `references/doc-map.md`. For working examples of aliases, proxy, multi-page, library
-  mode, and chunk splitting, read `references/config-recipes.md`.
 
 ## Environment variables and modes
 
@@ -84,7 +71,6 @@ staging` loads `.env.staging` but still builds with `NODE_ENV=production` (so
   not to switch dev/prod behavior.
 - `import.meta.env.*` is statically replaced at build time — dynamic access like
   `import.meta.env[key]` won't be replaced. In HTML, use `%VITE_X%` syntax.
-- Built-ins: `MODE`, `DEV`, `PROD`, `BASE_URL`, `SSR`.
 
 ## TypeScript
 
@@ -127,8 +113,7 @@ correct — another reason Step 0 matters.
 
 ## Debugging workflow
 
-1. Reproduce with the exact command and read the full error — Vite errors usually name
-   the offending file/import.
+1. Reproduce with the exact command that failed.
 2. Classify: dev-only (pre-bundling, HMR, proxy), build-only (Rolldown, targets,
    chunking), or both (resolution, env, plugins).
 3. For dep/pre-bundling weirdness (stale imports, "outdated optimize dep"), delete
@@ -138,8 +123,10 @@ correct — another reason Step 0 matters.
    and other canonical issues with canonical answers.
 5. Useful flags: `vite --debug`, `vite --debug transform` (find slow files),
    `vite --profile` (CPU profile), `vite build --debug`.
+6. The fix is done when the command from step 1 succeeds. For a build-only problem, also
+   check the result with `vite preview`.
 
-## Performance defaults for professional setups
+## Performance
 
 - Write explicit import extensions (`./Component.tsx` not `./Component`) and avoid
   barrel `index.ts` re-export files — both multiply resolution/transform work.
@@ -147,22 +134,3 @@ correct — another reason Step 0 matters.
 - Keep `buildStart`/`config` plugin hooks cheap; audit slow community plugins with
   `vite --debug plugin-transform` or `vite-plugin-inspect`.
 - Prefer plain modern CSS over Sass/Less when possible.
-
-## Scripts
-
-- **`scripts/audit.ts`** — read-only project audit. Run
-  `bun scripts/audit.ts [project-dir]` (defaults to cwd). Prints JSON to stdout:
-  installed Vite major + matching docs base URL, config file found, framework plugin,
-  env files present, whether `.gitignore` covers `*.local`, tsconfig checks
-  (`isolatedModules`, `vite/client` types), and any `VITE_` vars whose names look like
-  secrets. Run it at the start of any task on an existing project — it replaces
-  four or five manual file inspections and its warnings are your checklist.
-
-## References
-
-- **`references/doc-map.md`** — topic → live vite.dev URL map with fetch guidance.
-  Read it whenever you need details not in this file (config option specifics, SSR,
-  backend integration, plugin API, deployment guides, migration steps).
-- **`references/config-recipes.md`** — copy-adaptable `vite.config.ts` recipes:
-  path aliases, dev proxy, multi-page apps, library mode, loadEnv-in-config, chunk
-  splitting (v8 and pre-v8 forms), base path for subpath deploys.

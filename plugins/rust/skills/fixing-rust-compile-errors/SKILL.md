@@ -1,6 +1,6 @@
 ---
 name: fixing-rust-compile-errors
-description: Diagnoses and fixes rustc and Cargo build errors and warnings on current stable Rust — reading diagnostics and their notes, error codes (current, retired, and renamed), the order in which errors surface, borrow-checker errors and their standard fixes, lint levels, groups, attributes and what the common lints mean, rustc --explain, cargo fix and clippy --fix, and JSON diagnostics. Use when the user pastes a rustc or cargo error or warning, names an error code such as E0382 or E0277, asks why code does not compile, why a lint fires or will not go away, or how to silence, deny, or expect a lint. Also use for symptoms without a code - "cannot borrow as mutable", "does not live long enough", "future cannot be sent between threads safely", "the trait bound is not satisfied", new errors appearing right after others were fixed, cargo check passing while cargo build fails, a warning that #[allow] or Cargo.toml [lints] does not silence, or an error code the compiler no longer emits.
+description: Diagnoses and fixes rustc and Clippy errors and warnings — error codes (current, retired, and renamed), borrow-checker errors, lint levels, `cargo fix`, and JSON diagnostics. Use when the user pastes a compiler error or warning, names a code such as E0382, asks why Rust code does not compile, or asks what a lint means or how to silence, deny, or expect it. Also use when new errors appear after others were fixed, `cargo check` passes while `cargo build` fails, a future cannot be sent between threads safely, or an `#[allow]` or `[lints]` entry has no effect. To choose which lints to enable, prefer `linting-and-formatting-rust`.
 license: MIT
 ---
 
@@ -12,7 +12,7 @@ You already read rustc diagnostics well. This skill corrects what goes stale: wh
 
 ## Large output goes to the triage agent
 
-When a build or test run produces more than a handful of diagnostics, or fails after a dependency or toolchain change, delegate to the plugin's **`rust-build-triage`** agent rather than reading the output here. It runs cargo with JSON output, groups diagnostics by code, orders them by the phase that must be fixed first, and returns about 40 lines. Name the project directory and the failing command in the request. Fix what it returns, then run it again: more errors are normal after each round (next section).
+When a build or test run produces more than a handful of diagnostics, or fails after a dependency or toolchain change, delegate to the plugin's **`rust-build-triage`** agent rather than reading the output here. It runs cargo with JSON output, groups diagnostics by code, orders them by the phase that must be fixed first, and returns only the root causes. Name the project directory and the failing command in the request. Fix what it returns, then run it again: more errors are normal after each round (next section).
 
 For one or two errors, read them directly.
 
@@ -58,15 +58,20 @@ Measured on 1.97.1 unless marked:
 - **Not every borrow error is fixable by reshaping.** Returning a borrow from one branch and mutating in another (`if let Some(v) = map.get(&k) { return v; } map.insert(..)`) is still rejected on stable (it needs Polonius). Use the entry API.
 - **`drop(guard)` before `.await` does not make the future `Send`.** End the guard's scope with a block instead.
 
-`references/error-codes.md` has every code with its current meaning, and the retired list with where each code went.
-
 ## Borrow-checker errors
 
-Read the three labels (where the first borrow occurs, the conflicting use, and where the first borrow is "later used"). Then prefer, in order: reorder so the first borrow ends earlier; borrow disjoint parts (fields, `split_at_mut`, `get_disjoint_mut`); copy out or use indices; take ownership temporarily (`mem::take`, `mem::replace`, `Option::take`); clone. Use `Rc<RefCell<_>>` or `Arc<Mutex<_>>` only when the data really has several owners. Used to silence one error, they move the failure to a runtime panic or deadlock.
+Read the three labels: where the first borrow occurs, the conflicting use, and where the first borrow is "later used". The fix is almost always about the last one. Prefer, in order:
+
+1. Reorder or narrow, so that the first borrow ends before the conflicting use. A borrow ends at its last use, not at the end of the scope.
+2. Borrow disjoint parts: separate fields, `split_at_mut`, `get_disjoint_mut`.
+3. Copy out a small `Copy` value, or use indices instead of references.
+4. Take ownership temporarily: `mem::take`, `mem::replace`, `Option::take`.
+5. Clone, when the data is small or a copy is what the code means.
+6. Use shared ownership or interior mutability (`Rc`/`Arc`, `RefCell`/`Mutex`) only when the data really has several owners. Used to silence one error, they move the failure to a runtime panic or a deadlock.
+
+If none of these fit without contortion, the ownership design is the problem: hand off to `writing-rust`.
 
 A method call borrows the whole receiver, and a field access borrows only that field. So `self.a_mut().extend(self.b_ref())` fails while `(&mut self.a).extend(&self.b)` compiles.
-
-Read `references/borrow-checker-patterns.md` when a borrow error resists the first fix you try. It has the measured error and the fix that compiles for each recurring shape, plus the 2021-versus-2024 differences.
 
 ## Automatic fixes
 
@@ -75,7 +80,7 @@ Read `references/borrow-checker-patterns.md` when a borrow error resists the fir
   - It refuses a dirty working tree: "the working directory of this package has uncommitted changes". Pass `--allow-dirty` only after the user agrees.
   - It changes nothing while the crate has errors. `--broken-code` applies the fixes anyway.
   - `cargo fix --edition` migrates source to the next edition but leaves `edition` in `Cargo.toml` unchanged. Edit that yourself, then build again.
-- **`cargo clippy --fix`** does the same with Clippy's suggestions. Its `--help` says it implies `--all-targets`, but on 1.97.1 it fixed only the library; tests needed `--all-targets`.
+- **`cargo clippy --fix`** does the same with Clippy's suggestions as well as rustc's. Its `--help` says it implies `--all-targets`, but on 1.97.1 it fixed only the library; tests needed `--all-targets`.
 - Commit or stash first, and review the diff. A machine-applicable fix can still be the wrong design.
 
 ## Lints
@@ -85,12 +90,7 @@ Levels are `allow`, `expect`, `warn`, `force-warn` (CLI only), `deny`, `forbid`.
 - An attribute in the source beats a command-line `-D`/`-W`/`-A`. Cargo's `[lints]` table is passed as such flags, so a source `#[allow]` beats it too.
 - In `[lints]`, the order of keys is ignored. To let `unused_variables = "allow"` override `unused = "deny"`, give the group `priority = -1`.
 - `#![forbid(group)]` does not forbid: an inner `#[allow]` only warns (`forbidden_lint_groups`) and wins. Use `#![deny(warnings)]`.
-- `#[expect(lint)]` warns when the lint stops firing. Prefer it to `allow` for temporary suppressions.
-- Dependency warnings never show: Cargo passes `--cap-lints allow` to them.
 - For CI, `build.warnings = "deny"` (Cargo 1.97) fails on local warnings without `RUSTFLAGS=-Dwarnings`.
-- `rustc -W help` lists defaults without edition adjustments. `static_mut_refs` shows as warn but is deny in 2024.
-
-Read `references/lints.md` for precedence in full, edition-dependent defaults, groups, Clippy's levels, the common lints with their fixes, renamed lints, and the lints newer than 1.97.
 
 ## JSON diagnostics
 
@@ -112,8 +112,8 @@ cargo check --message-format=json 2>/dev/null | jq -r 'select(.reason=="compiler
 Read only the file the question needs.
 
 - `references/error-codes.md`: when a code is unfamiliar, seems not to match the code, or is not emitted any more. It has the most-hit codes with their 1.97.1 wording, every current code by family with its usual fix, errors that have no code, and every retired code with where it went.
-- `references/borrow-checker-patterns.md`: when a borrow, move, or lifetime error resists a first fix, or behaves differently between editions.
-- `references/lints.md`: when a lint fires unexpectedly, will not go away, or needs configuring.
+- `references/borrow-checker-patterns.md`: when a borrow, move, or lifetime error resists a first fix, or behaves differently between editions. It has the measured error and the fix that compiles for each recurring shape, including closures, threads, and futures that are not `Send`.
+- `references/lints.md`: when a lint fires unexpectedly, will not go away, or needs silencing or configuring. It has the full precedence rules, edition-dependent defaults, groups, the common lints with their fixes, renamed lints, and the lints newer than 1.97.
 
 ## Hand-offs
 

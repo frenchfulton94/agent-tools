@@ -1,21 +1,20 @@
 ---
 name: swift-testing
-description: Swift Testing framework usage and test design for Apple-platform apps - what to test at each layer of a SwiftUI app, protocol-based test doubles without mocking frameworks, and parameterized tests with #expect. Use when writing or restructuring Swift tests, deciding what deserves a test, reviewing test quality, or migrating XCTest code.
+description: Test design for Apple-platform apps with the Swift Testing framework - what to test at each layer of a SwiftUI app, hand-written protocol-based test doubles, and parameterized tests. Use when writing or restructuring Swift tests, deciding what deserves a test, faking the network, time, or storage, reviewing test quality, writing a performance test, or migrating XCTest code. Not for running an existing suite (xcode-loop).
 ---
 
 # Swift testing
 
-For the TDD process itself (red-green-refactor discipline), the superpowers
-TDD skill governs; this skill carries the Swift specifics:
-- Swift Testing syntax, suites, traits, parameterization → `references/swift-testing-framework.md`
+For the TDD process itself (red-green-refactor discipline), use the superpowers
+TDD skill if it is installed. This skill carries the Swift specifics:
+- Swift Testing syntax, suites, traits, parameterization, async tests, the XCTest migration table → `references/swift-testing-framework.md`
 - What to test per layer, and what not to → `references/what-to-test.md`
-- Doubles, controlling time/network/storage → `references/test-doubles.md`
+- Doubles, controlling time/network/storage, adding a seam to untested code → `references/test-doubles.md`
 
 Rules:
-- New tests use Swift Testing (@Test), never XCTest, unless the target already
-  standardizes on XCTest.
+- New tests use Swift Testing (`@Test`), with two exceptions that stay on
+  XCTest: a target already standardized on it, and performance or UI tests,
+  because Swift Testing has no measurement or UI-automation API.
 - Run tests via the xcode-loop skill's verified commands.
-- A test that cannot fail for a real reason gets deleted, not kept.
-- Performance tests are authored here, but diagnosing *why* the code is slow is the
-  `apple-performance` skill; note that Swift Testing has no measurement API, so
-  performance tests stay on `XCTestCase` (see `references/swift-testing-framework.md`).
+- Delete a test that cannot fail for a real reason.
+- Diagnosing *why* the code is slow is the `apple-performance` skill.

@@ -6,11 +6,10 @@ Contents:
 - [Code-block attributes](#code-block-attributes)
 - [What rustdoc does to a code block](#what-rustdoc-does-to-a-code-block)
 - [Hidden lines](#hidden-lines)
-- [Using `?`](#using-)
 - [Macros in doctests](#macros-in-doctests)
 - [Crate-wide doctest attributes](#crate-wide-doctest-attributes)
 - [Merged doctests (edition 2024)](#merged-doctests-edition-2024)
-- [cfg, visibility, and README tests](#cfg-visibility-and-readme-tests)
+- [Doctest carriers and README tests](#doctest-carriers-and-readme-tests)
 - [Working directories and direct rustdoc use](#working-directories-and-direct-rustdoc-use)
 
 ## Code-block attributes
@@ -49,20 +48,6 @@ In order:
 
 A line starting with `# ` (or a lone `#`) is compiled but not rendered. To render a literal leading `#`, write `##`: `/// ## bar # baz` renders `# bar # baz`. Only the first `#` needs escaping. A macro token `##tag` is written `###tag`.
 
-## Using `?`
-
-The generated `main` returns `()`, so a bare `?` gives E0308. Two fixes:
-
-```rust
-/// ```
-/// use std::io;
-/// let s = std::fs::read_to_string("Cargo.toml")?;
-/// # Ok::<(), io::Error>(())
-/// ```
-```
-
-The trailer must end in `(())` with no whitespace. `( () )` is not detected and fails with E0308 (measured). Alternatively, write the wrapper as hidden lines: `# fn main() -> Result<(), Box<dyn std::error::Error>> {` at the top, `# Ok(())` and `# }` at the bottom.
-
 ## Macros in doctests
 
 In 2018+ editions, a `#[macro_export]` macro is reachable by path. `mycrate::mac!()` or `use mycrate::mac;` works in a doctest with no `#[macro_use] extern crate` (measured). The book's `# #[macro_use] extern crate foo;` recipe is only needed for 2015-edition crates.
@@ -84,15 +69,12 @@ Measured on 1.97.1:
 - In a 2024 crate, untagged blocks form one merged group. Blocks tagged with another edition form their own merged group. `compile_fail`, `test_harness`, and `standalone_crate` blocks compile separately.
 - Merged and run as normal: `should_panic`, `no_run`, blocks using `?`, blocks with their own `fn main`, a single `#[macro_export]`, and blocks with inner `#![allow(...)]`.
 - Each test still runs in its own process, so global state (panic hooks, env vars) does not leak between tests.
-- In merged code, `line!()`, `file!()`, `Location::caller()`, and panic locations refer to a temporary `doctest_bundle_2024.rs` (measured: `line!()` returned 6 where standalone returned 3). Mark position-sensitive blocks `standalone_crate`.
-- When the merged compile fails, for example because two blocks `#[macro_export]` the same macro name, rustdoc silently compiles everything standalone. The output then lacks the final `merged doctests compilation took …` line.
+- Merging changes `line!()` and panic locations, and a failed merge falls back silently. SKILL.md covers both.
 - The book measured the core library at 775 s total compile time before merging against 102 s wall time after. Slow doctests in a 2024 crate with no merge line are worth investigating.
 
-## cfg, visibility, and README tests
+## Doctest carriers and README tests
 
-- `cfg!(doc)`, `cfg!(doctest)`, and `cfg!(test)` are false inside a doctest body (measured).
-- `#[cfg(doc)]` items render in docs but do not exist when doctests link the crate (E0425, measured).
-- `#[cfg(doctest)]` items exist only while rustdoc collects tests. They are neither rendered nor callable (measured). Use them as carriers:
+- `#[cfg(doctest)]` items exist only while rustdoc collects tests (see SKILL.md on cfg). Use them as carriers:
 
   ```rust
   /// ```compile_fail
@@ -108,8 +90,7 @@ Measured on 1.97.1:
   ```
 
   If the README is already the crate docs (`#![doc = include_str!("../README.md")]`), its examples run already. The `ReadmeDoctests` carrier then runs them twice (measured).
-- Doctests link against the public API only. `pub(crate)` items are E0603. Test private items with unit tests (see `testing-rust`). Doctests on items inside private modules still run (measured).
-- Only library targets have doctests. `cargo test --doc` on a binary-only package errors "no library targets found".
+- Doctests cannot reach private items. Test those with unit tests (see `testing-rust`).
 
 ## Working directories and direct rustdoc use
 

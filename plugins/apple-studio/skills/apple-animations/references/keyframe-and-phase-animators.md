@@ -3,7 +3,7 @@
 
 # Keyframe and Phase Animators
 
-For the design judgment behind choosing discrete phases over continuous keyframe tracks — and why relative phase timing outlives absolute durations — see `apple-design/references/animation-taste.md § Discrete-Phase (Keyframe) Motion`. This file covers mechanics only: how to actually write a `PhaseAnimator`, a `KeyframeAnimator`/`KeyframeTrack`, and a `TimelineView`, plus the purely technical reasons to reach for one over another.
+For the design judgment behind choosing discrete phases over continuous keyframe tracks — and why relative phase timing outlives absolute durations — see `apple-design/references/animation-taste.md § Discrete-Phase (Keyframe) Motion`. This file covers mechanics only; § Decision Block at the end chooses between the three APIs.
 
 ## PhaseAnimator: Discrete Phase Sequences
 
@@ -83,7 +83,7 @@ This uses the continuously-cycling overload — the circle pulses on a loop from
 `TimelineView<Schedule, Content>` is a container with no appearance of its own that re-invokes its `content` closure at dates produced by a `TimelineSchedule`, independent of any animation transaction — this is schedule-driven redraw, not a triggered or looping animation sequence (Apple docs: TimelineView). Each invocation hands `content` a `TimelineView.Context` (aliased as `TimelineViewDefaultContext` for the common case) carrying:
 
 - `date` — the date from the schedule that triggered this redraw.
-- `cadence` — a `TimelineView.Context.Cadence` value indicating how frequently the schedule is updating, so `content` can drop unnecessary detail at coarser cadences (e.g. hide a clock's second hand when cadence is coarser than `.seconds`) (Apple docs: TimelineViewDefaultContext). Confirmed three cases, coarse to fine: `.minutes`, `.seconds`, `.live` (Apple docs: `TimelineView.Context.Cadence`) — a view in a battery- or attention-constrained context (e.g. watchOS with the wrist lowered) may be handed a coarser cadence than its schedule's nominal update rate.
+- `cadence` — a `TimelineView.Context.Cadence` value indicating how frequently the schedule is updating, so `content` can drop unnecessary detail at coarser cadences (e.g. hide a clock's second hand when cadence is coarser than `.seconds`) (Apple docs: TimelineViewDefaultContext). Three cases, coarse to fine: `.minutes`, `.seconds`, `.live` (Apple docs: `TimelineView.Context.Cadence`) — a view in a battery- or attention-constrained context (e.g. watchOS with the wrist lowered) may be handed a coarser cadence than its schedule's nominal update rate.
 
 `TimelineSchedule` is the protocol behind the schedule argument; conforming types implement `entries(from:mode:)` to produce the sequence of dates (Apple docs: TimelineSchedule). Built-in schedules, each with a distinct mechanical cost/benefit:
 

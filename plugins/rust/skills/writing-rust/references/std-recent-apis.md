@@ -79,12 +79,12 @@ E0658 on stable: signed `div_ceil`, `div_floor`, `next_multiple_of` (`int_roundi
 - `is_multiple_of` (1.87): `0.is_multiple_of(0) == true`, `6.is_multiple_of(0) == false`, no panic (*measured*).
 - `next_multiple_of` and `next_power_of_two` panic in debug and wrap in release on overflow; use the `checked_` forms.
 - `cast_signed()` / `cast_unsigned()` (1.87) reinterpret at the same width, unlike `as`, which can change width silently.
-- `from_str_radix` and `parse` reject surrounding whitespace and `_`. `-1i32.abs()` is `-(1i32.abs())` = `-1`.
+- `from_str_radix` and `parse` reject surrounding whitespace and `_`.
 - `to_be_bytes`/`from_le_bytes` are the portable byte conversions; `_ne_bytes` is native-endian. `usize` byte arrays have target-dependent length.
 
 ## Floating point
 
-- `round` rounds half away from zero (4.5 → 5); `round_ties_even` rounds half to even. `as` float → int truncates toward zero and saturates; NaN becomes 0 (`f32::NAN as i32 == 0`, `1e20 as i32 == i32::MAX`, `-1.9 as u8 == 0`, *measured*). `to_int_unchecked` is UB on NaN, infinity or out of range.
+- `round` rounds half away from zero (4.5 → 5); `round_ties_even` rounds half to even. `to_int_unchecked` is UB on NaN, infinity or out of range; an `as` cast saturates instead (`expressions-and-casts.md`).
 - `min`/`max` ignore a single NaN; with `+0.0` and `-0.0`, either may be returned. `clamp` panics if `min > max` or either bound is NaN.
 - `signum(0.0) == 1.0` and `signum(-0.0) == -1.0`, not 0.
 - Precision of `powf`, `powi`, `exp`, `ln`, `log*`, `sin`/`cos`/`tan` and the other transcendental functions is unspecified and may differ between platforms, Rust versions, and even calls. `sqrt`, `mul_add`, `floor`, `ceil`, `round`, `trunc`, `abs`, `rem_euclid` are exact. Do not assert exact bits for the former in tests.
@@ -114,7 +114,7 @@ E0658 on stable: signed `div_ceil`, `div_floor`, `next_multiple_of` (`int_roundi
 - Fixed-size pieces: `as_chunks::<N>()` (1.88) returns `(&[[T; N]], &[T])`; `array_windows::<N>()` (1.94) yields overlapping `&[T; N]`; `as_array::<N>()` (1.93) returns `Some` only for an exact length. `chunks(0)`, `windows(0)` and `as_chunks::<0>()` panic.
 - Two mutable elements at once: `get_disjoint_mut([i, j])` (1.86) returns `Err` on overlap or out of range; or `split_at_mut`.
 - `copy_from_slice` and `clone_from_slice` panic on a length mismatch.
-- `[expr; N]` needs `Copy` or a constant (`[const { Vec::new() }; N]`); `vec![x; n]` clones `x`, so `vec![Rc::new(1); 5]` is five handles to one value.
+- `vec![x; n]` clones `x`, so `vec![Rc::new(1); 5]` is five handles to one value.
 - `Default` for arrays is implemented only up to length 32; tuple traits (`PartialEq`, `Debug`, `Hash`, …) only up to arity 12.
 
 ## Collections

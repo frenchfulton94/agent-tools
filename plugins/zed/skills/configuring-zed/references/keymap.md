@@ -4,7 +4,7 @@ Live docs (fetch for anything version-specific): key bindings `https://zed.dev/d
 
 Contents:
 
-- [Finding action names](#finding-action-names)
+- [File shape](#file-shape)
 - [Keystroke syntax](#keystroke-syntax)
 - [Contexts](#contexts)
 - [Precedence and disabling](#precedence-and-disabling)
@@ -13,13 +13,29 @@ Contents:
 - [Vim and Helix contexts](#vim-and-helix-contexts)
 - [Debugging a binding](#debugging-a-binding)
 
-## Finding action names
+## File shape
 
-Actions are namespaced like `editor::SelectLargerSyntaxNode`, `workspace::Save`, `project_panel::Open`. There is no need to recall them: the keymap editor (`cmd-k cmd-s`, or `zed: open keymap`) lists every action with its current binding, the command palette fuzzy-searches the same set, and `keymap.json` autocompletes action names as you type. The docs page above mirrors the list. Confirm the exact string before writing it — a misspelled action is accepted by the file and simply never fires.
+`keymap.json` is an array of blocks, each an optional `context` plus a `bindings` map:
+
+```json
+[
+	{
+		"context": "Editor && vim_mode == normal",
+		"bindings": {
+			"ctrl-right": "editor::SelectLargerSyntaxNode",
+			"cmd-k cmd-s": "zed::OpenKeymap",
+			"cmd-1": ["workspace::ActivatePane", 0],
+			"cmd-r": null
+		}
+	}
+]
+```
+
+An action is a bare string, or an array when it needs arguments; `null` disables a binding. Confirm the exact action name in the keymap editor (`cmd-k cmd-s`, or `zed: open keymap`), the command palette, or the action catalog above. A misspelled action is accepted by the file and simply never fires.
 
 ## Keystroke syntax
 
-Each key in `bindings` is a sequence of keypresses separated by spaces; each keypress is modifiers then a key, joined by hyphens.
+Each key in `bindings` is a sequence of keypresses separated by spaces; each keypress is modifiers then a key, joined by `-` and never `+`.
 
 Modifiers: `ctrl-`, `alt-` (option on macOS), `shift-`, `fn-`, `cmd-` / `win-` / `super-` for the platform key, and `secondary-` which resolves to cmd on macOS and ctrl elsewhere.
 

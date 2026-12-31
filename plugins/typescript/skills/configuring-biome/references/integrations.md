@@ -27,7 +27,7 @@ First-party extensions exist for VS Code (and Open VSX for VSCodium/Cursor), Zed
 
 `source.fixAll.biome` applies only safe fixes. To have an unsafe fix applied on save, make that specific rule's fix safe in `biome.json` — there is no blanket "apply unsafe fixes on save" setting.
 
-Commit this to `.vscode/settings.json` rather than leaving it to individual machines; a teammate whose default formatter is still Prettier will produce a reformat war on every save.
+Commit this file: a teammate whose default formatter is still Prettier will produce a reformat war on every save.
 
 Extension settings worth knowing:
 
@@ -109,7 +109,7 @@ The empty `entrypoint` is required for the image to work under GitLab CI.
 
 ## Git hooks
 
-Every recipe below wants `--no-errors-on-unmatched` (so a commit touching no Biome-handled file doesn't fail) and usually `--files-ignore-unknown=true` (so file types Biome doesn't handle pass silently). Using `--files-ignore-unknown=true` alone covers file types Biome supports now _and_ later; a `glob` gives tighter control. You don't need both.
+Every recipe below wants `--no-errors-on-unmatched`, so a commit touching no Biome-handled file doesn't fail. To skip other file types, use either `--files-ignore-unknown=true`, which covers the types Biome supports now _and_ later, or a `glob`, which gives tighter control. You don't need both.
 
 ### Lefthook
 
@@ -152,10 +152,10 @@ git-format-staged --formatter 'biome check --write --files-ignore-unknown=true -
 ```yaml
 repos:
   - repo: https://github.com/biomejs/pre-commit
-    rev: 'v2.0.6'
+    rev: 'v<installed-version>'
     hooks:
       - id: biome-check
-        additional_dependencies: ['@biomejs/biome@2.1.1']
+        additional_dependencies: ['@biomejs/biome@<installed-version>']
 ```
 
 Hook ids: `biome-ci`, `biome-check`, `biome-format`, `biome-lint`. The version must be pinned in `additional_dependencies` because pre-commit installs its own copy — meaning two places to bump on upgrade. Avoid that with a local hook against the project's own install:

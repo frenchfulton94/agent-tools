@@ -59,7 +59,7 @@ Work outward in this order:
 
 - Anonymous volumes are recreated on `docker compose down` and after `docker run --rm`. Name every volume that holds state.
 - The mount path must be where the process actually writes. `/var/lib/postgresql/data` for Postgres, `/var/lib/mysql` for MySQL — mounting one directory up stores nothing useful.
-- `docker compose down -v` deletes named volumes. So does `docker volume prune`.
+- `docker compose down -v` deletes named volumes. `docker volume prune` removes unused anonymous ones, and named ones too with `--all`.
 - Changing the Compose project name (usually by renaming the directory) points the project at a fresh set of volumes; the old data is still there under the old project prefix. `docker volume ls` shows both.
 
 ## Permission errors

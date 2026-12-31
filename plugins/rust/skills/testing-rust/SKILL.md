@@ -1,6 +1,6 @@
 ---
 name: testing-rust
-description: 'Writes, runs, filters, and organises Rust tests with cargo test and the libtest harness - #[test], #[should_panic], Result and ExitCode tests, #[ignore], the assert macros including assert_matches!, unit tests versus tests/ integration tests and shared helper modules, testing a binary through CARGO_BIN_EXE_*, harness = false targets, benchmarks on stable, running and filtering doctests, the test and bench profiles, code coverage, and which libtest flags are stable and which are nightly-only. Use when the user writes or debugs Rust tests, asks how to run one test or a subset, wants to see output from a passing test, has tests that pass alone but fail together, a filter that silently runs nothing, or cargo test rejecting an argument. Also use on errors such as "only accepted on the nightly compiler", "async functions cannot be used for tests", "functions using #[should_panic] must return ()", or "use of unstable library feature test", and when the user wants to benchmark without nightly.'
+description: Writes, runs, filters, and organises Rust tests with `cargo test` and libtest — unit and integration tests, shared helpers, testing a binary, running doctests, benchmarks on stable, code coverage, and which libtest flags are nightly-only. Use when the user writes or debugs Rust tests, asks how to run one test or a subset, or wants a passing test's output, a machine-readable report, or a benchmark without nightly. Also use when tests pass alone but fail together, a filter or a doctest silently runs nothing, cargo test rejects an argument ("only accepted on the nightly compiler"), or a test attribute fails to compile, as in "async functions cannot be used for tests".
 license: MIT
 ---
 
@@ -32,8 +32,6 @@ Stable on 1.97.1 (measured): `--no-capture`, `--show-output`, `--test-threads N`
 Nightly-only. Stable rejects each one with `error: The "<flag>" flag is only accepted on the nightly compiler with -Z unstable-options` and the run fails (measured): `--format json`, `--format junit`, `--shuffle`, `--shuffle-seed`, `--fail-fast` (libtest's own), `--exclude-should-panic`, `--report-time`, `--ensure-time`, `--force-run-in-process`. `-Z unstable-options` itself is rejected on stable. Do not suggest these for a stable toolchain. For machine-readable results on stable, parse the plain output or use a third-party runner.
 
 Spelling: write `--no-capture`. `--nocapture` still works on 1.97.1 without a warning, but `--help` no longer lists it and the docs call it a deprecated alias.
-
-Read `references/libtest-flags.md` for each flag's behaviour, the environment variables (`RUST_TEST_THREADS` and similar) and their status, the Cargo-side options (`--no-run`, `--no-fail-fast`, `-j`), and the output format.
 
 ## Writing tests: corrections to stale habits
 
@@ -93,9 +91,7 @@ harness = false
 
 ## Testing a binary
 
-Integration tests of a package with a `[[bin]]` get `env!("CARGO_BIN_EXE_<name>")`, the absolute path to the built binary, which Cargo builds first. `<name>` is the bin name verbatim, hyphens included: `CARGO_BIN_EXE_my-tool`. It is set only for **the same package's** binaries. Another workspace member's test fails with `` environment variable `CARGO_BIN_EXE_x` not defined at compile time `` (measured). Since Cargo 1.94 it is also set at runtime (`std::env::var`, measured). `env!("CARGO_TARGET_TMPDIR")` gives a scratch directory under `target/` for integration tests, which Cargo creates but never cleans. Logic that only lives in `src/main.rs` cannot be `use`d from `tests/`. Move it into `src/lib.rs` and keep `main` thin.
-
-Read `references/test-organisation.md` when laying out tests: unit versus integration, shared helpers in `tests/common/mod.rs`, consolidating many integration files into one binary, `harness = false` test targets, the `test`/`doctest`/`bench` target keys, and dev-dependency gotchas.
+Run the built executable through `env!("CARGO_BIN_EXE_<name>")` from an integration test of the **same package**; Cargo builds it first. Logic that lives only in `src/main.rs` cannot be `use`d from `tests/`, so keep `main` thin and move the rest into `src/lib.rs`. The variable's limits and the scratch directory are in `references/test-organisation.md`.
 
 ## Large failing runs
 
@@ -103,6 +99,6 @@ When a run fails with more than a few tests, or the output is long, delegate to 
 
 ## Where to look
 
-- `references/libtest-flags.md`: read when choosing or debugging a flag, an environment variable, or the output format, or when a flag is rejected.
-- `references/test-organisation.md`: read when creating or restructuring test files, sharing helpers, testing a binary, or configuring test or bench targets in `Cargo.toml`.
+- `references/libtest-flags.md`: read when choosing or debugging a flag, an environment variable (`RUST_TEST_THREADS` and similar), a Cargo-side option (`--no-run`, `--no-fail-fast`, `-j`), or the output format, or when a flag is rejected.
+- `references/test-organisation.md`: read when creating or restructuring test files, sharing helpers through `tests/common/mod.rs`, consolidating many integration files into one binary, testing a binary, configuring test or bench targets in `Cargo.toml` (`harness = false`, `test`, `doctest`), or when a dev-dependency changes how the crate builds.
 - `references/coverage-and-cross.md`: read when measuring test coverage (`-C instrument-coverage`) or running tests for a non-host target (runners, `--no-run`, `panic = "abort"` targets).

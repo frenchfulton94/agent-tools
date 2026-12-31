@@ -1,6 +1,6 @@
 ---
 name: managing-container-runtimes
-description: Installs, selects, configures, and repairs the container runtime behind the docker CLI — OrbStack, Docker Desktop, Colima, Podman, or Docker Engine — covering contexts, resource limits, daemon settings, registry login, and disk reclamation. Use when Docker is not installed or not running, when "Cannot connect to the Docker daemon" or a socket permission error appears, when choosing or switching between runtimes, when containers are consuming too much RAM, disk, or battery, or when the user mentions OrbStack, Docker Desktop, Colima, or a Docker VM.
+description: Installs, selects, configures, and repairs the container runtime behind the docker CLI — OrbStack, Docker Desktop, Colima, Podman, or Docker Engine. Use when Docker is not installed or not running, when "Cannot connect to the Docker daemon", a socket permission error, or a registry pull rate limit appears, when choosing or switching between runtimes, when containers are consuming too much RAM, disk, or battery, or when setting VM resources, daemon options, or registry login. For writing or debugging a Dockerfile or Compose file, use containerizing-apps.
 license: MIT
 ---
 
@@ -46,11 +46,11 @@ On macOS, `brew install docker` installs the CLI only — no daemon, no VM. It p
 | Podman | Linux, macOS, Windows | Daemonless, rootless by default |
 | Docker Engine | Linux | The daemon directly, no VM |
 
-Only one should own `/var/run/docker.sock` at a time. When two are installed, `docker context ls` shows which one the CLI is using, and mixed results across terminal sessions usually mean a `DOCKER_HOST` set in one shell profile and not another.
+Only one should own `/var/run/docker.sock` at a time. Two installed at once is the usual cause of "it worked yesterday": `docker context ls` shows which one the CLI is using, and mixed results across terminal sessions usually mean a `DOCKER_HOST` set in one shell profile and not another.
 
 Detailed OrbStack usage — container domains, volume access from Finder, `orb` commands, migration from Docker Desktop — is in `references/orbstack.md`. Read it whenever OrbStack is the runtime in use, because several of its features change the right answer to ordinary questions like "how do I reach this service".
 
-Installation, daemon configuration, rootless mode, and CI setup for the other runtimes are in `references/runtime-setup.md`.
+Read `references/runtime-setup.md` before installing, uninstalling, or reconfiguring any other runtime, editing `daemon.json`, enabling rootless mode, or running containers in CI.
 
 ## Contexts
 
@@ -124,8 +124,7 @@ Report which runtime and context answered, since that is the fact the next sessi
 
 ## Gotchas
 
-- Two runtimes installed at once is the usual cause of "it worked yesterday". `docker context ls` settles it in one command.
 - On Linux, `permission denied` on the socket means the user is not in the `docker` group. Group membership applies at next login, not immediately — `newgrp docker` for the current shell.
 - Adding a user to the `docker` group grants root-equivalent access to the host. Rootless mode is the alternative when that matters.
-- The Docker Desktop VM's disk image never shrinks on its own. Deleting images frees space inside the VM but not on the host until the disk is compacted or reset.
+- The Docker Desktop VM's disk image never shrinks on its own. Deleting images frees space inside the VM but not on the host until the disk is compacted or reset. A reset deletes every image, container, and volume in it, so treat it as volume deletion: only with the user's explicit go-ahead.
 - `docker` and `orb`, `colima`, or `podman machine` manage different layers. Stopping a container is not stopping the VM, and a stopped VM still holds its disk allocation.

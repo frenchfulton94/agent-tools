@@ -1,17 +1,10 @@
 # GUT and gdUnit4
 
 Everything in this file is **distilled from each framework's own
-documentation**, not measured against this plugin's engine the way
-`verify-loop.md` and SKILL.md's opening sections are — neither framework is
-installed in this repository's fixtures, and both are third-party addons
-this plugin never assumes present. Verify version-specific command syntax
-against the addon actually installed in a given project before relying on
-it; both frameworks evolve their CLI runners across versions.
-
-Reach for either only once the zero-install baseline (`check_script` plus
-`run_scene`, see SKILL.md) can't answer the question — a missing assertion
-framework, a need to run many small isolated cases with setup/teardown, or a
-project that already has one installed.
+documentation**, not measured against the engine the way `verify-loop.md` is.
+Verify version-specific command syntax against the addon actually installed in
+a given project before relying on it; both frameworks evolve their CLI runners
+across versions.
 
 ## Contents
 
@@ -56,11 +49,9 @@ command line without opening the editor:
 godot --headless --path . -s addons/gut/gut_cmdln.gd -gdir=res://test -gexit
 ```
 
-`-gexit` quits and returns a non-zero exit code on any test failure — unlike
-`--check-only`, GUT's own runner is designed to have its exit code trusted;
-it isn't reusing the trap this skill's opening section warns about, because
-it isn't relying on the *engine's* check-only path, it's a script deciding
-its own exit code based on which of its own assertions failed.
+`-gexit` quits and returns a non-zero exit code on any test failure. Unlike
+`--check-only`, this exit code can be trusted, because GUT's own script sets
+it from its assertions.
 
 ## gdUnit4
 
@@ -115,7 +106,6 @@ neither yet. Lean toward:
   own loop, and CI pipelines that want a structured report format
   out of the box.
 
-Neither is a prerequisite for the ladder in `verify-loop.md` — both operate
-one layer above it, for hand-written assertions about specific behavior,
-where `check_script`/`run_scene` only tell you the code parses and doesn't
-crash.
+Neither replaces the ladder in `verify-loop.md`: a test framework checks
+specific behavior you wrote assertions for, where `check_script`/`run_scene`
+tell you the code parses and doesn't crash.

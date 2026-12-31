@@ -21,18 +21,18 @@ for: sparse, rule-gated, dismissible hints tied to app state or user actions, no
 ## Architecture integration
 
 A tip is a plain value type conforming to `Tip` (SwiftUI-first, with UIKit and AppKit counterparts: `TipUIView`/`TipUIPopoverViewController` and
-`TipNSView`/`TipNSPopover`). Content (`title`, `message`, `image`, `actions`) is separated from eligibility (`rules`) and frequency (`options`) —
-that separation is what makes tips something you can define near the feature they describe (a view file, a feature module) rather than centralizing
-all tip text in one giant registry. `Tips.configure()` must be called once per app session — the docs' worked example calls it from the app's
-`init()` — before any `TipView`/`popoverTip` renders; this is app-launch-boundary wiring, similar in spirit to other once-per-process framework
-setup calls, not something safe to defer into a lazily-constructed view.
+`TipNSView`/`TipNSPopover`). Content (`title`, `message`, `image`, `actions`) is separated from eligibility (`rules`) and frequency (`options`) — that
+separation is what makes tips something you can define near the feature they describe (a view file, a feature module) rather than centralizing all tip
+text in one giant registry. `Tips.configure()` must be called exactly once per app session — the docs' worked example calls it from the app's `init()`
+— before any `TipView`/`popoverTip` renders; this is app-launch-boundary wiring, similar in spirit to other once-per-process framework setup calls,
+not something safe to defer into a lazily-constructed view.
 
 Eligibility is driven by two building blocks, both declared as static members on the tip type: `@Parameter` (tracks app/domain state — e.g. "is the
 user logged in" — via a property wrapper) and `Event` (tracks repeatable user actions via `sendDonation()` calls you place at the interaction site).
-Both are referenced from `rules` through the `#Rule` macro, and multiple rules on one tip **AND together** — a tip needs every rule to pass, not
-just one. If a tip declares no rules at all, it is eligible to display until dismissed or until it exceeds its display-frequency threshold — a
-useful default for trivial always-relevant tips, but easy to trip over accidentally (a tip you meant to gate ships ungated because the `rules`
-array was left empty during a refactor).
+Both are referenced from `rules` through the `#Rule` macro, and multiple rules on one tip **AND together** — a tip needs every rule to pass, not just
+one. Model an OR inside a single parameter's or event's rule closure. If a tip declares no rules at all, it is eligible to display until dismissed or
+until it exceeds its display-frequency threshold — a useful default for trivial always-relevant tips, but easy to trip over accidentally (a tip you
+meant to gate ships ungated because the `rules` array was left empty during a refactor).
 
 For testability: `Tips.showAllTipsForTesting()`, `showTipsForTesting(_:)`, `hideAllTipsForTesting()`, `hideTipsForTesting(_:)`, and
 `resetDatastore()` are documented, purpose-built for UI tests and local iteration — use them rather than manufacturing fake app state to satisfy
@@ -47,18 +47,13 @@ collisions.
 
 ## Privacy, entitlements, review
 
-- No tip-specific Info.plist keys are documented on the pages fetched for this primer.
+- The TipKit docs name no tip-specific Info.plist keys and no TipKit-specific App Review policy.
 - **CloudKit sync of the tip datastore** (opt-in via `.cloudKitContainer(_:)`) requires two entitlements/capabilities per the docs: the **iCloud**
   capability (to specify a CloudKit container) and the **Background Modes** capability (so the app can receive remote notifications describing
   server-side changes). If you don't call `.cloudKitContainer(_:)`, the docs state the datastore does not sync with CloudKit by default — no
   entitlement is needed for local-only tip state.
-- **App Group** usage (`.groupContainer(identifier:)`) — the fetched TipKit docs describe the option itself ("useful for shared extensions") but do
-  not spell out the entitlement requirement; App Groups is a general platform capability that normally requires an entitlement on every participating
-  target, so verify current entitlement setup against the live App Groups docs rather than treating this primer as the source of truth there. This
-  primer did not find TipKit-specific App Review guidance beyond that; treat "only request what you use" as prudent default practice, not a quoted
-  TipKit-specific policy.
-- No other App Review implications were surfaced in the fetched pages — TipKit's own docs frame tips as sparse, dismissible, non-intrusive UI, which
-  is the practical bar to satisfy since there's no separate documented review checklist for it.
+- **App Group** usage (`.groupContainer(identifier:)`) needs the App Groups entitlement on every participating target. The TipKit docs do not spell
+  that out, so verify the setup against the live App Groups docs.
 
 ## Availability
 
@@ -70,11 +65,6 @@ framework-level floor.
 
 ## Classic pitfalls
 
-- **Leaving `rules` empty by accident.** A tip with no rules is eligible immediately and stays eligible until dismissed or frequency-capped — fine
-  for a genuinely always-relevant tip, a silent bug for one that was supposed to be gated on state that got refactored away.
-- **Forgetting rules AND together, not OR.** A tip with two rules meant as "show if either condition holds" will never fire if written naively,
-  because TipKit requires every declared rule to pass simultaneously; model "OR" logic inside a single parameter/event's rule closure instead of as
-  separate rule entries.
 - **Assuming a dismissed tip can reappear.** Per the docs: "A tip dismissed by the user won't appear again until its datastore is reset." Treating
   dismissal as "hidden until conditions change again" (rather than "gone until `resetDatastore()`") leads to bug reports like "the tip never comes
   back even though the user re-entered the flow" — that's correct, documented behavior, not a bug.
@@ -82,15 +72,8 @@ framework-level floor.
   watch companion that needs to see the same tip eligibility/dismissal state as the main app must be explicitly pointed at a shared App Group
   container via `.datastoreLocation(.groupContainer(identifier:))` — and every target involved needs the datastore configured with the *same*
   identifier and needs the App Groups entitlement.
-- **Reusing the main app's CloudKit container for tip sync.** The docs specifically recommend a separate container from your app's primary CloudKit
-  container to avoid record collisions between app data and TipKit's own records.
 - **tvOS datastore assumptions.** tvOS is documented as using `URL.cachesDirectory` plus `UserDefaults` by default (unlike the Application Support
   directory used elsewhere) — code or expectations ported from iOS about persistence durability/location can be wrong on tvOS specifically.
-- **Treating TipKit as an onboarding-flow engine.** The framework's own guidance frames tips as sparse, feature-discovery nudges, not a sequential
-  tutorial mechanism — `TipGroup` sequences a small set of related tips one at a time, but reaching for TipKit to build a multi-screen first-run
-  walkthrough fights the framework's design intent rather than working with it.
-- **Calling `Tips.configure()` more than once, or too late.** The documented pattern is exactly one call, early (app `init()`), before any tip view
-  renders; deferring it into a lazily-created view or calling it repeatedly isn't the documented/tested path.
 
 ## Current docs
 

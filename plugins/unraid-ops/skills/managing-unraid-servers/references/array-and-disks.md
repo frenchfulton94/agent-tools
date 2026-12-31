@@ -12,7 +12,6 @@ Contents:
 - [Removing disks](#removing-disks)
 - [New Config](#new-config)
 - [Parity checks and read checks](#parity-checks-and-read-checks)
-- [Write modes](#write-modes)
 - [Array will not start](#array-will-not-start)
 - [Docs links](#docs-links)
 
@@ -26,7 +25,7 @@ Consequences worth stating to users:
 - Dual parity disks must each be at least as large as the largest data disk, but may differ from each other.
 - Changing data disk order does not invalidate parity1, but can invalidate parity2.
 - Writing to a parity-protected array is four operations per write (read data, read parity, write data, write parity), so write speed is bound by the slowest drive involved.
-- Array limits by license: Starter up to 6 devices including parity; Unleashed and Lifetime up to 30 (28 data + 2 parity).
+- How many disks the array may hold depends on the licence (`references/boot-and-licensing.md` → *Licensing and device limits*).
 
 ## Starting, stopping, and Maintenance Mode
 
@@ -129,7 +128,7 @@ Never format anything during this procedure. A parity check afterwards is option
 1. Start the array in Maintenance Mode, click the disk, click **Erase**, then stop the array.
 2. Start in Normal mode — the disk will not mount, the rest stay online.
 3. Record all assignments, especially parity.
-4. Optionally enable Reconstruct Write in ***Settings → Disk Settings*** to speed up zeroing, only if every drive is healthy.
+4. Optionally enable Reconstruct Write in ***Settings → Disk Settings → Tunable (md_write_method)*** to speed up zeroing, only if every drive is healthy.
 5. `umount /mnt/diskX`
 6. Zero it: 6.12+ `dd bs=1M if=/dev/zero of=/dev/mdXp1 status=progress`; 6.11 and earlier `dd bs=1M if=/dev/zero of=/dev/mdX status=progress`. This runs for hours — use a persistent terminal (e.g. the Tmux Terminal Manager plugin).
 7. Stop the array, New Config retaining assignments, unassign the disk, check "Parity is already valid", start the array.
@@ -154,17 +153,6 @@ A **read check** reads every sector of every disk without comparing to parity. U
 Schedule checks in ***Settings → Scheduler***; monthly or quarterly correcting checks are the usual recommendation. After an unclean shutdown Unraid starts an automatic check using the mode set there (non-correcting by default). History is under ***Array Operations → History*** and in a text file in `/boot/config`.
 
 Sync errors point at unclean shutdowns, failing drives, or cabling. Investigate SMART data before assuming parity was simply stale. A disk stays "valid" after a non-correcting check that found errors, deliberately — marking it invalid would leave two invalid disks after one more failure.
-
-## Write modes
-
-Set in ***Settings → Disk Settings → Tunable (md_write_method)***.
-
-| Mode | Typical speed | Spins up | Notes |
-|---|---|---|---|
-| Read/Modify/Write (default) | 20–40 MB/s | Parity + target disk only | Lowest power and wear; best for small or occasional writes |
-| Reconstruct Write ("Turbo Write") | 40–120 MB/s | All array disks | Best for bulk transfers, rebuilds, parity checks; needs every drive healthy and spinning |
-
-Cache writes bypass both: SSD pools land around 50–110 MB/s, NVMe 250–900 MB/s, and Mover relocates to the array later.
 
 ## Array will not start
 

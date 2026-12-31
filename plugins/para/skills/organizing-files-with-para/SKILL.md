@@ -1,6 +1,6 @@
 ---
 name: organizing-files-with-para
-description: Organizes a directory on disk into the PARA structure — Projects, Areas, Resources, Archives — by scanning it, proposing a project list the user corrects, and producing an approve-before-move plan grouped by decision. Use when the user wants to organize, sort, clean up, or tidy a folder, a Downloads or Documents directory, or a drive full of loose files; when they mention PARA, Tiago Forte, or applying a second brain to files; or when they describe the symptom without naming a method — "my Downloads folder is a disaster", "I can't find anything", "help me file all this". For a PARA tree that already exists and has drifted, prefer maintaining-para-systems.
+description: Organizes a directory on disk into the PARA structure — Projects, Areas, Resources, Archives — moving files only by a plan the user has approved. Use when the user wants to organize, sort, or tidy a folder of documents such as Downloads, Documents, or the desktop, or a drive of loose files; wants PARA, Tiago Forte's method, or a second brain applied to their files; or says they cannot find anything in the mess. For a PARA tree that already exists and has drifted, prefer maintaining-para-systems. Not for source code.
 license: MIT
 ---
 
@@ -18,33 +18,36 @@ PARA sorts files by **how actionable they are**, not by subject:
 
 ## The run
 
-`/para:organize <dir>` drives seven steps. Never skip step 5.
+Only step 6 moves files.
 
 1. **Validate the root.** `scan.py` refuses `$HOME`, `/`, and anything above
    home. If the user names one, ask for a subdirectory instead.
 2. **Scan.** `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/scan.py" <dir>` emits clusters as JSON. Add
-   `--metadata-only` when the user does not want anything read. `--archive-after`
-   changes the age cutoff from its 12-month default; `--peek-files` and
-   `--peek-bytes` bound the content peek described in `references/macos-signals.md`.
+   `--metadata-only` when the user does not want anything read; it also turns
+   Spotlight off, so ages come from modification time alone. `--archive-after`
+   changes the age cutoff from its 12-month default. `--peek-files` (200) and
+   `--peek-bytes` (8192) limit how much is read from files that matched nothing.
+   When the scan reports a high `unindexed` count, or the user asks why an app
+   or package was left out, read `references/macos-signals.md`.
 3. **Propose the project list.** From the clusters, draft `PARA.md` at the
-   root, in the format `references/para-index-format.md` documents — the
-   parser fails silently on an unrecognized heading, so the five heading
-   names matter exactly. Propose, never assume — you are guessing at
-   commitments.
+   root. Read `references/para-index-format.md` first: the parser silently
+   ignores a heading it does not recognize. This is a proposal, because you are
+   guessing at commitments.
 4. **Have the user correct it, both ways.** They delete what is wrong *and add
    commitments the scan could not see*. A project with no files yet will never
-   appear in a scan, and that is exactly the entry that matters most.
-5. **Re-scan, then render the plan.** Scan again first:
-   `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/scan.py" <dir>`. The step-2 scan ran
-   before `PARA.md` existed, so it had nothing to match against and produced no
-   `project-match`, `area-match`, or `resource-match` clusters — only this
-   second scan sees the list the user just corrected, and without it every one
-   of their confirmed commitments falls through to `4-Archives` or `0-Inbox`.
-   Then write `.para/plan-<ts>.json` and `.para/plan-<ts>.md` from **this**
-   scan's clusters. Group by decision — one block per rule, never one line per
-   file. Building the JSON's `groups` from the scan's `clusters` is its own
-   step, not a pass-through — see `references/plan-format.md`.
-6. **Apply on approval.** `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/apply.py" .para/plan-<ts>.json`.
+   appear in a scan, and that is exactly the entry that matters most. This step
+   is done when the user has answered both questions and `PARA.md` holds the
+   corrected list.
+5. **Re-scan, then render the plan.** Run the step-2 command again with the
+   same flags; dropping `--metadata-only` here would read files the user asked
+   you not to read. The first scan ran before `PARA.md` existed, so without a
+   second one every confirmed commitment falls through to `4-Archives` or
+   `0-Inbox`. Then read `references/plan-format.md` and write
+   `.para/plan-<ts>.json` and `.para/plan-<ts>.md` from the second scan. This
+   step is done when the user has the rendered plan in front of them.
+6. **Apply on approval.** Run this only after the user has approved the
+   rendered plan, even when they asked you to "just do it":
+   `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/apply.py" .para/plan-<ts>.json`.
 7. **Report.** Counts moved and skipped, collisions renamed, and the undo
    command:
 
@@ -67,29 +70,29 @@ Decide alone:
   but render it in the plan like everything else. The name match behind it is
   deliberately loose; see `references/plan-format.md`.
 
-Never decide alone — these are not visible in a filesystem at any read depth.
-See `references/classification-tests.md` for the questions that surface each:
+Ask the user, because neither is visible in a filesystem at any read depth.
+`references/classification-tests.md` has the questions that settle each:
 - Whether something is a **Project or an Area**. Projects end; areas do not.
 - Whether something is an **Area or a Resource**. Responsibility versus interest.
 
-When a file matches two `PARA.md` entries in different sections, or matches
-nothing, it goes to `0-Inbox`. That is a correct answer, not a failure — a
-confident wrong move costs the user far more than an undecided file.
+When a file matches `PARA.md` entries in different sections, or matches nothing
+and was used recently, it goes to `0-Inbox`. That is a correct answer, not a
+failure — a confident wrong move costs the user far more than an undecided file.
+The scan reports each overlap as an `ambiguous` cluster that names the entries,
+so ask the user which one owns those files before you render the plan. An old
+file that matches nothing goes to `4-Archives/<year>`.
 
 ## Rules that are not negotiable
 
 - **Never create an empty folder.** Only `0`–`4` are made up front. A
   subfolder appears only when files land in it.
 - **Never delete.** Archiving is a move. The guard hook enforces this.
-- **Never move without a manifest.** Always go through `apply.py`.
+- **Never move without a manifest.** Always go through `apply.py`, which
+  records each move so that `undo.py` can reverse it.
 - **One named directory per run.**
 
 ## Depth
 
 For the method beyond what this skill covers, check whether a
-`forte-para-method` skill is installed on this machine and use it. Do not
-assume it is there; everything above works without it.
-
-PARA is Tiago Forte's method, from *The PARA Method: Simplify, Organize, and
-Master Your Digital Life*. This plugin is an independent implementation, not
-affiliated with or endorsed by the author.
+`forte-para-method` skill is installed on this machine and use it. Everything
+above works without it.

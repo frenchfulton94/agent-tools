@@ -8,19 +8,7 @@ Contents:
 
 ## Paraglide 1.x to 2.x
 
-v2 renamed "language tag" to "locale" throughout and deleted the per-framework adapter packages in favour of one core package. The renames are mechanical:
-
-| v1                                                                                         | v2                                                           |
-| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------ |
-| `languageTag()`                                                                            | `getLocale()`                                                |
-| `setLanguageTag()`                                                                         | `setLocale()`                                                |
-| `onSetLanguageTag(cb)`                                                                     | `overwriteSetLocale(fn)`                                     |
-| `availableLanguageTags`                                                                    | `locales`                                                    |
-| `sourceLanguageTag` (settings)                                                             | `baseLocale`                                                 |
-| `AvailableLanguageTag` (type)                                                              | `Locale`                                                     |
-| `m.greeting({...}, { languageTag: x })`                                                    | `m.greeting({...}, { locale: x })`                           |
-| `import { paraglide } from "@inlang/paraglide-vite"`                                       | `import { paraglideVitePlugin } from "@inlang/paraglide-js"` |
-| `@inlang/paraglide-sveltekit`, `@inlang/paraglide-astro`, `@inlang/paraglide-js-adapter-*` | removed — core package only                                  |
+v2 renamed "language tag" to "locale" throughout and deleted the per-framework adapter packages in favour of one core package. The renames are mechanical: apply the table in SKILL.md ("The API surface"), plus the type `AvailableLanguageTag`, which is now `Locale`.
 
 What changed structurally, beyond names:
 

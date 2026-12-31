@@ -4,18 +4,19 @@
 #
 #   deny  — removals with no undo. A project cascades to every service inside it; a
 #           database or volume removal takes data that is in no git history and, unless
-#           someone configured and tested backups, in no backup either.
+#           someone configured and tested backups, in no backup either. A database
+#           `rebuild` is one of these: it deletes the volumes and starts the database empty.
 #   ask   — disruptive but recoverable. An application is redeployable from git, a server
 #           re-addable, a password resettable, an update re-runnable.
 #   allow — everything else, silently, including deployment-history operations and every
 #           read.
 #
-# The CLI and the API are the same surface, and every rule below carries both spellings,
-# because one covering only the CLI is bypassed by a single curl. The API method is read
+# The CLI and the API are the same surface, and every rule below goes through `hits`, which
+# matches the CLI command, `/api/<resource>.<method>`, and the panel's own
+# `/api/trpc/<resource>.<method>`: a rule covering one spelling is bypassed by the next. The API method is read
 # off `dokploy <resource> <action> --help`, which names the `/api/<resource>.<method>` call
 # it makes — not derived from the kebab-case command, since the resource segment camelCases
-# too (`docker-volume remove-volume` is `/api/dockerVolume.removeVolume`, matched literally
-# in the volume rule below). See the `automating-dokploy` skill for the discovery step.
+# too (`docker-volume remove-volume` is `/api/dockerVolume.removeVolume`). See the `automating-dokploy` skill for the discovery step.
 
 set -uo pipefail
 
@@ -75,48 +76,97 @@ decide() {
 }
 
 DBS='postgres|mysql|mongo|mariadb|redis|libsql'
+MENTION="If you were only searching for this command, quoting it, or reading about it, do that part yourself: this guard sees the text of a command and cannot tell a mention from an invocation."
+
+# hits <cli regex> <api method regex> — true when either spelling is in the command. Pass an
+# empty CLI regex for a method that the CLI does not have.
+hits() {
+  local cli=$1 api=$2
+  [[ -n "$cli" && "$norm" =~ dokploy[[:space:]]+($cli)([^a-z-]|$) ]] && return 0
+  [[ "$norm" =~ /api/(trpc/)?($api)([^A-Za-z]|$) ]]
+}
 
 # --- deny: removals with no undo ---------------------------------------------
 
-if [[ "$norm" =~ dokploy[[:space:]]+project[[:space:]]+remove ]] \
-   || [[ "$norm" =~ /api/project\.remove ]]; then
-  decide deny "Removing a Dokploy project cascades to every application, database, and Compose service inside it, and to their volumes. Nothing here is recoverable from git. List what the project holds first with 'dokploy project one --projectId <id>', confirm with the user which services are safe to lose, and let them run the removal themselves. If you were only searching for this command or reading about it, run that search yourself — this guard cannot tell a mention from an invocation."
+if hits 'project[[:space:]]+remove' 'project\.remove'; then
+  decide deny "Removing a Dokploy project deletes the record of every application, database, and Compose service in it, with their configuration, and leaves their containers and volumes running with nothing to manage them. List what the project holds first with 'dokploy project one --projectId <id>', confirm with the user which services are safe to lose, and let them run the removal themselves. $MENTION"
 fi
 
-if [[ "$norm" =~ dokploy[[:space:]]+($DBS)[[:space:]]+remove ]] \
-   || [[ "$norm" =~ /api/($DBS)\.remove ]]; then
-  decide deny "Removing a Dokploy database deletes the instance and its volume, and the data exists in no git history. Check whether a backup exists and is recent with 'dokploy backup list-backup-files', then let the user run the removal. If this only turned up in a grep or a file you were reading, rerun that lookup yourself — the guard has no way to distinguish a quoted command from a real one."
+if hits "($DBS)[[:space:]]+remove" "($DBS)\\.remove"; then
+  decide deny "Removing a Dokploy database deletes the instance and its configuration, credentials and backup schedules included, and its volume is left behind unmanaged for the next prune to delete. Check whether a backup exists and is recent with 'dokploy backup list-backup-files', then let the user run the removal. $MENTION"
 fi
 
-if [[ "$norm" =~ dokploy[[:space:]]+docker-volume[[:space:]]+(remove-volume|delete-volume-file) ]] \
-   || [[ "$norm" =~ /api/dockerVolume\.(removeVolume|deleteVolumeFile) ]]; then
-  decide deny "This deletes volume data on the Dokploy host, which is where database and application state lives. Inspect it first with 'dokploy docker-volume get-volumes' and 'dokploy docker-volume list-volume-files', and let the user perform the deletion. If you only meant to echo or grep this string rather than run it, do that yourself instead — the guard denies the text either way, since it cannot tell them apart."
+if hits "($DBS)[[:space:]]+rebuild" "($DBS)\\.rebuild"; then
+  decide deny "Rebuilding a Dokploy database deletes its volumes and starts it empty, so all of its data is lost. To restart one, use 'dokploy <engine> reload' or 'deploy'. If the user does want an empty database, check for a recent backup and let them run it. $MENTION"
+fi
+
+if hits 'compose[[:space:]]+delete' 'compose\.delete'; then
+  decide deny "Deleting a Compose service deletes its files directory, where its bind-mounted data lives, and its volumes too with deleteVolumes. Check what it stores and whether a backup exists, then let the user delete it. $MENTION"
+fi
+
+if { hits 'compose[[:space:]]+(deploy|redeploy)' '' && [[ "$norm" =~ --freshVolumes ]]; } \
+   || { hits '' 'compose\.(deploy|redeploy)' && [[ "$norm" =~ freshVolumes[^a-z]*true ]]; }; then
+  decide deny "Deploying with fresh volumes deletes the stack's volumes first, so its data is lost. Deploy without that option to keep the data. If the user does want empty volumes, let them run it. $MENTION"
+fi
+
+if hits 'docker-volume[[:space:]]+(remove-volume|delete-volume-file)' 'dockerVolume\.(removeVolume|deleteVolumeFile)'; then
+  decide deny "This deletes volume data on the Dokploy host, which is where database and application state lives. Inspect it first with 'dokploy docker-volume get-volumes' and 'dokploy docker-volume list-volume-files', and let the user perform the deletion. $MENTION"
+fi
+
+if hits 'settings[[:space:]]+clean-unused-volumes' 'settings\.cleanUnusedVolumes'; then
+  decide deny "This prunes every volume that no container is using, named ones included, across the whole server. A stopped service's data and a removed database's data are both in that set. List the volumes with 'dokploy docker-volume get-volumes' and let the user decide which to delete. $MENTION"
+fi
+
+if hits 'docker[[:space:]]+delete-container-file' 'docker\.deleteContainerFile'; then
+  decide deny "This deletes a file inside a running container, which may be on a volume that holds live data. Look at it first, and let the user perform the deletion. $MENTION"
+fi
+
+if hits 'organization[[:space:]]+delete' 'organization\.delete'; then
+  decide deny "Deleting an organization deletes every project, service, and setting in it. Nothing here is recoverable from git. Let the user do this from the panel. $MENTION"
+fi
+
+if hits '' 'cloudServer\.delete|user\.deleteAccount'; then
+  decide deny "This permanently deletes a managed server or a user account, with what it holds. Let the user do this from the panel. $MENTION"
 fi
 
 # --- ask: disruptive, recoverable --------------------------------------------
 
-if [[ "$norm" =~ dokploy[[:space:]]+application[[:space:]]+delete ]] \
-   || [[ "$norm" =~ /api/application\.delete ]]; then
-  decide ask "This deletes the application and its Dokploy configuration — domains, environment variables, and build settings. The code is still in git, but the configuration is not, and it has to be rebuilt by hand. If you were only quoting or searching for this command, do that lookup yourself — the guard reads the text of a command and cannot tell a quoted example from a real delete."
+if hits 'application[[:space:]]+delete' 'application\.delete'; then
+  decide ask "This deletes the application and its Dokploy configuration — domains, environment variables, and build settings. The code is still in git, but the configuration is not, and it has to be rebuilt by hand. $MENTION"
 fi
 
-if [[ "$norm" =~ dokploy[[:space:]]+backup[[:space:]]+remove ]] \
-   || [[ "$norm" =~ /api/backup\.remove ]]; then
-  decide ask "Removing a backup configuration stops future scheduled backups. Confirm another schedule covers this data before removing the one that does. If nothing is actually being removed here and the string is only text you were grepping or writing down, run that yourself instead; the guard matches on the text alone."
+if hits 'backup[[:space:]]+remove|volume-backups[[:space:]]+delete|destination[[:space:]]+remove' \
+        'backup\.remove|volumeBackups\.delete|destination\.remove'; then
+  decide ask "This stops future scheduled backups: it removes a schedule, or the S3 destination that schedules use. Confirm that something else covers this data first. For an encrypted destination, confirm that its key is saved outside Dokploy too, because the backups in it cannot be read without that key. $MENTION"
 fi
 
-if [[ "$norm" =~ dokploy[[:space:]]+server[[:space:]]+remove ]] \
-   || [[ "$norm" =~ /api/server\.remove ]]; then
-  decide ask "This detaches a remote server from the panel, so Dokploy stops managing and monitoring whatever is deployed on it. The containers keep running, unmanaged. Nothing is detached if this command merely appears inside something you were searching or editing — the guard cannot see that difference, so handle that text yourself."
+if hits 'server[[:space:]]+remove' 'server\.remove'; then
+  decide ask "This detaches a remote server from the panel, so Dokploy stops managing and monitoring whatever is deployed on it. The containers keep running, unmanaged. $MENTION"
 fi
 
-if [[ "$norm" =~ dokploy[[:space:]]+($DBS)[[:space:]]+change-password ]] \
-   || [[ "$norm" =~ /api/($DBS)\.changePassword ]]; then
-  decide ask "Rotating a database password breaks every application still holding the old credentials until each is redeployed. Confirm which services connect to it first. If no rotation is intended and the command is only being quoted, carry out that step yourself — a mention and an invocation look identical to the guard."
+if hits "($DBS)[[:space:]]+change-password" "($DBS)\\.changePassword"; then
+  decide ask "Rotating a database password breaks every application still holding the old credentials until each is redeployed. Confirm which services connect to it first. $MENTION"
+fi
+
+if hits 'docker[[:space:]]+remove-container' 'docker\.removeContainer'; then
+  decide ask "This removes a container from the host. Swarm replaces one that belongs to a service, but anything written inside it and not on a volume is lost. Confirm which container this is first. $MENTION"
+fi
+
+if hits 'dns-provider[[:space:]]+delete-record' 'dnsProvider\.deleteRecord'; then
+  decide ask "This deletes the record at the DNS provider, so whatever uses that name stops resolving. Note the record's current type and value first, so that it can be recreated. $MENTION"
+fi
+
+if hits 'sso[[:space:]]+delete-provider|settings[[:space:]]+update-enforce-sso|license-key[[:space:]]+deactivate|user[[:space:]]+remove' \
+        'sso\.deleteProvider|settings\.updateEnforceSSO|licenseKey\.deactivate|user\.remove'; then
+  decide ask "This changes who can sign in to the panel, and can lock people out: with SSO enforced, a missing provider or a lapsed license leaves no way to sign in. Confirm that an owner has a working way in first. $MENTION"
 fi
 
 if [[ "$norm" =~ install\.sh ]] && [[ "$norm" =~ -s([[:space:]]+--)?[[:space:]]+update ]]; then
-  decide ask "This upgrades Dokploy in place on a live host, restarting the panel and Traefik. Confirm there is a current panel backup and that no deployment is mid-flight. No upgrade happens if this string is only being written down or searched for, but the guard sees the text and not the intent, so do that part yourself."
+  decide ask "This upgrades Dokploy in place on a live host and restarts the panel. Confirm there is a current panel backup and that no deployment is mid-flight. $MENTION"
+fi
+
+if [[ "$norm" =~ dokploy\.com/install\.sh[^\|]*\|[[:space:]]*(sudo[[:space:]]+)?([A-Za-z_]+=[^[:space:]]+[[:space:]]+)*(ba)?sh([[:space:]]|$) ]]; then
+  decide ask "This is the fresh-install script. It runs 'docker swarm leave --force', so on a host that already runs a Swarm it can take down every service in it. Confirm that this host has no Dokploy and no Swarm. To upgrade an existing Dokploy, add '-s update'. $MENTION"
 fi
 
 exit 0

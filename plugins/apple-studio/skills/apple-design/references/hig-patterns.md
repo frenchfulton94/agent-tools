@@ -11,7 +11,7 @@ Choose sidebar or tab bar by space budget and hierarchy depth, not preference.
 - A sidebar (`NavigationSplitView`) needs generous vertical and horizontal space. Use it when an app exposes many top-level areas or nested collections (folders, playlists, projects).
 - A tab bar is more compact and wins when you'd rather devote screen space to content than to persistent chrome.
 - On iPad specifically, prefer a tab bar first. Reach for the `sidebarAdaptable` `TabView` style only once an app has more top-level areas than a fixed tab bar can hold — that style lets people convert between tab bar and sidebar instead of forcing the choice at design time.
-(HIG: Sidebars, https://developer.apple.com/design/human-interface-guidelines/sidebars; Tab Bars, https://developer.apple.com/design/human-interface-guidelines/tab-bars)
+(HIG: Sidebars; Tab Bars)
 
 Cap sidebar hierarchy at two visible levels.
 
@@ -40,7 +40,7 @@ Placement should match the app's intent, not just available chrome space.
 - A button-style search entry that jumps straight to a focused field with the keyboard up suits a fast, transient lookup that returns people to what they were doing.
 - Inline search local to one list is right when the scope is local to that content and position itself should communicate "this searches only what's below it."
 - On iPad/Mac: toolbar-trailing placement suits split-view apps where results should stay visible alongside a selection in the detail pane; sidebar-top placement suits filtering the navigation structure itself (as Settings does). SwiftUI's `.searchable(text:placement:)` has a `SearchFieldPlacement` case for each: `.toolbar` and `.sidebar`, plus `.navigationBarDrawer` for the iOS/iPadOS default and `.automatic` to let the system decide.
-(HIG: Search Fields, https://developer.apple.com/design/human-interface-guidelines/search-fields; SearchFieldPlacement, https://developer.apple.com/documentation/swiftui/searchfieldplacement.md)
+(HIG: Search Fields; SearchFieldPlacement, https://developer.apple.com/documentation/swiftui/searchfieldplacement.md)
 
 Filter live, and default broad.
 
@@ -56,7 +56,7 @@ Modal presentation (`.sheet`, `.fullScreenCover`, alerts) exists to force a narr
 - Justify every modal with a concrete benefit: confirming or adjusting a just-completed action, an immersive task like editing, or information that truly must interrupt.
 - If a modal task grows a multi-view hierarchy inside itself, keep it to one linear path. Nested navigation inside a modal is exactly where people lose track of how to get back out, and it starts to feel like a separate app bolted onto yours.
 - Prefer full-screen presentation (`.fullScreenCover`) over a sheet when content is genuinely immersive or a multistep task (photo/video editing, markup) — it minimizes distraction better than a partial sheet.
-(HIG: Modality, https://developer.apple.com/design/human-interface-guidelines/modality)
+(HIG: Modality)
 
 Never stack modals.
 
@@ -68,8 +68,8 @@ Never stack modals.
 
 Confirm a destructive action in proportion to what it destroys.
 
-- Do not confirm a common destructive action that people can undo, such as deleting one email. People mean to discard that data, and they can get it back. Confirm an uncommon destructive action that people cannot undo, because they may have started it by accident. § Feedback and Loading has the same rule for warnings in general. (HIG: Alerts § Best practices, https://developer.apple.com/design/human-interface-guidelines/alerts)
-- To offer choices about an action that people started on purpose, prefer an action sheet to an alert. An action sheet can offer other choices about the action, such as saving a draft instead of deleting it. An alert can only confirm or cancel, and people usually read an alert as news of a problem. In SwiftUI, present an action sheet with `confirmationDialog(_:isPresented:titleVisibility:actions:)`. (HIG: Action sheets, https://developer.apple.com/design/human-interface-guidelines/action-sheets; Alerts § iOS, iPadOS)
+- Do not confirm a common destructive action that people can undo, such as deleting one email. People mean to discard that data, and they can get it back. Confirm an uncommon destructive action that people cannot undo, because they may have started it by accident. (HIG: Alerts § Best practices)
+- To offer choices about an action that people started on purpose, prefer an action sheet to an alert. An action sheet can offer other choices about the action, such as saving a draft instead of deleting it. An alert can only confirm or cancel, and people usually read an alert as news of a problem. In SwiftUI, present an action sheet with `confirmationDialog(_:isPresented:titleVisibility:actions:)`. (HIG: Action sheets; Alerts § iOS, iPadOS)
 - In an action sheet, give each destructive choice `role: .destructive`, so that the system styles it as destructive. The dialog includes a dismiss action by default, and a button with `role: .cancel` replaces it. In a regular size class on iOS, the dialog is a popover that a tap outside dismisses. (HIG: Action sheets; `confirmationDialog`)
 - In an alert, the HIG keeps the destructive style for a destructive button that people did not deliberately choose. When people choose Empty Trash, the alert's Empty Trash button stays in the default style. Always include a Cancel button with a destructive action, and do not make Cancel the default button. (HIG: Alerts § Buttons)
 - Title the destructive button with its result, such as "Delete" or "Erase", not "OK". On iOS, the dialog shows only the `Text` label of each button and omits any other label content. (HIG: Alerts § Buttons; `confirmationDialog`)
@@ -103,11 +103,11 @@ Match the delivery mechanism to the stakes of the information — there's no sin
 
 - Passive, in-place status (a badge, an inline count) suits information people can check on their own schedule.
 - Alerts are for information significant enough to justify interrupting, and lose their power fast if overused for routine status.
-- Warn before an action only when data loss would be unexpected and irreversible. Don't warn on loss that's the plainly expected outcome of the action just taken (deleting a file doesn't need a confirmation every time).
+- Warn before an action only when data loss would be unexpected and irreversible; § Modality gives the rule and the control to use for destructive actions.
 - Confirm success only for actions significant enough that people would otherwise wonder — routine actions are assumed to succeed silently; reserve confirmation for things like a completed payment.
 - When a command can't execute, say why specifically, not just that it failed.
-- Layer feedback across more than one channel (color, text, sound, haptics) so it reaches people regardless of context — silenced device, VoiceOver, or not looking at the screen. `.sensoryFeedback(_:trigger:)` (iOS 17+) is the SwiftUI mechanism for the haptic/audio channel specifically: attach it to a view with a feedback type and an `Equatable` value, and it fires when that value changes — the same trigger-on-value-change shape as `.animation(_:value:)`, but for haptics/sound instead of motion (confirmed against live `View.sensoryFeedback(_:trigger:)` DocC).
-(HIG: Feedback, https://developer.apple.com/design/human-interface-guidelines/feedback)
+- Layer feedback across more than one channel (color, text, sound, haptics) so it reaches people regardless of context — silenced device, VoiceOver, or not looking at the screen. `.sensoryFeedback(_:trigger:)` (iOS 17+) is the SwiftUI mechanism for the haptic/audio channel specifically: attach it to a view with a feedback type and an `Equatable` value, and it fires when that value changes.
+(HIG: Feedback)
 
 For loading, the target is that people never consciously notice waiting.
 
@@ -116,7 +116,7 @@ For loading, the target is that people never consciously notice waiting.
 - If a wait is unavoidably long, give people something to do with the time (tips, hints, background-loadable content) rather than a static spinner — and size that filler to roughly match your real load-time estimate, since running out of content mid-wait undercuts the effect as much as under-filling it does.
 - Load in the background and keep the rest of the interface usable while you do, rather than blocking interaction on load completion.
 - On watchOS, skip indeterminate spinners altogether. An animated indicator implies people must keep watching, which fights the platform's quick-glance expectation; use a brief loading indicator only for waits of a second or two, and otherwise reassure people you'll notify them when done.
-(HIG: Loading, https://developer.apple.com/design/human-interface-guidelines/loading; Feedback)
+(HIG: Loading; Feedback)
 
 ## Entering Data (Forms)
 
@@ -126,7 +126,7 @@ Before asking someone to type anything, ask whether you can get it another way.
 - When text entry is unavoidable, be explicit about the expected format via placeholder text or a label — a "username@company.com" placeholder beats a bare "Email" label alone.
 - Prefer selection controls (picker, menu) over free text whenever the answer space is enumerable; choosing is faster and more accurate than typing, even when a keyboard is available.
 - Support paste and drag-and-drop as first-class entry paths, not just typing.
-(HIG: Entering Data, https://developer.apple.com/design/human-interface-guidelines/entering-data)
+(HIG: Entering Data)
 
 Validate as people type, not only on submit.
 
@@ -143,7 +143,7 @@ Default to teaching through the product itself, not a bolted-on flow.
 - Prefer contextual, in-place tips scoped to a single feature (TipKit-style) over one upfront tutorial — a tip lets someone learn one thing while making real progress, instead of front-loading everything before they've done anything.
 - If a prerequisite flow is genuinely necessary, keep it short and make it skippable. If someone skips it on first launch, never resurface it unprompted — keep it reachable later (help, account, or settings area) instead.
 - Scope onboarding strictly to your app's own concepts; don't spend it re-teaching system-level gestures or platform basics.
-(HIG: Onboarding, https://developer.apple.com/design/human-interface-guidelines/onboarding)
+(HIG: Onboarding)
 
 Sequence onboarding's surrounding mechanics deliberately.
 
@@ -161,7 +161,7 @@ Settings exist for the minority who need to deviate from good defaults.
 
 - Design defaults good enough that most people never open the settings screen at all.
 - Every additional setting is a cost — it makes the surface harder to scan and the app feel less approachable. Treat "should this be a setting" as a real question, not a default yes.
-(HIG: Settings, https://developer.apple.com/design/human-interface-guidelines/settings)
+(HIG: Settings)
 
 Route each setting to where its change frequency and scope say it belongs, rather than centralizing everything.
 
@@ -176,4 +176,4 @@ On macOS, honor the platform's settings-window conventions precisely.
 - Put the settings item in the App menu, not a toolbar button (which would steal space from frequent commands) — SwiftUI's `Settings{}` scene wires the Cmd-, shortcut and the App menu item automatically once you give it a view; you don't hand-roll either.
 - Use a fixed, non-customizable toolbar across panes so the settings surface stays predictable; group panes with `TabView` inside the scene rather than building custom pane-switching.
 - Retitle the window to the active pane, and reopen to whichever pane was last viewed rather than always resetting to the first — this is on you to implement (persist the selection, e.g. via `@SceneStorage`), it isn't automatic scene behavior.
-(HIG: Settings; Settings scene, https://developer.apple.com/documentation/swiftui/settings.md)
+(HIG: Settings)

@@ -1,24 +1,8 @@
-# The upkeep pass
+# Upkeep: the inbox plan and reading drift
 
-Keep it short enough to actually happen. A maintenance routine that takes an
-hour gets skipped, and a skipped routine is worth nothing.
+## A plan that sweeps the inbox
 
-## Order
-
-1. **Archives first.** Finished projects are the highest-volume, lowest-risk
-   move, and clearing them shrinks everything downstream.
-2. **Then the inbox.** List `0-Inbox` directly and plan from the real root —
-   never scan or apply with `0-Inbox` as a root of its own. See below.
-3. **Then drift.** Report mismatches between `PARA.md` and the folders.
-
-## Sweeping the inbox without a second root
-
-`0-Inbox` is a folder inside the managed root, not a root. Pointing `scan.py`
-or `apply.py` at it creates a nested skeleton inside the inbox, registers a
-second root with the guard hook, and makes `validate_plan` reject every
-destination that reaches back up into the real tree.
-
-The working shape is one plan rooted at the **real** root:
+One plan, rooted at the **real** root:
 
     {
       "root": "/Users/me/Documents",
@@ -35,11 +19,6 @@ The working shape is one plan rooted at the **real** root:
       ]
     }
 
-Get the file list by listing the directory — `ls "<root>/0-Inbox"` or
-`find "<root>/0-Inbox"`. A scan of the real root will not report them:
-`walk()` skips the whole `0`–`4` skeleton, inbox included. Anything still
-unplaceable stays in `0-Inbox`; leaving it there is the correct answer.
-
 ## Drift worth reporting
 
 | Symptom | Likely meaning |
@@ -52,8 +31,3 @@ unplaceable stays in `0-Inbox`; leaving it there is the correct answer.
 That last row is the important one. A growing inbox is usually not a sorting
 failure — it means the vocabulary is missing entries, and the fix is in
 `PARA.md`, not in more aggressive classification.
-
-## Skipped weeks cost nothing
-
-The system is designed to fail gracefully. A month of skipped upkeep produces a
-bigger pass, not a broken tree. Never imply the user has fallen behind.

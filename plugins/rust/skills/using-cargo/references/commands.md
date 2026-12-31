@@ -9,7 +9,7 @@ Contents:
 - [Machine-readable output](#machine-readable-output)
 - [Not on stable](#not-on-stable)
 
-Every command exits `0` on success and `101` on failure.
+Commands exit `0` on success and `101` when a build or test fails. A usage error exits `1`, and `cargo run` returns the program's own status (measured).
 
 ## Options shared by most commands
 
@@ -69,4 +69,4 @@ Every command exits `0` on success and `101` on failure.
 
 ## Not on stable
 
-On 1.97.1, all of these need nightly and a `-Z` flag, `-Z unstable-options`, or `cargo-features`, whatever older posts say: `cargo -C`, `--artifact-dir`, `--unit-graph`, `--build-plan` (removed in 1.93), `cargo config get`, `cargo update --breaking`, `cargo install --dry-run`, `cargo rustc --print`, `cargo doc --output-format json`, `-Zbuild-std`, `-Zscript`, `-Zminimal-versions`, `-Zdirect-minimal-versions`, `-Zpublic-dependency`, `-Zbindeps`, `-Ztrim-paths`, `-Zcargo-lints`, `-Zgc` subcommands, `-Zhost-config`, `-Zfeature-unification`, `-Zsbom`, `-Zpanic-abort-tests`, `-Zmin-publish-age`, `-Zhint-msrv`. Measured: `-Z` on stable fails with "the `-Z` flag is only accepted on the nightly channel of Cargo".
+SKILL.md lists the nightly-only features that are most often presented as stable. On 1.97.1 these also need nightly and a `-Z` flag or `-Z unstable-options`, whatever older posts say: `--unit-graph`, `--build-plan` (removed in 1.93), `cargo install --dry-run`, `cargo rustc --print`, `cargo doc --output-format json`, `-Zcargo-lints`, `-Zgc` subcommands, `-Zsbom`, `-Zpanic-abort-tests`, `-Zmin-publish-age`, `-Zhint-msrv`. Measured: `-Z` on stable fails with "the `-Z` flag is only accepted on the nightly channel of Cargo".

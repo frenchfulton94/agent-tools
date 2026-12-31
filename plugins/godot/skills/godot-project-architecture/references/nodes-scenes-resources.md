@@ -1,13 +1,9 @@
 # Nodes, scenes, scripts, and resources
 
-Read this when deciding what container a new piece of functionality or data
-should live in. Distilled from the vendored
-`${CLAUDE_PLUGIN_ROOT}/godot-docs/best_practices/scenes_versus_scripts.rst`
-and `${CLAUDE_PLUGIN_ROOT}/godot-docs/best_practices/node_alternatives.rst`,
-with one addition
-(`${CLAUDE_PLUGIN_ROOT}/godot-docs/best_practices/data_preferences.rst`'s
-Array/Dictionary/Object comparison) for the case where the answer is "none
-of the above — a plain collection is enough."
+Distilled from the vendored
+`${CLAUDE_PLUGIN_ROOT}/godot-docs/best_practices/scenes_versus_scripts.rst`,
+`${CLAUDE_PLUGIN_ROOT}/godot-docs/best_practices/node_alternatives.rst`, and
+`${CLAUDE_PLUGIN_ROOT}/godot-docs/best_practices/data_preferences.rst`.
 
 ## Contents
 
@@ -18,14 +14,14 @@ of the above — a plain collection is enough."
 ## Script versus scene
 
 Both can define a reusable "class" of object in Godot, but they're not
-interchangeable, and the difference is more than style:
+interchangeable:
 
 - **API shape.** `MyNode.new()` (a plain script) is identical to
   instantiating any built-in engine class. `MyScene.instantiate()` (a scene)
-  is a different call, backed by `PackedScene`. This isn't cosmetic —
-  `PackedScene` stores serialized data the engine can construct in batches,
-  where a script rebuilding an equivalent tree in `_init()` pays the
-  scripting API's per-call overhead for every node it creates. The more
+  is a different call, backed by `PackedScene`, which stores serialized data
+  the engine can construct in batches. A script rebuilding an equivalent tree
+  in `_init()` pays the scripting API's per-call overhead for every node it
+  creates. The more
   nodes and the more complex their configuration, the more that gap costs.
 - **What each can express.** A scene can define how an extended class
   initializes — its children, their properties, their signal wiring — but
@@ -81,8 +77,7 @@ when you specifically want to avoid `RefCounted`'s bookkeeping cost at scale.
 
 ## Before writing a class at all: Array or Dictionary
 
-Not every "should this be an Object" question needs an answer above the
-ladder at all. Godot's `Array` (contiguous, `Vector<Variant>`-backed) and
+Godot's `Array` (contiguous, `Vector<Variant>`-backed) and
 `Dictionary` (hash-map-backed) cover most ad hoc data needs without a custom
 type:
 

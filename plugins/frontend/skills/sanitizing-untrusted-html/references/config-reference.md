@@ -55,7 +55,7 @@ For the exact built-in defaults, see the project's [Default TAGs & ATTRIBUTEs al
 Default permitted schemes: relative and protocol-relative URLs, `http`, `https`, `ftp`, `ftps`, `tel`, `mailto`, `callto`, `sms`, `cid`, `xmpp`, and `matrix`. The default pattern is:
 
 ```
-/^(?:(?:(?:f|ht)tps?|mailto|tel|callto|sms|cid|xmpp):|[^a-z]|[a-z+.\-]+(?:[^a-z+.\-:]|$))/i
+/^(?:(?:(?:f|ht)tps?|mailto|tel|callto|sms|cid|xmpp|matrix):|[^a-z]|[a-z+.\-]+(?:[^a-z+.\-:]|$))/i
 ```
 
 A custom `ALLOWED_URI_REGEXP` is tested against attacker-controlled strings, so a catastrophically-backtracking pattern is an attacker-triggerable denial of service. Supply only linear-time patterns; DOMPurify cannot detect a pathological one for you.

@@ -15,7 +15,7 @@ entitlements as an allowlist, and CI keychains are in
 
 ## Contents
 
-- What was checked on this machine
+- What was checked
 - Developer ID identities
 - The hardened runtime
 - Capabilities outside the Mac App Store
@@ -28,21 +28,19 @@ entitlements as an allowlist, and CI keychains are in
 - Notary log messages and their fixes
 - After release: crash reports and symbols
 - A release smoke test in code
-- Classic pitfalls
 - Where else to look
 
-## What was checked on this machine
+## What was checked
 
 Every command spelling in this file was checked on 2026-10-18 against its
-`--help` text or man page. The machine ran macOS 27.0.1 and Xcode 27.1, with
-`notarytool` 1.1.3 (42). The zip, DMG, and unsigned pkg commands ran here.
-So did an ad hoc signature of an app bundle, the architecture builds, and the
-Swift smoke test. Those results are marked "Measured".
+`--help` text or man page, on macOS 27.0.1 and Xcode 27.1 with `notarytool`
+1.1.3 (42). The zip, DMG, and unsigned pkg commands were run. So were an ad hoc
+signature of an app bundle, the architecture builds, and the Swift smoke test.
+Those results are marked "Measured".
 
-**The notarization steps are not runtime-checked: needs a Developer ID identity (deferred item 24).** Neither of
-this machine's two teams could create a Developer ID certificate. Nothing
-here was signed with Developer ID, submitted, stapled, or accepted by
-Gatekeeper. The checks listed above were run, and they stand.
+**The notarization steps are not runtime-checked: needs a Developer ID
+identity.** Nothing here was signed with Developer ID, submitted, stapled, or
+accepted by Gatekeeper.
 
 ## Developer ID identities
 
@@ -56,10 +54,8 @@ There are two Developer ID certificate types:
 Apple's pages write the name as `Developer ID Application: <Team ID>`. The
 account help says the keychain name holds the team name and the Team ID.
 **The ID in an `Apple Development` identity name is not the Team ID.**
-Measured on this machine (the record's `task-10-r6/identity.log`), two
-`Apple Development` identities had the Apple ID and the IDs `RTC3TK2XFJ` and
-`G4MYV6D63X` in their names. Their Team IDs, in the certificate subject's OU
-field, were `ULQJ329QSN` and `2F7J72JV48`. No Developer ID name was available
+Measured: two `Apple Development` identities carried IDs in their names that did not
+match the Team IDs in the certificate subject's OU field. No Developer ID name was available
 to check. For any identity, read the Team ID from the certificate subject's
 OU field, and the team name from its O field:
 
@@ -84,9 +80,8 @@ explains.
 
 When the team cannot create a Developer ID certificate, Xcode's Manage
 Certificates menu offers only "Apple Development". That happens on a free
-team, or when you are not the team's Account Holder. The cause is the role
-rule on the account help page. The menu itself is the user's observation on
-this machine for two teams, and is not runtime-checked here.
+team, or when you are not the team's Account Holder. The menu was observed on
+two teams; the cause is the role rule on the account help page.
 
 List the identities before you sign:
 
@@ -313,9 +308,9 @@ Set the variables at its top, save it as a file, and run it with `bash`. Do
 not paste it into an interactive shell: `set -e` closes that shell at the
 first failed step.
 
-**The notarization steps are not runtime-checked: needs a Developer ID identity (deferred item 24).** Each spelling matches its `--help`
-text or man page on this machine. The expected results come from Apple's
-pages and from those help texts, except where a comment says otherwise.
+The notarization steps are not runtime-checked (see "What was checked"). The
+expected results come from Apple's pages and from those help texts, except where
+a comment says otherwise.
 
 One-time setup:
 
@@ -358,7 +353,7 @@ ditto -c -k --keepParent "$APP" "$ZIP"
 # 6. Submit and wait, keep the JSON result, then fetch the log, also when
 #    the status is Accepted. The help documents -f json, but not the keys in
 #    the result: the "id" and "status" keys are not runtime-checked
-#    (needs a Developer ID identity, deferred item 24). The help also does
+#    (needs a Developer ID identity). The help also does
 #    not give submit's exit status for an Invalid result, so the script
 #    records it and fetches the log before it decides.
 #    plutil exits 1 if the key is missing, which stops the script.
@@ -376,8 +371,8 @@ fi
 xcrun stapler staple "$APP"
 xcrun stapler validate "$APP"
 
-# 8. Expected (from the task brief, not an Apple page; not runtime-checked:
-#    needs a Developer ID identity, deferred item 24): "accepted", with
+# 8. Expected (not from an Apple page; not runtime-checked:
+#    needs a Developer ID identity): "accepted", with
 #    source "Notarized Developer ID".
 spctl --assess -vv --type execute "$APP"
 ```
@@ -385,9 +380,8 @@ spctl --assess -vv --type execute "$APP"
 After step 7, zip the stapled app again if you ship a zip: the zip from step
 5 holds the app without its ticket. For an app with entitlements, add
 `--entitlements <file>` to step 3. For an app with nested code, sign it inside
-out first, as the previous section shows. `plutil` reads a JSON file and
-prints a string value with `raw`. That was checked here on a sample file,
-not on real `notarytool` output.
+out first, as the previous section shows. The script's `plutil` reads were
+checked on a sample JSON file, not on real `notarytool` output.
 
 ## notarytool details
 
@@ -402,16 +396,20 @@ not on real `notarytool` output.
     Individual key;
   - an Apple ID: `--apple-id … --team-id … --password <app-specific password>`.
 - **`store-credentials` on CI.** It validates the credentials before it saves
-  them (`--validate` is the default). `--keychain <path>` writes to a CI
-  keychain file. `--sync` puts the profile in iCloud Keychain, and it cannot
-  be combined with `--keychain`.
+  them (`--validate` is the default). An Apple ID and a Team ID that do not
+  belong together return "Error: HTTP status code: 403. Invalid or inaccessible
+  developer team ID for the provided Apple ID." Take the Team ID from the
+  subject OU of a certificate that belongs to the same Apple ID.
+  `--keychain <path>` writes to a CI keychain file. `--sync` puts the profile in
+  iCloud Keychain, and it cannot be combined with `--keychain`.
 - **`--wait` is off by default.** Without it, `submit` returns after the
   upload. `--timeout` ends only the local wait, and the service keeps
   working. Resume with `xcrun notarytool wait <id>` or `info <id>`.
   `history` lists the team's submissions.
 - **`log` always writes pretty-printed JSON**, to stdout or to the optional
   output path. `-f` does not change it. Read it on every submission, also on
-  `Accepted`: each issue has `severity`, `path`, and `message`, and the top
+  `Accepted`, because it can carry warnings that become errors on the next
+  submission. Each issue has `severity`, `path`, and `message`, and the top
   level has `status`, `statusSummary`, and `ticketContents`.
 - **The tools ship without Xcode.** The Command Line Tools package has
   `notarytool`, `stapler`, and `codesign_allocate`, but not `xcodebuild`. A
@@ -444,6 +442,8 @@ then DMG). Notarize only the outermost one, and staple what the player
 downloads.** The service issues a ticket for every nested item. Without a
 staple, Gatekeeper on an offline Mac may block the install or launch.
 `stapler` writes into the file, so the file must be writable.
+A standalone binary gets a ticket online, but there is no place to staple one,
+so Gatekeeper must reach the network to find it.
 
 ```bash
 # Zip
@@ -583,37 +583,6 @@ default flags return it. The key is absent when the code claims no
 entitlements, and then the function returns false. Measured: an ad hoc build
 signed with `get-task-allow` returns true, and the same build signed without
 an entitlements file returns false.
-
-## Classic pitfalls
-
-- **Planning Game Center, In-App Purchase, or Sign in with Apple for a
-  Developer ID build.** They are not available. See
-  `apple-games/references/game-center-and-online.md`.
-- **Submitting a bare `.app`.** Zip it with `ditto -c -k --keepParent`.
-- **Stapling the zip.** You cannot staple a zip. Staple the app, then zip it
-  again.
-- **Stapling a standalone binary.** It gets a ticket online, but there is no
-  place to staple one. Gatekeeper must reach the network to find it.
-- **Signing with `--deep`.** Deprecated for signing since macOS 13.0, and it
-  puts the app's entitlements on every nested item.
-- **Leaving a development profile in the bundle** after a manual export, or
-  copying in the Developer ID profile after signing.
-- **An Apple ID and a Team ID that do not belong together.**
-  `notarytool store-credentials` validates them, and a mismatch returns
-  "Error: HTTP status code: 403. Invalid or inaccessible developer team ID
-  for the provided Apple ID." The user hit this on this machine with Apple
-  ID 1 and team `ULQJ329QSN`, which is Apple ID 2's team. Take the Team ID
-  from the subject OU of a certificate that belongs to the same Apple ID.
-- **Taking the Team ID from the identity name.** On this machine the
-  parenthesised IDs in the `Apple Development` names were not Team IDs.
-- **Expecting Developer ID on a team where you are not the Account Holder.**
-  Xcode then offers only "Apple Development" (the user's observation).
-- **Reading `Accepted` as clean.** The log can carry warnings that become
-  errors on the next submission.
-- **Assuming the Mac App Store and Developer ID builds share privacy
-  grants.** They do not by default; players grant access again.
-- **A Developer ID profile left to expire.** The app stops launching on every
-  player's Mac.
 
 ## Where else to look
 

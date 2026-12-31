@@ -17,7 +17,6 @@ Contents:
 - Core Haptics: where haptics can play
 - Core Haptics: engine lifecycle and patterns
 - Maintaining older code: AUGraph, the 3D mixer, and the C audio session
-- Where else to look
 
 Scope: the game's sound and its haptics, from picking a framework to the code
 that runs on the audio render thread. Controller input lives in `input.md`;
@@ -29,8 +28,7 @@ it hands controller rumble to this file. The frame loop, QoS, and
 
 "Runtime-checked" below means run on this machine: an Apple M4 Pro MacBook
 Pro (`Mac16,8`) with a Force Touch trackpad. It ran macOS 27.0.1, Xcode 27.1,
-and Apple clang 21. The scripts and their output are in the Phase 10 record,
-`task-8-write/runtime/audio-and-haptics/`.
+and Apple clang 21.
 
 ## Choosing the audio layer
 
@@ -461,8 +459,8 @@ pages list macOS 15.
 The render callback runs on a real-time thread with a hard deadline. Apple's
 signal-generator article states the rule: no allocation, no file I/O, no
 locks, and no Swift or Objective-C runtime calls while rendering. Overloads
-show up as glitches; the Audio System Trace template in Instruments shows
-them (`apple-performance` covers driving Instruments).
+show up as glitches. To find them, record with the Audio System Trace template;
+`apple-performance/references/profiling-workflow.md` covers driving Instruments.
 
 **The OS 27 SDK makes the language rule explicit.** Every engine render
 callback now has a real-time-safe twin: `AVAudioSourceNodeRenderBlockRealtimeSafe`
@@ -493,7 +491,7 @@ check the callback. Runtime-checked with clang 21:
 - **vDSP does not.** `vDSP.h` does not mark its functions `nonblocking`, so
   `vDSP_vsmul` inside a checked function warns. Wrap each vetted vDSP call in
   one small `CA_REALTIME_API` function with the warning silenced around that
-  call only; the rest of the kernel stays checked (zero warnings, run logged).
+  call only; the rest of the kernel stays checked (zero warnings).
 
 The split Apple's signal-generator sample uses: a C++ kernel, an Objective-C
 wrapper that hands the engine a render block calling the kernel, and Swift
@@ -654,9 +652,7 @@ static void spectrum(FFTSetup setup, vDSP_Length log2n, const float *windowed,
 
 Two page slips to avoid repeating: the `vDSP_vfltu32` summary says "unsigned
 16-bit" while the signature takes `unsigned int`, and `vDSP.indexOfMinimum(_:)`
-is described as returning the maximum. The single- and multichannel biquad
-pages disagree on filter form (direct form 1 against direct form 2); nothing
-here depends on which is right.
+is described as returning the maximum.
 
 ## AudioToolbox where it is still the right layer
 
@@ -889,22 +885,3 @@ Simulator plays no haptics; test on hardware.
 AUGraph's one idea worth keeping in a hand-built C++ graph: edits go through
 a queue to the render thread, and the single output unit is where start,
 stop, and live edits are safe.
-
-## Where else to look
-
-- `input.md`: controller discovery and connection, which decide when to build
-  and drop a controller haptic engine.
-- `game-loop-and-threading.md`: where `PHASEEngine.update()` and the haptic
-  throttle update sit in the frame, QoS, and `os_workgroup` for non-audio
-  threads.
-- `game-center-and-online.md`: GameKit voice chat, which uses the session the
-  game activates on iOS.
-- `assets.md`: packaging audio and AHAP files, Background Assets for large
-  audio packs.
-- `game-design.md`: the HIG's audio and haptics expectations alongside the
-  rest of the games guidance.
-- `apple-performance/references/profiling-workflow.md`: the Instruments
-  workflow. For dropouts, record with the Audio System Trace template
-  (listed by `xctrace list templates` in Xcode 27).
-- `apple-metal/references/display-and-upscaling.md`: the display link that
-  drives the frame in which you update PHASE and haptics.

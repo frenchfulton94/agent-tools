@@ -57,7 +57,7 @@ Then browse the disk under ***Main → Array Devices*** to confirm it is empty, 
 
 ## Pools
 
-A pool is a named set of one or more devices outside the array. The first is usually called `cache`, but any pool can act as cache for a share. Limits by license: Starter up to 6 pools with up to 6 devices each; Unleashed and Lifetime up to 34 pools with up to 200 devices each.
+A pool is a named set of one or more devices outside the array. The first is usually called `cache`, but any pool can act as cache for a share. The number of pools, and of devices in each, depends on the licence (`references/boot-and-licensing.md` → *Licensing and device limits*).
 
 Single-device pools have no redundancy — anything on them is at risk until Mover writes it to the array. If a single-device pool might grow later, format it BTRFS or ZFS from the start; XFS or EXT4 would have to be reformatted to add devices.
 

@@ -23,6 +23,8 @@ only in the Instruments GUI:
 
 1. **Product > Profile** → **SwiftUI** template → **Record** (deferred) →
    exercise the feature → **Stop Recording**.
+   The recording only shows interactions performed while it ran, so a quiet
+   one proves nothing.
 2. Expand the SwiftUI track. Xcode 27 names the lanes **Update Groups**,
    **Long View Body Updates**, **Long Representable Updates**, and **Other
    Long Updates** — thresholded lanes holding the updates slow enough to
@@ -55,11 +57,9 @@ system node, then your body again: your code produced an event only your own
 code needed, but SwiftUI mediated the hop. Cut the hop instead (see
 `onGeometryChange` below). Cheaper first check before any of this:
 `Self._printChanges()` at the top of `body` logs which property triggered
-that evaluation — undocumented, debug-only, not for shipping code.
-It is **underscored and undocumented** — no DocC page exists for it — so it
-carries no availability guarantee and should never ship in committed code. It
-does compile on this toolchain (Swift 6.4 / Xcode 27.0, verified 2026-09-02);
-treat that as "works today", not as API.
+that evaluation. It is **underscored and undocumented**, so it carries no
+availability guarantee: use it while debugging and remove it before
+committing. It compiles on Swift 6.4 / Xcode 27.0 (verified 2026-09-02).
 
 ## Structural identity and `.id()` misuse
 
@@ -71,7 +71,8 @@ proxy value specified by the `id` parameter changes, the identity of the view
 rebuilds the view rather than updating it — discarding `@State`, in-flight
 animations, ancestor-held scroll position, and all subview state beneath it.
 
-The classic own-goal: using `.id()` as a "force a refresh" hammer.
+The classic own-goal is using `.id()` to force a refresh instead of finding
+the missing read dependency; `.id(UUID())` makes every update a full reset.
 
 ```swift
 import SwiftUI
@@ -150,9 +151,9 @@ on any change anywhere in the object. This is the improvement over
 on any published change, read or not (migrating old code: see
 `swiftui/migrating-from-the-observable-object-protocol-to-the-observable-macro`).
 
-That granularity is easy to destroy by reading through a computed property
-that touches several fields — the computed property becomes the dependency,
-invalidating on a change to *any* field it touches, wanted or not:
+A computed property is transparent: reading it depends on exactly the fields
+its getter reads. The granularity is lost when that getter reads more than the
+view shows, as a bundled snapshot does:
 
 ```swift
 import SwiftUI
@@ -162,14 +163,21 @@ final class Settings {
     var displayName: String = ""
     var themeColor: String = "blue"
     var lastSyncedAt: Date = .now
+
+    // Reads all three fields, so anything that reads it depends on all three.
+    var snapshot: (name: String, color: String, synced: Date) {
+        (displayName, themeColor, lastSyncedAt)
+    }
 }
 
-// BAD: dependency is `summary`, spanning 3 fields — lastSyncedAt ticking
-// on every background sync now invalidates this view too.
+// BAD: shows two fields but reads the snapshot, so lastSyncedAt ticking on
+// every background sync now invalidates this view too.
 struct HeaderBad: View {
     var settings: Settings
-    var summary: String { "\(settings.displayName) — \(settings.themeColor)" }
-    var body: some View { Text(summary) }
+    var body: some View {
+        let shown = settings.snapshot
+        Text("\(shown.name) — \(shown.color)")
+    }
 }
 
 // GOOD: body reads exactly the two fields it displays, directly.
@@ -208,7 +216,8 @@ plain `ScrollView`. Patterns that quietly defeat this laziness:
   contains, including for updates that don't result in any scroll changes"
   as a direct cause of excessive updates — one per row forces layout work
   per realized row. Prefer `onGeometryChange(for:of:action:)` scoped to one
-  derived value, gated on a real threshold rather than every pixel moved.
+  derived value, gated on a real threshold rather than every pixel moved, and
+  keep `GeometryReader` for a leaf that needs its own size.
 - **Non-constant view count per `ForEach` element.** Lazy containers query
   elements assuming each produces a *constant* number of child views; a bare
   `if` inside the closure breaks that. Wrap the branch in a `Group`/`VStack`
@@ -239,32 +248,3 @@ plain `ScrollView`. Patterns that quietly defeat this laziness:
       var body: some View { ExpensiveGlyph(point: point).equatable() }
   }
   ```
-
-## Which Instruments template answers which question
-
-| Question | Template / lane | GUI-only? |
-|---|---|---|
-| Which view updated, how often, from where | **SwiftUI** — the Long View Body / Long Representable / Other Long Updates lanes | Yes |
-| One update's body ran too long — what ran | **SwiftUI** selection → **Time Profiler** call tree | Yes |
-| Many short updates, cumulatively costly | **SwiftUI** → **Update Groups** | Yes |
-| What caused this update to fire | **SwiftUI** → **Show Causes** graph | Yes |
-| Frame missed deadline vs. app just slow | Hitches lane — `responsiveness-hangs-and-hitches.md` | Yes |
-| General CPU hot path, not SwiftUI-specific | Time Profiler — `profiling-workflow.md` | Partial (`xctrace` covers capture) |
-| Memory growth tied to view/model lifetime | Allocations/Leaks — `memory-power-and-size.md` | Yes |
-
-## Classic pitfalls
-
-- `.id()` as a "force refresh" hammer instead of finding the missing read
-  dependency — `.id(UUID())` means every update is a full reset.
-- A computed property spanning several `@Observable` fields as the only
-  thing `body` touches — silently collapses per-field granularity to
-  whole-object.
-- `GeometryReader` for anything but "I need my own size," especially
-  wrapping a scrollable container's children instead of one leaf.
-- An `@escaping` closure stored on a view when it only builds a child view
-  once — call it in `init`, store the result instead.
-- `if`/`switch` directly inside a `ForEach` closure feeding a lazy
-  container — non-constant view count, silent fast-path loss; verify with
-  `-LogForEachSlowPath YES`.
-- Treating a quiet recording as proof of anything — the SwiftUI instrument
-  only shows what happened during interactions performed while recording.

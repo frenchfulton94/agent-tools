@@ -1,6 +1,6 @@
 > verified: 2026-08 against https://github.com/swiftlang/swift-evolution/blob/main/proposals/0395-observability.md, https://developer.apple.com/documentation/observation.md, https://developer.apple.com/documentation/swiftui/navigationstack.md, https://developer.apple.com/documentation/swiftui/navigationpath.md, https://developer.apple.com/forums/thread/731822
 > sources: Advanced iOS App Architecture, App Architecture, Design Patterns by Tutorials, Thinking in SwiftUI
-> note: TCA currency claim (line ~64) sourced via web search 2026-08, not Apple docs
+> note: TCA currency claim (§ Redux-style unidirectional state) sourced via web search 2026-08, not Apple docs
 
 # Architecture Patterns
 
@@ -34,7 +34,7 @@ Most disagreements about "is this good architecture" are really disagreements ab
 
 ## Plain SwiftUI is a first-class option, not a placeholder
 
-None of the classic architecture literature had SwiftUI to work with, so it's worth reasoning about this directly rather than retrofitting MVVM-era advice. A SwiftUI `View` is a cheap, declarative value type recomputed from state — it already plays the role that MVC's controller and MVVM's binding layer used to play by hand. `@State` for view-local transient state, `@Observable` model types for shared/business state, and `Environment` for dependency propagation cover the five tasks above for a large fraction of real screens with no additional layer:
+A SwiftUI `View` is a cheap, declarative value type recomputed from state — it already plays the role that MVC's controller and MVVM's binding layer used to play by hand. `@State` for view-local transient state, `@Observable` model types for shared/business state, and `Environment` for dependency propagation cover the five tasks above for a large fraction of real screens with no additional layer:
 
 - **Construction**: the view initializer plus `@Environment`/`@State` defaults.
 - **Updating the model**: a method call on an `@Observable` object, or a local `@State` mutation.
@@ -61,7 +61,7 @@ Two things to avoid regardless of era: piling both UI state and side-effecting d
 
 A single store, immutable state, and reducers as the only path to a state change buys you consistency guarantees you don't get for free anywhere else: every observer sees the same value at the same time, state changes are inspectable and replayable, and reducers are trivially unit-testable pure functions (Advanced iOS App Architecture, ch. 6). That's a real advantage for apps where the same data appears in multiple places simultaneously (iPad multi-pane layouts, dashboards, anything where "these two screens disagreeing" is an actual bug class you've hit).
 
-It's expensive in a different way than MVVM: every feature touches multiple files (action, reducer, state shape, dispatch site), the whole app's state graph can end up implicitly coupled if reducers aren't kept scoped to their own slice, and it doesn't map onto an imperative UI framework as naturally as it does onto a declarative one (Advanced iOS App Architecture, ch. 6) — which is worth noting since SwiftUI itself is declarative and already gives you one-way data flow through `@Observable`/bindings for a single screen. That narrows Redux's unique selling point in SwiftUI to cross-screen state consistency and time-travel/replay debugging specifically, not "unidirectional data flow" in general — you already have that from plain `@Observable` state. Don't add a store-and-reducer library to get something SwiftUI already gives you; add it when you need one global, inspectable source of truth shared by many independent screens. If you go this route, The Composable Architecture (TCA) from Point-Free is the modern equivalent of the `ReSwift` used in the source material and remains the most widely adopted third-party option for this pattern in Swift; current releases target Swift 6's language mode, with `Sendable`-conformant `State`/`Action` types and a `@Reducer` macro built to satisfy strict concurrency checking.
+It's expensive in a different way than MVVM: every feature touches multiple files (action, reducer, state shape, dispatch site), the whole app's state graph can end up implicitly coupled if reducers aren't kept scoped to their own slice, and it doesn't map onto an imperative UI framework as naturally as it does onto a declarative one (Advanced iOS App Architecture, ch. 6) — which is worth noting since SwiftUI itself is declarative and already gives you one-way data flow through `@Observable`/bindings for a single screen. That narrows Redux's unique selling point in SwiftUI to cross-screen state consistency and time-travel/replay debugging specifically, not "unidirectional data flow" in general — you already have that from plain `@Observable` state. Don't add a store-and-reducer library to get something SwiftUI already gives you; add it when you need one global, inspectable source of truth shared by many independent screens. If you go this route, The Composable Architecture (TCA) from Point-Free is the most widely adopted third-party option for this pattern in Swift; current releases target Swift 6's language mode, with `Sendable`-conformant `State`/`Action` types and a `@Reducer` macro built to satisfy strict concurrency checking.
 
 ## Coordinator / router: judge it by navigation complexity, not by habit
 
@@ -74,7 +74,7 @@ Add a heavier coordinator-style abstraction when you have evidence of one of the
 - independent feature modules must compose navigation without importing each other's screen types directly;
 - you need to unit-test "does this sequence of user actions lead to this screen" without instantiating views.
 
-If none of those apply, a router/coordinator layer is indirection for its own sake — exactly the "empty proxy object" smell called out above. Where you do build one, keep the same judgment the source material applies to UIKit coordinators: decouple screens from *each other*, not from all knowledge of navigation — a screen still knows it can request "go to detail," it just doesn't know how that request gets fulfilled (Design Patterns by Tutorials, ch. 23).
+If none of those apply, a router/coordinator layer is indirection for its own sake — exactly the "empty proxy object" smell called out above. Where you do build one, decouple screens from *each other*, not from all knowledge of navigation — a screen still knows it can request "go to detail," it just doesn't know how that request gets fulfilled (Design Patterns by Tutorials, ch. 23).
 
 ### Maintaining older code: coordinator (UIKit)
 
@@ -151,5 +151,3 @@ This also means the choice isn't permanent. Try a pattern on a real screen befor
 - A navigation abstraction (coordinator/router) built before there's a second flow, a second entry point, or a testing need that justifies it.
 - Extracting view types purely to shorten a file, with no state, reuse, or diffing motivation behind the split.
 - Adopting VIPER/Clean-Architecture-style strict layering "to fix massive views" and ending up with *more* total code and more indirection than the massive view it replaced, because the layering was applied uniformly instead of where the complexity actually was (App Architecture, ch. 2).
-
-When in doubt, apply the same test the source material applies to every pattern it covers: does this concretely shrink coupling or shrink a type that's actually too large right now — or does it just add vocabulary and files. If it's the latter, don't add it yet.

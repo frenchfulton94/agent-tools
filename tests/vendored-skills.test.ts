@@ -11,6 +11,10 @@
  * had edited one, and a one-sided edit would have failed silently in the direction that matters —
  * the maintainer sees their change take effect locally, and users never receive it.
  *
+ * A skill can also be installed from someone else's GitHub repository (`sourceType: "github"`). It
+ * has no source under `plugins/` to compare with, so it only has to be locked, present, and linked.
+ * A skill this catalog ships may not be locked that way, or relabelling one would skip the comparison.
+ *
  * `computedHash` in the lock is not checked: the tool that writes it does not live in this repo, so
  * its digest is not ours to reproduce. Comparing the bytes tests the same invariant without
  * pinning someone else's algorithm.
@@ -31,6 +35,16 @@ type Lock = {
 
 const lock = JSON.parse(readFileSync(join(ROOT, 'skills-lock.json'), 'utf8')) as Lock;
 const lockedSkills = Object.keys(lock.skills).sort();
+const isExternal = (name: string): boolean => lock.skills[name]?.sourceType === 'github';
+const localSkills = lockedSkills.filter((name) => !isExternal(name));
+const externalSkills = lockedSkills.filter(isExternal);
+
+/** Every skill name that ships from `plugins/`. */
+const shippedSkills = readdirSync(join(ROOT, 'plugins'), { withFileTypes: true })
+	.filter((e) => e.isDirectory())
+	.map((e) => join(ROOT, 'plugins', e.name, 'skills'))
+	.filter((dir) => existsSync(dir))
+	.flatMap((dir) => readdirSync(dir));
 
 /** Every file under `dir`, as paths relative to it. Ignores the noise macOS leaves behind. */
 const walk = (dir: string): string[] => {
@@ -58,25 +72,31 @@ describe('vendored skills are accounted for', () => {
 		expect(vendoredDirs).toEqual(lockedSkills);
 	});
 
-	test.each(lockedSkills)('%s: its locked source directory exists', (name) => {
+	test.each(localSkills)('%s: its locked source directory exists', (name) => {
 		expect(lock.skills[name]?.sourceType).toBe('local');
 		expect(existsSync(join(sourceOf(name), 'SKILL.md'))).toBe(true);
 	});
 
-	test.each(lockedSkills)('%s: the locked source is under plugins/', (name) => {
+	test.each(localSkills)('%s: the locked source is under plugins/', (name) => {
 		expect(lock.skills[name]?.source).toStartWith('./plugins/');
+	});
+
+	test.each(externalSkills)('%s: installed from GitHub, and not a skill this catalog ships', (name) => {
+		expect(lock.skills[name]?.source).toMatch(/^[\w.-]+\/[\w.-]+$/);
+		expect(shippedSkills).not.toContain(name);
+		expect(existsSync(join(VENDORED_DIR, name, 'SKILL.md'))).toBe(true);
 	});
 });
 
 describe('vendored copies match their source', () => {
 	// A skill edited under .agents/ or .claude/ works locally and ships nothing. Compare both the
 	// file list and the bytes: a copy that merely gained a file is as stale as one that changed.
-	test.each(lockedSkills)('%s: same files as plugins/', (name) => {
+	test.each(localSkills)('%s: same files as plugins/', (name) => {
 		const source = sourceOf(name);
 		expect(walk(join(VENDORED_DIR, name))).toEqual(walk(source));
 	});
 
-	test.each(lockedSkills)('%s: same contents as plugins/', (name) => {
+	test.each(localSkills)('%s: same contents as plugins/', (name) => {
 		const source = sourceOf(name);
 		const differing = walk(source).filter((rel) => {
 			const copy = join(VENDORED_DIR, name, rel);

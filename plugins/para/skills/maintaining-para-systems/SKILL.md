@@ -1,27 +1,35 @@
 ---
 name: maintaining-para-systems
-description: Maintains a PARA tree that already exists — sweeping 0-Inbox, archiving completed projects, detecting drift between the project list and the folders on disk, and declaring digital bankruptcy when a tree is past repair. Use when a PARA root already exists and the user asks for a weekly review, an inbox sweep, an archive pass, or says their system has gone stale, messy, or out of sync with what they are actually working on. For a directory that has not been organized yet, prefer organizing-files-with-para.
+description: Maintains a PARA tree that already exists. Use when a PARA root exists and the user asks for a weekly review, says its inbox has filled up, has finished projects to archive, finds that the folders no longer match the project list or their actual work, or wonders whether to start over. For a directory that has not been organized yet, prefer organizing-files-with-para.
 license: MIT
 ---
 
 # Maintaining PARA systems
-
-An organized tree drifts. Projects finish without being archived, `0-Inbox`
-fills, and `PARA.md` stops describing what the user is actually working on.
 
 This skill assumes a root that already has `PARA.md` and the `0`–`4` skeleton.
 If it does not, use `organizing-files-with-para` instead.
 
 ## The upkeep pass
 
-1. **Reconcile `PARA.md` against reality.** Ask which projects have finished.
-   A finished project moves to `4-Archives` whole — folder and all.
+Every move below goes through a plan the user has approved. Write it as
+`plan-format.md` says, in the references of the sibling
+`../organizing-files-with-para/` skill. Show the user the rendered version, and
+only once they approve it run
+`python3 "${CLAUDE_PLUGIN_ROOT}/scripts/apply.py" <root>/.para/plan-<ts>.json`.
+Finish by giving the user the undo command,
+`python3 "${CLAUDE_PLUGIN_ROOT}/scripts/undo.py" <manifest>`, with the manifest
+path that `apply.py` reports.
+
+1. **Archive what has finished.** Ask which projects in `PARA.md` are done, and
+   whether anything in each one is reusable elsewhere before it goes cold. A
+   finished project moves to `4-Archives` whole, folder and all, and leaves the
+   `PARA.md` list. Do this first: it is the largest and safest move, and it
+   shrinks everything after it.
 2. **Sweep `0-Inbox`.** Everything there was previously undecidable, and the
    project list may have grown since. **Never treat `0-Inbox` as a root of its
-   own** — `apply.py` would build a nested `0-Inbox/{0-Inbox,1-Projects,…}`
-   skeleton inside it, register a second root with the guard hook, and then
-   reject every destination reaching back up into the real tree as escaping.
-   Instead:
+   own.** `apply.py` rejects a plan whose destinations reach back up into the real
+   tree, and with any other plan it builds a nested `0-Inbox/{0-Inbox,1-Projects,…}`
+   skeleton and registers a second root with the guard hook. Instead:
 
    - List `0-Inbox`'s contents directly (`ls`, or `find <root>/0-Inbox`).
      `scan.py` will not show them: it skips the whole skeleton when scanning
@@ -29,25 +37,23 @@ If it does not, use `organizing-files-with-para` instead.
    - Build one plan **rooted at the real root**, whose `files` entries are
      `0-Inbox/<name>` and whose destinations are the ordinary
      `1-Projects/<name>`, `2-Areas/<name>`, `3-Resources/<name>`, or
-     `4-Archives/<year>`. Relative paths reaching down into `0-Inbox` validate
-     and apply normally; a file that still has no home stays where it is.
-3. **Report drift, do not fix it silently.** A folder under `1-Projects` with
-   no `PARA.md` entry, or an entry with no folder, is a question for the user.
-4. **Mine before archiving.** Ask whether anything in a finishing project is
-   reusable elsewhere before it goes cold.
+     `4-Archives/<year>`. `references/upkeep.md` has a worked example.
 
-Every move still goes through an approved plan and `apply.py`. Maintenance is
-not a licence to skip the gate.
+   The sweep is done when every item in the inbox is either in the plan or
+   named to the user as still undecided. An undecided file stays where it is,
+   and that is a correct answer.
+3. **Report drift and let the user settle it.** Compare the folders under
+   `1-Projects` with the entries in `PARA.md`, in both directions, and ask
+   about every mismatch. `references/upkeep.md` says what each kind of mismatch
+   usually means.
+
+A skipped month makes the pass bigger, not the tree broken, so do not suggest
+that the user has fallen behind.
 
 ## When the tree is past repair
 
-Digital bankruptcy is a supported outcome, not a failure: move everything into
-`4-Archives/<today>` and re-run the setup. Nothing is deleted and everything
-stays searchable. Offer it when the inbox has grown faster than the sweep for
-several passes running.
-
-See `references/upkeep.md` and `references/starting-over.md`.
-
-PARA is Tiago Forte's method, from *The PARA Method: Simplify, Organize, and
-Master Your Digital Life*. This plugin is an independent implementation, not
-affiliated with or endorsed by the author.
+Offer digital bankruptcy when the inbox has grown for several passes running,
+when `PARA.md` no longer resembles what the user is working on, or when they
+say they have lost track. It moves everything into `4-Archives/<today>` and
+starts the setup again; nothing is deleted and everything stays searchable. If
+they accept, follow `references/starting-over.md`.

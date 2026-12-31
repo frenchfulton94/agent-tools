@@ -1,6 +1,6 @@
 ---
 name: using-paraglide-js
-description: Writes, configures, and debugs internationalization with Paraglide JS (@inlang/paraglide-js) and inlang message files. Use when the user mentions Paraglide, inlang, project.inlang, paraglideVitePlugin, paraglideMiddleware, or a generated paraglide/ directory; when they want to add or fix translated messages, pluralization, locale detection, locale switching, or localized URLs in a Vite, SvelteKit, TanStack Start or Router, React Router, Next.js, Astro, or Node server app that uses Paraglide; and when they are adopting it alongside or in place of i18next or react-intl. Also use on symptoms without the library named - "no locale found", locale bleeding between concurrent SSR requests, redirect loops on locale-prefixed URLs, hydration mismatches on language, or a language switcher that changes the URL but leaves the text unchanged.
+description: 'Writes, configures, and debugs internationalization with Paraglide JS (@inlang/paraglide-js) and inlang message files. Use when the user mentions Paraglide, inlang, or a generated paraglide/ directory; when adding translated messages, pluralization, locale detection or switching, or localized URLs to an app that uses Paraglide; and when upgrading from Paraglide 1.x or adopting it alongside or in place of i18next or react-intl. Also use on symptoms without the library named: "no locale found", locale bleeding between concurrent SSR requests, redirect loops on locale-prefixed URLs, hydration mismatches on language, a stored language choice that resets on refresh, or a language switcher that changes the URL but not the text.'
 license: MIT
 ---
 
@@ -116,13 +116,8 @@ Two rules that hold across plugins:
 
 ## Gotchas
 
-- Locale-prefixed URLs need a dedicated `pattern: "/"` entry before the wildcard when the base locale is also prefixed, or the homepage redirect-loops.
-- Within one pattern's `localized` array, list the prefixed locale before the unprefixed one — a generic entry first swallows every URL during de-localization.
 - With `strategy: ["url"]` alone, API requests get no locale: URL extraction only applies to document requests (`Sec-Fetch-Dest: document`). Add `cookie` or `baseLocale`.
-- Domain-based routing needs a separate `http://localhost::port?/...` pattern or local dev never localizes.
-- Custom strategy names must start with `custom-`. Client-side `getLocale` must be synchronous; server-side may be async.
 - `emitTsDeclarations: true` needs TypeScript 5.6+ and keeps the language server in sync when keys change; without it, set `allowJs: true` in `tsconfig.json`.
-- URLPattern treats `/about` and `/about/` as different paths.
 
 ## Verify before reporting done
 
@@ -135,8 +130,8 @@ Two rules that hold across plugins:
 
 ## Where to look
 
-- `references/api.md` — full `runtime.js`/`server.js` export list and compiler options, when you need a signature, a default value, or a helper you have not used before.
-- `references/routing.md` — when the task involves `urlPatterns`, translated pathnames, domain or multi-tenant routing, `routeStrategies`, or client-side redirects.
+- `references/api.md` — full `runtime.js`/`server.js` export list and compiler options. Read when you need a signature, a default value, or a custom strategy.
+- `references/routing.md` — before writing or changing `urlPatterns` or `routeStrategies`, whose entry order matters, and when debugging a redirect loop. Covers translated pathnames, domain and multi-tenant routing, and client-side redirects.
 - `references/message-format.md` — when authoring or editing message files: parameters, plurals and variants, number/date/relative-time formatting, rich-text markup, arrays.
 - `references/frameworks.md` — when wiring a specific framework (SvelteKit, TanStack, React Router, Astro, Next.js, Hono/Express/Fastify/Elysia), SSG, or a monorepo.
 - `references/migration.md` — when upgrading from Paraglide 1.x, or adopting Paraglide alongside i18next or another existing i18n library.

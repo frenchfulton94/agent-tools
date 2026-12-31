@@ -86,14 +86,10 @@ section) for exercising intents, entities, and queries as such.
   content and entity metadata in system search — treat indexed entity data
   with the same sensitivity as anything else exposed to a system-level
   surface outside the app sandbox.
-- The specific Info.plist keys and Xcode capability names for App Intents
-  itself were not present on any page fetched this session — the fetched
-  pages describe protocol/type adoption (`AppShortcutsProvider`,
-  `AppIntentsExtension`, `AppIntentsPackage`) rather than plist entries.
-  Confirm current Info.plist/capability requirements against live docs
-  before implementation rather than assuming none exist.
-- No App Review–specific gate beyond the general review guidelines is
-  documented on the fetched pages.
+- The docs name no Info.plist key or Xcode capability for App Intents itself,
+  and no App Review gate beyond the general guidelines. Confirm the plist and
+  capability requirements against live docs before implementation rather than
+  assuming none exist.
 
 ## Availability
 
@@ -102,26 +98,18 @@ Per the framework's platform table in the current docs: iOS 16.0+, iPadOS
 9.0+. That's the framework floor — individual capabilities layered on top
 (e.g. the visual-intelligence and union-value-parameter APIs shown in the
 "Adopting App Intents to support system experiences" sample, which targets
-iOS/iPadOS/macOS 27.0 betas) require materially newer OS versions. Don't
+iOS/iPadOS/macOS 27.0) require materially newer OS versions. Don't
 assume every feature under the App Intents umbrella shares the 16.0/13.0
 floor — check the specific type/protocol's own availability before building
 against it.
 
 ## Classic pitfalls
 
-- **Putting real logic in `perform()`.** The docs frame intents as adapters
-  over existing app code; teams that instead grow business logic inside
-  `perform()` end up with a second, UI-and-voice-triggered code path that
-  drifts from the in-app implementation and is awkward to unit test.
 - **Assuming Siri/Shortcuts phrases work like free-text NLU.** App Shortcuts
   pair a specific intent with specific spoken phrases and preconfigured
   parameters; it's a curated shortcut, not a general voice command parser —
   design phrases and parameter defaults deliberately rather than expecting
   arbitrary phrasing to resolve correctly.
-- **Donating actions triggered by Siri/Shortcuts back into the system.** The
-  docs explicitly restrict donations to direct in-app interactions; doing it
-  from every `perform()` call regardless of trigger source pollutes the
-  prediction signal the docs describe as the entire point of donating.
 - **Skipping `IndexedEntity`/Spotlight and expecting Siri/Apple Intelligence
   to find app content anyway.** The "Apple Intelligence and Siri AI" page
   is explicit that Apple Intelligence leans on Spotlight's semantic search
@@ -133,10 +121,6 @@ against it.
   visible views, conversational references like "this photo" have nothing
   to resolve against — this is a separate mechanism from indexing and both
   are needed for the full discovery/context story the docs describe.
-- **Treating extension code sharing as an afterthought.** Defining intents
-  directly in both the app and an intents/widget extension (instead of a
-  shared Swift package per the documented `AppIntentsPackage` pattern) leads
-  to duplicated, divergent intent definitions across targets.
 - **Ignoring `allowedExecutionTargets` for state-mutating intents run from a
   widget extension.** Widget extensions and the main app are different
   processes; an intent that needs to touch main-app-only state should pin

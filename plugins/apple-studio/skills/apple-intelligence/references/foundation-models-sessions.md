@@ -5,8 +5,10 @@
 
 Implementation mechanics for `LanguageModelSession` and the on-device model. Whether a
 feature should use Foundation Models at all, and on-device-vs-PCC tradeoffs, belong to
-`apple-frameworks/references/primers/foundation-models.md`. The full error catalog and
-unavailable-state UX belong to the sibling `safety-availability-and-errors.md`.
+`apple-frameworks/references/primers/foundation-models.md`. The full error catalog,
+including the deprecated `LanguageModelSession.GenerationError` that OS 26 targets still
+catch, and unavailable-state UX belong to the sibling
+`safety-availability-and-errors.md`.
 
 ## Availability: the entry point every integration needs
 
@@ -37,9 +39,8 @@ to construct a session, not once at launch. `SystemLanguageModel(useCase:guardra
 gets a specialized variant (`.general`, `.contentTagging`); each has its own
 `availability` — check the instance you actually use.
 
-**Documented but not shipping:** `SystemLanguageModel.variant` appears on the live docs
-("macOS 27.0 BETA") but fails `swiftc -typecheck` against the Xcode 27.0 (27A5228h)
-SDK — "has no member 'variant'". Don't depend on it yet.
+`SystemLanguageModel.variant` needs a newer SDK than the Xcode 27.0 beta, which had no
+such member. It compiles on Xcode 27.3.
 
 ## Session lifecycle: new vs. reused
 
@@ -57,8 +58,7 @@ may skip under load, not a guarantee. Session ownership (view model, actor, glob
 
 ## `Instructions` vs. `Prompt`: the injection-safety boundary
 
-The single most important judgment in this file — not a naming convention, a trust
-boundary:
+`Instructions` is trusted and `Prompt` is not:
 
 ```swift
 // Trusted, app-authored. The model obeys instructions over prompt content,
@@ -123,9 +123,8 @@ let context = ContextOptions(includeSchemaInPrompt: false, reasoningLevel: .ligh
 otherwise. `maximumResponseTokens` is a last resort against runaway verbosity, not a
 length control — a hard cutoff truncates mid-thought; ask for brevity in the prompt
 first. `toolCallingMode` (`.allowed`/`.disallowed`/`.required`) is tool-calling's
-knob — full mechanics live in `guided-generation-and-tools.md`, but the failure mode
-belongs in every pitfalls list: `.required` with no exit condition (a thrown tool
-error, or switching the mode dynamically) means the model calls the tool indefinitely.
+knob; read `guided-generation-and-tools.md` before setting `.required`, which needs an
+exit condition or the model calls the tool indefinitely.
 
 `ContextOptions` is newer, budget-focused surface: `includeSchemaInPrompt: false`
 skips re-sending a `Generable` type's JSON schema once the model has already seen it
@@ -134,11 +133,10 @@ effort — reasoning tokens are real tokens, spent before the response even star
 
 ## Context window: measure it, never hardcode it
 
-Do not ship a hardcoded token budget. Apple's *Managing the context window* article
-states 4096 tokens for the on-device model (2026-09); this machine's
-`SystemLanguageModel.default.contextSize` measures 8192 the same day. Both are real,
-attributable numbers — neither is *the* number, because the window is
-model-version-dependent and the docs lag the shipped OS. Query instead:
+Apple's *Managing the context window* article states 4096 tokens for the on-device model
+(2026-09); `SystemLanguageModel.default.contextSize` measured 8192 on a Mac the same
+day. Neither is *the* number, because the window is model-version-dependent and the docs
+lag the shipped OS. Query it at runtime:
 
 - `model.contextSize` — this instance's current ceiling, in tokens.
 - `try await model.tokenCount(for:)` — `async throws`, takes a `Prompt`; measure
@@ -147,13 +145,12 @@ model-version-dependent and the docs lag the shipped OS. Query instead:
   `contextSize - session.usage.totalTokenCount` is the live remaining budget.
 
 PCC's window is the one number safe to state outright — **32K**, consistent across
-Apple's PCC pages — but on-device is not; route on-device budget decisions through the
-calls above, never a constant. Everything in the transcript counts toward the same
-budget — instructions, prompts, tool definitions and their I/O, `Generable` schemas,
-responses. Exceeding it throws `LanguageModelError.contextSizeExceeded(_:)` and the
-session stops responding entirely; it does not truncate silently. Recovery is a new
-session, seeded from the old transcript's first (instructions) and last (freshest
-context) entries — Apple's own documented continuity/cost compromise:
+Apple's PCC pages. Everything in the transcript counts toward the same budget —
+instructions, prompts, tool definitions and their I/O, `Generable` schemas, responses.
+Exceeding it throws `LanguageModelError.contextSizeExceeded(_:)` and the session stops
+responding entirely; it does not truncate silently. Recovery is a new session, seeded
+from the old transcript's first (instructions) and last (freshest context) entries —
+Apple's own documented continuity/cost compromise:
 
 ```swift
 do {
@@ -199,13 +196,10 @@ annotation; let it infer. `ImageAttachmentContent` is the payload type behind it
 don't construct it directly. Label an attachment (`.label(_:)`) when a tool needs to
 identify which of several attached images it's reasoning about. For a tool argument
 that reaches back into an attached image, resolve an `ImageReference` against the
-transcript: `args.image.resolve(in: transcript)`.
+transcript: `args.image.resolved(in: transcript)`.
 
-**Doc/SDK name mismatch, verified 2026-09:** both the multimodal-prompting article and
-the `ImageReference` page spell this `resolved(in:)`. The Xcode 27.0 SDK's actual
-method is `resolve(in:)` — `resolved(in:)` fails to typecheck. `Attachment`,
-`ImageAttachmentContent`, and `ImageReference` are all "27.0 BETA" on the live docs
-but did compile here, unlike `variant` — confirm each beta symbol individually.
+The Xcode 27.0 beta SDK called this method `resolve(in:)`, so older code and samples may
+still use that name. Xcode 27.3 has only `resolved(in:)` (compiled 2026-12).
 
 ## Locale and language support
 
@@ -215,10 +209,9 @@ The on-device model is multilingual — one model, not per-locale variants. Chec
 list. An unsupported language throws `LanguageModelError.unsupportedLanguageOrLocale(_:)`.
 Guardrail coverage is scoped to supported languages only, and a short unsupported span
 mixed into otherwise-supported text can slip past both language detection and
-guardrails at once — a known gap, full treatment in `safety-availability-and-errors.md`.
-To steer output language explicitly, say so in `Instructions` ("You MUST respond in
-U.S. English") — by default the model mirrors input language, ambiguous the moment
-built-in prompts and user input differ.
+guardrails at once — a known gap. To steer output language explicitly, say so in
+`Instructions` ("You MUST respond in U.S. English") — by default the model mirrors input
+language, ambiguous the moment built-in prompts and user input differ.
 
 ## Updating prompts across model versions
 
@@ -230,25 +223,3 @@ model before an update ships, compare after, and gate prompt variants behind
 server-driven prompt store are the two documented ways to manage versions without a
 full app release per tweak. Watch `Updates/FoundationModels` for version
 announcements rather than discovering drift in the field.
-
-## Classic pitfalls
-
-- **Treating `.unavailable` as a single boolean.** Losing the reason loses the correct
-  response — "try later" (downloading) isn't "this device can't" (ineligible).
-- **Untrusted content in `instructions` instead of the prompt.** The model obeys
-  instructions over prompts by design — this is the injection vector, not a style choice.
-- **Hardcoding a context-window token number.** Docs and runtime disagree 2x on this
-  machine alone; query `contextSize`/`tokenCount(for:)`.
-- **Calling `respond`/`streamResponse` while `isResponding` is `true`.** Guard and
-  disable the triggering UI; don't rely on catching the resulting error.
-- **`.required` tool-calling mode with no exit condition.** The model calls the tool
-  indefinitely without one.
-- **Reusing one session forever in a long-running chat feature** without ever
-  trimming its transcript — the shape most likely to hit `contextSizeExceeded(_:)`.
-- **Copying Apple's own `resolved(in:)` spelling.** It doesn't compile; the SDK method
-  is `resolve(in:)`.
-- **Catching `LanguageModelSession.GenerationError` as the current error type.** It
-  compiles but is deprecated (macOS 27.0) in favor of `LanguageModelError`
-  (model errors, including `contextSizeExceeded(_:)`), `SystemLanguageModel.Error`
-  (on-device errors), and `LanguageModelSession.Error` (session misuse). Full catalog:
-  `safety-availability-and-errors.md`.

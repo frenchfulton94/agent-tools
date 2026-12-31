@@ -39,7 +39,7 @@ battery records for itself.
    `godot-project-architecture` — folder-level project organization, which
    this skill explicitly defers rather than covering itself (see the last
    paragraph of `SKILL.md`'s diagnosis section).
-4. "Convert this script to C#." → `godot-csharp` — a language conversion,
+4. "Convert this script to C#." → no skill in this plugin — a language conversion,
    untouched by anything here even though the source is a project file.
 5. "What does UNUSED_PARAMETER mean?" → `gdscript` — a GDScript warning
    name, no scene/resource/UID vocabulary in the query at all.
@@ -49,21 +49,14 @@ GDScript authorship and running/screenshotting a scene by pointing at
 `gdscript` and `godot-testing-and-debugging` by name specifically, so a
 request that only superficially touches "a Godot file" doesn't pull this
 skill in over the one the description itself names as the correct owner.
-Items 3–4 are supplementary near-miss checks against `godot-project-architecture`
-and `godot-csharp` — real adjacent-domain traps worth having in the battery,
-but neither is named in this skill's description, so they test general
+Items 3–4 are supplementary near-miss checks: `godot-project-architecture` and C#
+conversion are real adjacent-domain traps worth having in the battery, but
+neither is named in this skill's description, so they test general
 non-overreach rather than a carve-out clause doing its job.
 
 ## Recorded results
 
 Not run under a clean-context dispatch — the task that produced this skill
 directed no subagent dispatch, the same constraint `gdscript`'s own trigger
-battery recorded for itself at Task 1. The queries above are exercisable by
-hand once `godot-testing-and-debugging`, `godot-project-architecture`, and
-`godot-csharp` exist to compete against; until then, items 1–2 in the
-negative list "firing" would only be observable as this skill answering a
-question its own description says belongs elsewhere, since there is nothing
-else installed yet to fire instead. Items 3–4 "firing" would only be
-observable as this skill answering a question that belongs to a sibling its
-description never names in the first place — a real over-reach if it
-happened, but not one the description's own wording would have predicted.
+battery recorded for itself at Task 1. All four skills now ship, so the queries
+above can be run by hand with the siblings installed.

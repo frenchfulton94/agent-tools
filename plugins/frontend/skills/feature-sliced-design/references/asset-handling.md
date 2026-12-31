@@ -15,8 +15,6 @@ case, not by type, and keep them next to the code that uses them.
 3. [Shared Assets](#shared-assets)
 4. [Global Assets](#global-assets)
 5. [Static Folder](#static-folder)
-6. [Summary Table](#summary-table)
-7. [Anti-patterns](#anti-patterns)
 
 ---
 
@@ -25,9 +23,9 @@ case, not by type, and keep them next to the code that uses them.
 1. **Used by exactly one slice?** Keep the asset inside that slice, usually
    in the `ui/` segment, or in `model/` if it is part of business logic.
 2. **Reused across the app (icons, placeholder images)?** Move to
-   `shared/ui/`.
+   `shared/ui/`, once the reuse is actual rather than anticipated.
 3. **Global stylesheet, font, or app-level resource?** Place in the `app/`
-   layer (`app/styles/`, `app/fonts/`).
+   layer (`app/styles/`, `app/fonts/`). Web fonts may also live in `static/`.
 4. **Served as-is (favicon, robots.txt)?** Use SvelteKit's `static/`
    folder at the project root. `static/` is not part of FSD and does not
    conflict with FSD layers.
@@ -61,6 +59,8 @@ pages/
       HomePage.svelte
     index.ts
 ```
+
+A component's CSS module or stylesheet belongs next to that component too.
 
 ### Non-UI Assets
 
@@ -132,7 +132,8 @@ SvelteKit serves the `static/` folder at the project root as-is, without
 bundling or hashing. Its location is fixed.
 
 `static/` is not part of FSD. It does not collide with FSD layers and lives
-outside `src/`. Use it for files that must be served at fixed URLs: favicon,
+outside `src/`, so do not name an FSD segment `static` or `public`. Use it for
+files that must be served at fixed URLs: favicon,
 `robots.txt`, `sitemap.xml`, OG images, and similar.
 
 ```text
@@ -150,40 +151,8 @@ src/
 
 ---
 
-## Summary Table
-
-| Asset                                  | Location                                 |
-| -------------------------------------- | ---------------------------------------- |
-| Image used by one page/widget/feature  | Inside the slice's `ui/` segment         |
-| PDF or template tied to business logic | Inside the slice's `model/` segment      |
-| Icon reused across the app             | `shared/ui/` (topical subfolder if many) |
-| Icon used by exactly one shared kit UI | Next to that component in `shared/ui/`   |
-| Global CSS reset, theme variables      | `app/styles/`                            |
-| Web fonts                              | `app/fonts/` or `static/`                |
-| Favicon, robots.txt, sitemap           | `static/`                                |
-
----
-
-## Anti-patterns
-
-- **Do not create a top-level `assets/` segment** that holds all images,
-  fonts, and icons. It breaks cohesion and forces consumers to import from a
-  folder unrelated to the code they are working on.
-- **Do not extract a slice-local asset to `shared/` "in case" it gets
-  reused.** Move it only when actual reuse appears.
-- **Do not place CSS modules in an `assets/` folder.** A component's
-  stylesheet belongs next to that component in `ui/`.
-- **Do not name an FSD segment `static` or `public`.** SvelteKit's
-  `static/` folder is reserved and lives outside `src/`.
-- **Do not split assets and the components that use them.** A page that
-  ships a hero image should keep that image in the page so removing the page
-  removes the image.
-
----
-
 ## See Also
 
-- `references/layer-structure.md`: segment rules and layer organization
 - [Desegmentation](https://fsd.how/docs/guides/issues/desegmented/): why
   technical-role grouping (including a generic `assets/` segment) hurts
   cohesion

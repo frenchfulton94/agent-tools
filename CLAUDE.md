@@ -13,6 +13,8 @@ through `.claude-plugin/marketplace.json`.
   (`skills-lock.json` records which); `.claude/skills/*` symlinks into them.
   **Edit the `plugins/` copy.** An edit under `.claude/skills/` or
   `.agents/skills/` ships nothing, and only `bun test` catches it.
+  A skill the lock marks `github`, such as `book-to-skill`, is a third-party
+  install with no source here: update it from upstream, not by hand.
 
 ## Verify
 

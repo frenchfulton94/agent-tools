@@ -173,10 +173,8 @@ Claim a level only against the requirements, not by feature count. "We produce s
 
 ## Failure modes
 
-- **Verification with no identity flags.** Passes for any signed image, including an attacker's. Always set both `--certificate-identity-regexp` and `--certificate-oidc-issuer`.
-- **Signing the tag.** Leaves the signature attached to a digest the tag no longer points at.
-- **`id-token: write` missing.** Keyless signing fails in CI with a certificate-fetch error that does not name the cause.
-- **Signing in a later job than the build.** Creates a window where the digest can be substituted.
+Beyond the ones named in the sections above:
+
 - **Attestations lost on `--load`.** The default image store drops them; the build reports success regardless. Use `--push` with the `docker-container` driver, or enable the containerd image store.
 - **Deploying by tag after verifying a digest.** The verification and the deployment then refer to different things. Deploy by digest, or use an admission controller that resolves and pins.
 - **Enforcement without a break-glass path.** Have a documented way to deploy during a Sigstore or registry outage, decided before it is needed rather than during an incident.

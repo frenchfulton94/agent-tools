@@ -13,10 +13,8 @@ Contents:
 - os_workgroup: what a game can create
 - Thermal state, Low Power Mode, and sustained performance
 - Game Mode on macOS
-- Full screen, the Dock, and the cursor
+- Full screen and the Dock
 - Pausing, backgrounding, and launch
-- Classic pitfalls
-- Where else to look
 
 Scope: *what drives the frame, on which thread, at which priority, and how the
 game reacts to the system around it*. The GPU half of the frame (queue,
@@ -25,8 +23,10 @@ allocators, argument tables, the frames-in-flight wait, commit) is
 present, and the `CAMetalDisplayLink` delegate and render-thread mechanics are
 `apple-metal/references/display-and-upscaling.md`. This file decides which
 driver to use and where the simulation sits around that code; it does not
-repeat it. Controller and mouse input are `input.md`; audio threads are
-`audio-and-haptics.md`; HIG rules for full screen are `game-design.md`.
+repeat it. Controller and mouse input, and hiding or capturing the cursor, are
+`input.md`; audio threads are `audio-and-haptics.md`; HIG rules for full screen
+are `game-design.md`. General AppKit windows and menus are `apple-macos`, and
+actor isolation in general is `swift-concurrency`.
 
 ## Choosing the loop driver
 
@@ -158,7 +158,7 @@ buys:
   Verify it in the Metal HUD (`apple-metal/references/display-and-upscaling.md`).
 - **Resize.** `windowDidResize(_:)` fires on every resize, including the one
   `toggleFullScreen(_:)` causes. Set `drawableSize` there (snippet in "Full
-  screen, the Dock, and the cursor").
+  screen and the Dock").
 - **Keys.** The article adds an empty `keyDown(with:)` override to the
   `NSWindow` subclass, so AppKit does not consume key events that Game
   Controller should receive. Details in `input.md`.
@@ -446,7 +446,7 @@ Determinism, if you need lockstep or replay:
   41.67 ns, so a tick count read as nanoseconds runs 41.7 times slow. Under
   Rosetta the same program reads `1/1`, so code that treats ticks as
   nanoseconds looks right when translated and breaks when built native.
-  (Runtime-checked: `runs.txt` §1.)
+  (Runtime-checked.)
 - **`clock_gettime_nsec_np(CLOCK_UPTIME_RAW)`** returns nanoseconds without the
   conversion. It agreed with scaled ticks to within 41 ns over 100 ms.
 
@@ -494,7 +494,7 @@ The rules behind it:
   .userInteractive` set before `start()` ran at userInteractive.
   `apple-metal/references/display-and-upscaling.md`'s `RenderLoopThread` sets
   it in its initializer. Set it on every render thread you create.
-  (Runtime-checked: `runs.txt` §4.)
+  (Runtime-checked.)
 - **QoS steers core choice.** On Apple silicon a task's QoS influences where
   the system runs it; background work is more likely to land on efficiency
   cores. Work with no QoS hurts both responsiveness and efficiency.
@@ -507,8 +507,7 @@ The rules behind it:
   leaves the QoS system. Default to QoS. Try priority 45 only for the one render
   thread, and only when a Game Performance trace shows it Preempted, then
   measure both. `pthread_getschedparam` reported 31 for every QoS class, so it
-  cannot confirm a thread's QoS; use `qos_class_self()`. (Runtime-checked:
-  `runs.txt` §3.)
+  cannot confirm a thread's QoS; use `qos_class_self()`. (Runtime-checked.)
 - **Do not run the render loop in a Swift `Task`.** Its frames-in-flight wait,
   `MTLSharedEvent.wait(untilSignaledValue:timeoutMS:)`, is
   `NS_SWIFT_UNAVAILABLE_FROM_ASYNC`: the SDK forbids that blocking wait in async
@@ -533,7 +532,7 @@ The rules behind it:
   performance cores and `hw.perflevel1.logicalcpu` the efficiency cores. The
   Metal games-settings article names `hw.perflevels` for the number of core
   types; that key does not exist. The SDK's `sys/sysctl.h` names
-  `hw.nperflevels`. (Runtime-checked: `runs.txt` §6.)
+  `hw.nperflevels`. (Runtime-checked.)
 - **Ported lock-free code.** Apple silicon is weakly ordered. Queues and flags
   that were correct by accident under x86 ordering can race. Use explicit
   atomics with stated orders, and run Thread Sanitizer. TSan runs only on macOS
@@ -599,8 +598,7 @@ What that means for each Metal path:
   `com.Metal.CompletionQueueDispatch`, at userInteractive, even when a utility
   thread committed. A userInteractive render thread waiting on that signal
   therefore met Apple's rule here. That is observed behavior, not contract:
-  keep Thread Performance Checker on in debug runs. (Runtime-checked:
-  `runs.txt` §2.)
+  keep Thread Performance Checker on in debug runs. (Runtime-checked.)
 
 ## os_workgroup: what a game can create
 
@@ -688,8 +686,7 @@ func runAsWorkgroupMember(_ group: WorkGroupParallel, _ work: () -> Void) {
   live in Metal's `MTLDeviceCertification.h` (macOS 15, iOS 18). Their pages
   carry no usage prose. On this Mac, an unentitled process reported `.default`
   but not `.sustained`, and `isDeviceCertified(for: .iPhonePerformanceGaming)`
-  returned `true`, so that call does not identify an iPhone. (Runtime-checked:
-  `runs.txt` §5.)
+  returned `true`, so that call does not identify an iPhone. (Runtime-checked.)
 - **Test unplugged and in Low Power Mode.** Apple's release-testing page names
   both as conditions where the OS may throttle the frame rate.
 
@@ -753,7 +750,7 @@ rates. The documentation for opting in has moved, and Xcode has not caught up:
 <true/>
 ```
 
-## Full screen, the Dock, and the cursor
+## Full screen and the Dock
 
 Mac full screen goes through the system: `toggleFullScreen(_:)`, the green
 button, the View menu item (action `toggleFullScreen:`, target `nil`), and
@@ -801,49 +798,6 @@ final class GameWindowDelegate: NSObject, NSWindowDelegate {
 #endif
 ```
 
-The cursor on the Mac (Game Controller's `GCMouse`, iPad pointer lock, and
-reading deltas are `input.md`):
-
-- **`NSCursor.hide()` and `unhide()` count.** Every `hide` needs a matching
-  `unhide`; two hides and one unhide leave it hidden. `hide` overrides
-  `setHiddenUntilMouseMoves(_:)`, and countering that call with `unhide` is
-  undefined.
-- **Mouse look.** `CGAssociateMouseAndMouseCursorPosition(0)` disconnects the
-  cursor from the mouse while the app is frontmost. Events then report a
-  constant location and carry X and Y deltas.
-- **Release on pause.** Reconnect and unhide when the game pauses, opens a menu,
-  or loses focus, so the player gets the cursor back.
-- **Regions.** An `NSTrackingArea` on the game view gives entered, exited, and
-  cursor-update events, to show the system cursor over a HUD and hide it over
-  play.
-
-```swift
-#if os(macOS)
-import AppKit
-import CoreGraphics
-
-/// Mouse-look capture: hide and disconnect together, restore together.
-@MainActor
-final class CursorCapture {
-    private(set) var isCaptured = false
-
-    func capture() {
-        guard !isCaptured else { return }       // keep hide and unhide balanced
-        NSCursor.hide()
-        _ = CGAssociateMouseAndMouseCursorPosition(0)
-        isCaptured = true
-    }
-
-    func release() {
-        guard isCaptured else { return }
-        _ = CGAssociateMouseAndMouseCursorPosition(1)
-        NSCursor.unhide()
-        isCaptured = false
-    }
-}
-#endif
-```
-
 ## Pausing, backgrounding, and launch
 
 - **Pause automatically when the player switches away**, and resume where they
@@ -866,51 +820,3 @@ final class CursorCapture {
 - **Saving when backgrounded** goes inside
   `beginBackgroundTask(withName:expirationHandler:)` and always ends with
   `endBackgroundTask(_:)`; an unended task gets the app terminated.
-
-## Classic pitfalls
-
-- Copying `CVDisplayLink` code from Apple's custom-view or Accelerate cube
-  samples. It is deprecated, and the cube sample's fixed per-tick increment ties
-  game speed to the refresh rate.
-- Calling `CADisplayLink(target:selector:)` on the Mac. It is unavailable there;
-  use `NSView.displayLink(target:selector:)`.
-- Never invalidating a display link. It retains its target.
-- Adding a main-thread link for `.default` only, so the game freezes during a
-  live resize.
-- Driving the sim from `timestamp` instead of `targetTimestamp`, or from a
-  nominal 60 or 120 Hz.
-- An uncapped catch-up loop: one long stall becomes a spiral of sim steps.
-- Treating `mach_absolute_time()` ticks as nanoseconds. On native Apple silicon
-  they are 41.67 ns each.
-- Shipping an iPhone game without `CADisableMinimumFrameDurationOnPhone`, so it
-  never exceeds 60 Hz.
-- Starting a render `Thread` without setting its QoS. It runs at `.default`.
-- Mixing priority 45 with QoS, or checking QoS with `pthread_getschedparam`.
-- Running the frame loop in a Swift `Task`.
-- Expecting an interval workgroup for the render loop. Only audio has them.
-- Joining sim or job threads to the audio device's workgroup.
-- Reading `hw.perflevels`. The key is `hw.nperflevels`.
-- Setting `INFOPLIST_KEY_GCSupportsGameMode` and expecting `LSSupportsGameMode`.
-- Registering for `thermalStateDidChangeNotification` before reading
-  `thermalState`.
-- Adding `hideDock` to options that already hold `autoHideDock`.
-- Unbalanced `NSCursor.hide()` calls, or a captured cursor left captured on
-  pause.
-- Resizing render targets during an interactive iPad resize.
-
-## Where else to look
-
-- `apple-metal/references/command-model.md`: the GPU frame this loop feeds,
-  frames in flight, commit feedback errors.
-- `apple-metal/references/display-and-upscaling.md`: `CAMetalDisplayLink` and
-  the render thread, drawables, present, direct-to-display, HDR headroom.
-- `apple-metal/references/gpu-debugging-and-profiling.md`: the Metal HUD (Game
-  Mode, thermal state, refresh rate) and the Game Performance template.
-- `input.md`: Game Controller input queues per sim step, `GCMouse`, pointer
-  lock, AppKit key events.
-- `audio-and-haptics.md`: audio workgroups, real-time audio threads, PHASE
-  manual update.
-- `game-design.md`: the HIG's full-screen and pause rules for games.
-- `apple-performance`: CPU profiling, hangs, and hitches outside the game loop.
-- `swift-concurrency`: actor isolation and priority inversion in general.
-- `apple-macos`: general AppKit windows, menus, and restoration.

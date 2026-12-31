@@ -47,8 +47,7 @@ just wasn't executable from inside this task (see "Recorded results" below).
    ("for what it means about the scene file, use godot-scene-files").
 4. "What does `UNUSED_PARAMETER` mean?" → `gdscript` — a GDScript warning
    name with no run/test/screenshot framing at all.
-5. "Convert this script to C#." → `godot-csharp` (not yet shipped in this
-   plugin) — a language conversion, untouched by anything here even though
+5. "Convert this script to C#." → no skill in this plugin — a language conversion, untouched by anything here even though
    the source is code that could later be run and verified.
 
 Items 1–3 are the load-bearing near-misses: this skill's own description

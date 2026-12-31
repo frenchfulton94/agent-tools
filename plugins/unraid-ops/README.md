@@ -8,7 +8,7 @@ Built from the official documentation at [docs.unraid.net](https://docs.unraid.n
 
 | Component | Shape | Why this shape |
 |---|---|---|
-| `skills/managing-unraid-servers` | Skill | Repeated multi-step know-how applied in the main conversation, loaded on demand across seven domain references |
+| `skills/managing-unraid-servers` | Skill | Repeated multi-step know-how applied in the main conversation, loaded on demand across eight domain references |
 | `hooks/hooks.json` + `scripts/guard_destructive_storage.py` | Hook | Two of the gates must hold even when an agent is being reasoned at by a user mid-outage. Instructions are advisory; a `PreToolUse` deny is not |
 | `commands/triage.md` | Command | `/unraid-ops:triage` — a named entry point for "something is wrong", enforcing capture-before-reboot ordering |
 | `.mcp.json` + `scripts/unraid_mcp_server.py` | MCP server | Access to an external system. Lets the skill read the actual server state instead of asking about it |

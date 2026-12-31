@@ -17,7 +17,6 @@ Contents:
 - Game Center presentation
 - Apple In-App Purchase in a game
 - Gates: tvOS and visionOS
-- Where else to look
 
 ## Scope and hand-offs
 
@@ -30,12 +29,13 @@ direction, Apple Arcade, or App Store product-page marketing.
 
 | Topic | Owner |
 |---|---|
-| Full-screen mechanics, hiding the Dock, deferring screen edges, the cursor | `game-loop-and-threading.md` |
-| Controller, keyboard, mouse, and Touch Controller APIs, glyphs, remapping | `input.md` |
+| Full-screen mechanics, hiding the Dock, deferring screen edges, Game Mode, power and thermal state | `game-loop-and-threading.md` |
+| Controller, keyboard, mouse, and Touch Controller APIs, the cursor, glyphs, remapping | `input.md` |
 | Audio session, interruptions of audio, haptics and the haptics off switch | `audio-and-haptics.md` |
 | GameKit authentication, achievements, leaderboards, activities, GameSave | `game-center-and-online.md` |
 | Background Assets and the initial download size | `assets.md` |
 | Text on a drawable after upscaling, drawable size | `apple-metal/references/display-and-upscaling.md` |
+| AppKit windows and the menu bar | `apple-macos` |
 | General type scaling, contrast, settings windows | `apple-design/references/hig-foundations.md`, `apple-design/references/hig-patterns.md`, `apple-design/references/accessibility.md` |
 
 Two 2026 HIG changes affect anything written from older material:
@@ -247,7 +247,7 @@ macOS (Mac Catalyst aside). A Mac game that wants scalable text must offer
 its own text-size setting, as `GameTextSize` above does. SwiftUI chrome on the
 Mac does not respond to `.dynamicTypeSize(_:)` either: on macOS 27.0.1, `.body` and `.title` rendered at the same height from
 `.xSmall` to `.accessibility5`, while an explicit `.system(size:)` scaled
-(runtime-checked, `task-8-write/runtime/game-design/runs.txt`). Drive SwiftUI
+(runtime-checked). Drive SwiftUI
 menus on the Mac from the same scale factor, by point size.
 
 On iPhone and iPad, Metal-drawn text follows the system setting through
@@ -499,12 +499,9 @@ App Store, and notifications, and feeds the Top Played chart and friend
 recommendations. Check sign-in at launch and initialize the local player
 then (`game-center-and-online.md` has the authentication API).
 
-**Developer ID gate.** A Mac game distributed outside the Mac App Store
-with Developer ID cannot use Game Center: Apple's supported-capabilities
-table for macOS marks Game Center (with In-App Purchase and Sign in with
-Apple) as Apple Developer Program distribution only. Decide the distribution
-channel before designing around Game Center
-(`game-center-and-online.md`, `app-release/references/direct-distribution.md`).
+**Developer ID gate.** A Developer ID Mac build cannot use Game Center, so
+decide the distribution channel before you design around it
+(`game-center-and-online.md`, "Distribution decides the architecture").
 
 **The access point** is Apple's own control. On Mac, iPhone, and iPad it opens
 the Game Overlay; on tvOS and visionOS it opens a full-screen dashboard.
@@ -521,9 +518,6 @@ the Game Overlay; on tvOS and visionOS it opens a full-screen dashboard.
 - **On the Mac, set `parentWindow`** to the window that shows the menu.
   Otherwise GameKit picks the app's main window.
 - **Pause while the overlay is up** (`isPresentingGameCenter`, above).
-- **Do not set `showHighlights`.** GameKit's access-point article still sets
-  it. The shipped `GKAccessPoint.h` deprecates it from 26.0 as "No longer
-  supported", and the symbol page shows no deprecation.
 
 **Custom Game Center UI** may deep-link into the overlay (leaderboards, a
 profile) with Apple's artwork unaltered and Apple's exact terms: "Game Center"
@@ -545,7 +539,8 @@ deep-links into the game:
 For party codes, the HIG asks for late join, early leave and rejoin, the
 current code visible in game, and manual code entry. Challenges should take 1 to
 5 minutes and score the most recent attempt, not a personal best, so that an
-invited newcomer is not beaten by construction. Artwork sizes for
+invited newcomer is not beaten by construction. That takes a submission after
+every attempt; `game-center-and-online.md` has the leaderboard setting. Artwork sizes for
 achievements, leaderboards, challenges, and activities are on the HIG Game
 Center page, https://developer.apple.com/design/human-interface-guidelines/game-center.md.
 
@@ -565,7 +560,7 @@ points:
 - **Never imitate or alter the system purchase sheet.**
 
 Purchase prompts, like ratings, come after engagement. Developer ID Mac
-builds cannot use In-App Purchase (see "Game Center presentation").
+builds cannot use In-App Purchase either.
 
 ## Gates: tvOS and visionOS
 
@@ -581,19 +576,3 @@ contain:
 - On visionOS and tvOS the access point opens a dashboard, and on visionOS
   its placement depends on whether the game is windowed, volumetric, or
   immersive (https://developer.apple.com/documentation/gamekit/adding-an-access-point-to-your-game.md).
-
-## Where else to look
-
-- `input.md`: controller, keyboard, mouse, and Touch Controller APIs; glyphs;
-  remapping.
-- `game-loop-and-threading.md`: full screen, the Dock, deferring edges, the
-  cursor, Game Mode, power and thermal state.
-- `audio-and-haptics.md`: audio session and interruptions, the haptics off
-  switch.
-- `game-center-and-online.md`: GameKit APIs, GameSave, Developer ID
-  capability limits.
-- `assets.md`: Background Assets, initial download size.
-- https://developer.apple.com/design/human-interface-guidelines/game-center.md: Game Center artwork sizes.
-- `apple-design`: general layout, typography, color, onboarding, settings
-  windows, accessibility review.
-- `apple-macos`: AppKit windows and the menu bar.

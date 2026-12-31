@@ -6,12 +6,13 @@ Contents:
 - [Strictness flags outside `strict`](#strictness-flags-outside-strict)
 - [TypeScript 6.0 default changes](#typescript-60-default-changes)
 - [Deprecated and removed in 6.0](#deprecated-and-removed-in-60)
+- [TypeScript 7](#typescript-7)
 - [Build performance options](#build-performance-options)
 
 ## Module recipes by environment
 
-From `modules-reference/guides/Choosing Compiler Options.md`. Each recipe shows only
-module-related settings — combine with the baseline in SKILL.md.
+From the handbook's "Choosing Compiler Options" guide. Each recipe shows only module-related
+settings, so combine it with the baseline in SKILL.md.
 
 ### Bundler (Vite, webpack, esbuild, Parcel, tsx)
 
@@ -89,7 +90,7 @@ infect the referencing types with `any`.
 
 ## Strictness flags outside `strict`
 
-Defaults confirmed from the table in `project-config/Compiler Options.md`.
+Defaults confirmed from the TSConfig compiler options table.
 
 | Flag                                    | Default | Effect                                        |
 | --------------------------------------- | ------- | --------------------------------------------- |
@@ -109,7 +110,7 @@ Implied by `strict`: `noImplicitAny`, `strictNullChecks`, `strictFunctionTypes`,
 
 ## TypeScript 6.0 default changes
 
-From `release-notes/TypeScript 6.0.md`. These change behavior with no code edit.
+From the 6.0 release notes. These change behavior with no code edit.
 
 | Option                         | Old default                  | 6.0 default                              |
 | ------------------------------ | ---------------------------- | ---------------------------------------- |
@@ -127,7 +128,8 @@ you rely on), and set `"rootDir": "./src"` if sources live below the tsconfig di
 
 ## Deprecated and removed in 6.0
 
-Set `"ignoreDeprecations": "6.0"` to silence these in 6.0 — but 7.0 removes them entirely.
+Set `"ignoreDeprecations": "6.0"` to silence these in 6.0. TypeScript 7 removes them, and that
+setting no longer helps.
 
 | Deprecated                                                      | Replacement                                                     |
 | --------------------------------------------------------------- | --------------------------------------------------------------- |
@@ -145,13 +147,39 @@ Set `"ignoreDeprecations": "6.0"` to silence these in 6.0 — but 7.0 removes th
 The `ts5to6` tool referenced in the release notes can automate the `baseUrl` and `rootDir`
 adjustments.
 
+## TypeScript 7
+
+7.0 is a native port with 6.0's type checking, command line, and defaults. 7.1 adds a
+programmatic API and content mappers. Sources: the
+[7.0](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/) and
+[7.1](https://devblogs.microsoft.com/typescript/announcing-typescript-7-1/) announcements.
+Claims marked *measured* were run on 7.1.2.
+
+- **Every 6.0 deprecation is an error.** The options in the table above fail with TS5102 or
+  TS5108, "has been removed", with or without `ignoreDeprecations` (measured).
+- **`stableTypeOrdering` is always on.** Set it to `true` on 6.0 first to see ordering
+  differences before the upgrade.
+- **The compiler API is new.** `require("typescript").createProgram` is undefined (measured);
+  7.1's API is `typescript/sync` and `typescript/async`. For tools that still need 6.0's API,
+  alias `"typescript": "npm:@typescript/typescript6@^6.0.2"`, and install 7 beside it as
+  `"@typescript/native": "npm:typescript@^7.0.2"`. `tsc` is then 7 and `tsc6` is 6.0.
+- **Svelte projects stay on the latest 6.x** (`typescript@6`). svelte-check 4.8 runs on 7.1
+  only as an experiment, and stops with "No Svelte file is part of the TypeScript program"
+  unless a content mapper is set up; on 6.0.3 it works as is (measured).
+- **Vue, Astro, and MDX need a content mapper on 7.1.** It is a package listed under
+  `contentMappers` in `tsconfig.json`, and `tsc` needs `--runExternalCode` to run it. Some
+  mappers are pre-releases, so check the framework's own guidance before moving off 6.0.
+- **Checking runs in parallel.** `--checkers` (default 4) and `--builders` (for `--build`)
+  trade memory for speed, and they multiply. Lower them on small CI machines. Pin `--checkers`
+  if results differ between machines. `--singleThreaded` turns parallelism off.
+
 ## Build performance options
 
 - `skipLibCheck: true` — skips type checking of `.d.ts` files.
 - `incremental: true` — writes `.tsbuildinfo` so rebuilds only recheck what changed.
 - `assumeChangesOnlyAffectDirectDependencies` — with `incremental` and watch mode, limits
   recheck propagation to direct dependents.
-- `types: []` plus an explicit list — the largest single win the docs quantify (20–50%).
+- `types: []` plus an explicit list — the largest single win the docs quantify (see SKILL.md).
 - `libReplacement: false` — avoids failed module resolutions on every run (6.0 default).
 - `isolatedDeclarations` (5.5) — allows declaration emit per-file without whole-program
   analysis, enabling parallel builds.

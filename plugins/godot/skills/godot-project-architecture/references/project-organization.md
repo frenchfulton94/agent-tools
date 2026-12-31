@@ -1,8 +1,6 @@
 # Project organization, version control, and upgrading
 
-Read this for folder layout, naming, what to commit versus ignore, and the
-practical path for moving a project between Godot versions. Distilled from
-the vendored
+Distilled from the vendored
 `${CLAUDE_PLUGIN_ROOT}/godot-docs/best_practices/project_organization.rst`
 and `${CLAUDE_PLUGIN_ROOT}/godot-docs/best_practices/version_control_systems.rst`,
 with the version-control identity facts corrected against direct
@@ -75,33 +73,11 @@ source CSV, regenerable from the CSV that should itself be committed).
 | Imported assets (`.png`, `.wav`, `.glb`, …) | `.import` sidecar | Yes |
 | `.tscn`, `.tres` | inline `uid=` on the file's own heading | Yes (the whole file) |
 
-This corrects the vendored
-`${CLAUDE_PLUGIN_ROOT}/godot-docs/best_practices/version_control_systems.rst`,
-which predates the
-`.uid` sidecar system and says nothing about it. Measured directly against
-Godot 4.7.2 for this plugin's build:
-
-- A `.uid` sidecar deleted **in place** (the `.gd`/`.gdshader` file left
-  exactly where it is) regenerates the **identical** UID on reimport — the
-  UID is derived deterministically from the file's path, reproduced across
-  repeated delete-and-reimport cycles, including with `.godot/`'s UID cache
-  wiped cold first. Losing a `.uid` sidecar is a nuisance, not a data-loss
-  event — but that's exactly why it's still worth committing: regenerating
-  it costs a reimport pass, and skipping that cost project-wide is free.
-- A `.import` sidecar deleted in place does **not** reliably regenerate the
-  same UID — measured alternating between two different values across
-  repeated cycles on the same asset. Unlike the `.uid` case, this one *can*
-  matter: a reference that resolves purely by `uid://` with no `path=` to
-  fall back on can break on a fresh clone or CI checkout once the old UID is
-  gone and nothing regenerates it back.
-
 Committing both sidecar types means every clone and every CI checkout starts
-from the same UIDs the authoring machine had, rather than regenerating them
-(identically, for `.uid`; possibly differently, for `.import`) on first
-import. **This skill states what to track and why it matters for version
-control; it does not own the deeper UID mechanics** — the full measurement,
-the sidecar-less-move failure mode, and how `reference_graph` diagnoses a
-broken reference all belong to `godot-scene-files`.
+from the same UIDs the authoring machine had. A regenerated `.uid` comes back
+identical, but a regenerated `.import` may not, and it also resets that
+asset's import settings. The skill `godot-scene-files` covers the UID
+mechanics, sidecar-less moves, and diagnosing a broken reference.
 
 Everything else the vendored doc says still holds: set
 `git config --global core.autocrlf input` on Windows to avoid Git marking
@@ -150,9 +126,7 @@ size-limit overrides for very large files) if the GUI tool balks. Expect a
 large amount of manual follow-up regardless: the converter handles renamed
 nodes and many renamed methods/properties automatically, but signal
 connection syntax, several inverted properties, and any custom shader code
-need a human pass afterward. This project's compatibility line is Godot
-4.x, so this path only matters when importing a genuinely legacy project —
-most day-to-day upgrades are the next case.
+need a human pass afterward.
 
 **4.x → 4.(x+1) (a minor version bump):** each release publishes its own
 "Upgrading from Godot 4.N to Godot 4.(N+1)" page with a breaking-changes

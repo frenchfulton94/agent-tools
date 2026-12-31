@@ -58,7 +58,7 @@ output should show all of:
 
 - [ ] `host: true` set in both `server` and `preview` in the Vite config, with Bad Gateway named as the symptom it prevents
 - [ ] The DNS record pointed at the server before the domain is added in Dokploy, with certificate issuance named as what breaks otherwise
-- [ ] `Container Port` set on the domain rather than `Ports` under Advanced Settings
+- [ ] `Container port` set on the domain rather than the separate `Ports` card
 - [ ] Port `80` when the build publishes a directory through NGINX, rather than the app's dev port
 
 Third run, "put our database password in Dokploy": the skill should reach for

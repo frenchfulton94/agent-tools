@@ -1,12 +1,7 @@
 # The `.tscn`/`.tres` grammar
 
-Read this when you need to write or review a `.tscn`/`.tres` edit by hand, or
-when a scene's structure needs to be reasoned about line by line rather than
-through `scene_tree`'s summary. The verbatim upstream source is vendored at
-`${CLAUDE_PLUGIN_ROOT}/godot-docs/file_formats/tscn.rst` — this file is a
-working guide to it, with the sections re-ordered around what you'll actually
-need and worked examples pulled from real fixtures rather than the doc's own
-(fine, but sparser) ones.
+A working guide to the format, with examples from real files. The verbatim
+upstream source is `${CLAUDE_PLUGIN_ROOT}/godot-docs/file_formats/tscn.rst`.
 
 ## Contents
 
@@ -86,11 +81,9 @@ instead of `ExtResource`:
 shape = SubResource("CapsuleShape3D_fdxgg")
 ```
 
-**Order matters here in a way it doesn't elsewhere in the file:** if one
-internal resource refers to another (a mesh naming its material, say), the
-resource being referred to must appear *earlier* in the file than the
-resource referring to it. This is the concrete reason "reorder the internal
-resources section" is unsafe to do casually — see the main `SKILL.md`.
+**Order matters:** if one internal resource refers to another (a mesh naming
+its material, say), the resource being referred to must appear *earlier* in
+the file than the resource referring to it.
 
 ## Nodes
 

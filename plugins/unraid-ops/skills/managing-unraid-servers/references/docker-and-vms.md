@@ -211,7 +211,7 @@ When IOMMU groups do not separate cleanly, ***Settings → VM Manager → PCIe A
 - **Slow or broken VNC** — set the VNC video driver to QXL; Cirrus or vmvga as fallbacks.
 - **VM will not start** — verify the ISO and vDisk paths first.
 
-**Shutdown behaviour matters for array health.** Configure VMs to **Hibernate** rather than Shutdown (***Settings → VM Manager → VM Shutdown***, advanced view), which requires the QEMU Guest Agent installed in the guest. Windows dialogs and in-progress updates can hold a shutdown open indefinitely; when the timeout expires Unraid force-kills the VM, risking guest corruption. Appliance VMs that cannot install the agent need longer timeouts instead. See `references/system-administration.md` for the timeout arithmetic.
+**Shutdown.** Configure VMs to **Hibernate** rather than Shutdown (***Settings → VM Manager → VM Shutdown***, advanced view), because Unraid force-kills a VM whose shutdown runs past the timeout, risking guest corruption. `references/system-administration.md` → *Unclean shutdowns and timeouts* has the guest agent this needs, and the timeouts for VMs that cannot hibernate.
 
 ## Docs links
 

@@ -1,7 +1,5 @@
 # Saving and serializing game data
 
-Read this when deciding how to persist player progress or settings, which
-path prefix to write to, and which serialization format to reach for.
 Distilled from upstream files not vendored in this plugin —
 `tutorials/io/saving_games.rst` and `tutorials/io/data_paths.rst` — plus the
 vendored
@@ -94,12 +92,9 @@ for runtime convenience, without that flag (or without going through
 `store_var`/`get_var` — check `_get_property_list()` if a custom resource's
 binary save is missing fields that look like they should be there.
 
-For the *internal* data-structure question this raises — should game state
-live in an `Array`, a `Dictionary`, or a custom `Object`/`Resource` before it
-ever gets serialized — see the "Before writing a class at all" section of
-`references/nodes-scenes-resources.md`; the same tradeoffs (iteration speed,
-lookup speed, encapsulation) that decide a node's data shape decide a save
-file's in-memory shape before serialization touches it at all.
+To choose the in-memory shape of game state before it is serialized (`Array`,
+`Dictionary`, or a custom `Object`/`Resource`), see "Before writing a class at
+all" in `references/nodes-scenes-resources.md`.
 
 ## ConfigFile for settings, not save data
 

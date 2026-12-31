@@ -20,9 +20,8 @@ DESCRIPTION:
     messages from stdin and forwards responses to stdout.
 ```
 
-Re-run that exact command on any later beta before trusting this file — if it errors or the
-binary is gone, mcpbridge is unavailable on that toolchain and `headless-commands.md` is the
-only path; update this note when re-verified.
+If that command errors, or the binary is gone, mcpbridge is unavailable on that toolchain
+and `headless-commands.md` is the only path.
 
 ## Setup
 
@@ -47,12 +46,11 @@ only path; update this note when re-verified.
 
 ## Fallback rule
 
-Headless CLI (`headless-commands.md`) is the default and the only option in CI or when Xcode
-isn't running with the project open. Prefer it when:
-- No interactive Xcode session exists (CI, background verification loops).
+Use the headless CLI (`headless-commands.md`) when:
+- No interactive Xcode session has the project open (CI, background verification loops).
 - The `xcode` MCP server isn't connected, or the Intelligence setting above isn't enabled.
 - You need deterministic, scriptable output (exit codes, `-resultBundlePath`) rather than an
   interactive bridge session.
 
-Don't block on the bridge — if it's unavailable or unconfigured, fall through to headless
-commands without asking the user to fix Xcode settings first.
+When the bridge is unavailable or unconfigured, fall through to the headless commands
+without asking the user to fix Xcode settings first.

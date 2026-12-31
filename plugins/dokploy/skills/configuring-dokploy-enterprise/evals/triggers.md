@@ -79,8 +79,8 @@ role should contain is this skill's; scripting the API call that assigns one is
 Run "restrict a contractor to one project's staging environment" with and without the
 skill. With the skill, the output should show all of:
 
-- [ ] Project Permissions (scoping the built-in Member role to one project and one
-      environment) named as the free-tier answer, not a license requirement
+- [ ] The member's **Edit permissions** dialog (scoping the built-in Member role to one
+      project and one environment) named as the free-tier answer, not a license requirement
 - [ ] No claim that this needs an Enterprise license or a Custom Role, unless the user
       has already said the built-in Member permission categories aren't fine-grained
       enough
@@ -89,17 +89,18 @@ skill. With the skill, the output should show all of:
 
 Second run, "force 2FA for every panel user." With the skill, the output should show:
 
-- [ ] No organization-wide "require 2FA" toggle claimed to exist
-- [ ] 2FA and passkeys named as enrolled per user, not enforced by a setting
+- [ ] The owner's sign-in requirement in Settings → Organization → Members → Security
+      (v0.31.11 or newer) named as the free-tier way to require 2FA or a passkey
+- [ ] No claim that requiring 2FA needs an Enterprise license
 - [ ] Forcing SSO org-wide (Enterprise) named only as the adjacent, different lever that
-      makes IdP-required MFA mandatory — not conflated with a 2FA toggle itself
+      makes IdP-required MFA mandatory — not conflated with the 2FA requirement itself
 
 Third run, "which Dokploy features need a licence?" With the skill, the output should
 show all of:
 
-- [ ] License activation, SSO, SCIM, custom roles, audit logs, whitelabeling, and
-      Application Authentication named as requiring a license
-- [ ] 2FA, passkeys, and the built-in Owner/Admin/Member roles (including their
+- [ ] License activation, SSO, SCIM, custom roles, audit logs, resource limits,
+      whitelabeling, and Application Authentication named as requiring a license
+- [ ] 2FA, passkeys, requiring either one, and the built-in Owner/Admin/Member roles (including their
       per-project/per-environment scoping) named as not requiring one
 
 ## Recorded results

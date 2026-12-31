@@ -4,9 +4,10 @@
 # Input: Game Controller, Keyboard and Mouse, Touch, and Remapping
 
 Scope: getting player intent into the simulation on a Mac first, then iPhone and
-iPad. The frame loop that consumes it, full screen, and the cursor's look are in
-`game-loop-and-threading.md`. Core Haptics itself is in `audio-and-haptics.md`.
-Control layout and button-label conventions are in `game-design.md`.
+iPad. The frame loop that consumes it, the threads and QoS behind it, and full
+screen are in `game-loop-and-threading.md`. Core Haptics itself is in
+`audio-and-haptics.md`. Control layout and button-label conventions are in
+`game-design.md`. General AppKit responder and window behavior is `apple-macos`.
 
 Contents:
 - Choosing the input path
@@ -19,7 +20,6 @@ Contents:
 - Controller haptics
 - Remapping and the Home button
 - Mac only: synthetic HID devices and racing wheels
-- Where else to look
 
 ## Choosing the input path
 
@@ -282,14 +282,18 @@ extension MTKView {
 ## Mouse-look and pointer lock
 
 **Mac.** Call `CGAssociateMouseAndMouseCursorPosition(0)` to disconnect the
-cursor from the mouse. Events then report a constant location and carry only
-deltas, so mouse-look no longer stops at a screen edge. Hide the cursor
-with `NSCursor.hide()`. Every `hide()` needs a matching `unhide()`, and it
-overrides `setHiddenUntilMouseMoves(_:)`. `CGWarpMouseCursorPosition(_:)`
-moves the cursor without posting an event, for example back to the window
-centre when you release the lock. Release the lock when the game opens a menu
-or loses focus, or the player is left without a cursor. Read motion from the
-event deltas or from the raw deltas of `GCMouse`.
+cursor from the mouse while the app is frontmost. Events then report a constant
+location and carry only deltas, so mouse-look no longer stops at a screen edge.
+Hide the cursor with `NSCursor.hide()`. Hides are counted: two hides and one
+`unhide()` leave the cursor hidden. `hide()` overrides
+`setHiddenUntilMouseMoves(_:)`, and countering that call with `unhide()` is
+undefined. `CGWarpMouseCursorPosition(_:)` moves the cursor without posting an
+event, for example back to the window centre when you release the lock. Release
+the lock when the game pauses, opens a menu, or loses focus, or the player is
+left without a cursor. Read motion from the event deltas or from the raw deltas
+of `GCMouse`. To show the system cursor over a HUD and hide it over play, put an
+`NSTrackingArea` on the game view and use its entered, exited, and cursor-update
+events.
 
 ```swift
 import AppKit
@@ -526,16 +530,12 @@ the actuators you name: `.default` (normally the handles), `.all`, `.handles`,
 `.default` and `.all` are always supported. Check others in
 `supportedLocalities`.
 
-- **Do not gate on the engine's capabilities.** For an engine from
-  `createEngine(withLocality:)`, `CHHapticDeviceCapability.supportsHaptics`
-  describes the host device, not the controller, so it can report no haptics
-  for a pad that has them. `supportedLocalities` is the controller's own
-  answer.
-- **The Mac gets controller haptics.** `GCDeviceHaptics.h` declares the class
-  `API_AVAILABLE(macos(11.0), ios(14.0), tvos(14.0))`, so the same
-  `CHHapticPattern` code that drives an iPhone's actuator drives a DualSense or
-  Xbox pad on a Mac. Apple's Core Haptics sample for controllers lists only
-  iOS; the SDK wins.
+- **Gate on `haptics` and `supportedLocalities`,** the controller's own answer.
+  The engine's `supportsHaptics` describes the host device
+  (`audio-and-haptics.md`, "Core Haptics: where haptics can play").
+- **The Mac gets controller haptics.** The same `CHHapticPattern` code that
+  drives an iPhone's actuator drives a DualSense or Xbox pad on a Mac. Apple's
+  Core Haptics sample for controllers lists only iOS; the SDK wins.
 - Patterns, engine lifecycle, and resets belong in `audio-and-haptics.md`.
 
 ```swift
@@ -651,19 +651,3 @@ func makeHIDManagerWithoutSyntheticPads() -> IOHIDManager {
     return manager
 }
 ```
-
-## Where else to look
-
-- `game-loop-and-threading.md`: the tick that calls `capture()` or drains
-  `nextInputState()`, the queues and QoS behind `input.queue`, full screen, and
-  cursor appearance.
-- `audio-and-haptics.md`: Core Haptics patterns and engine lifecycle, and the
-  platform conflicts in Apple's haptics claims.
-- `game-design.md`: touch-control layout, out-of-gameplay button conventions
-  (A activates, B goes back, Menu pauses, Home is reserved), and keyboard
-  binding guidance.
-- `apple-metal/references/command-model.md`: running a Metal 3 queue beside
-  Metal 4, and events across queue kinds.
-- `apple-metal/references/display-and-upscaling.md`: drawable size, and the
-  Metal 4 present sequence that the touch-overlay route leaves intact.
-- `apple-macos` for general AppKit responder and window behavior.

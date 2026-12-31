@@ -1,18 +1,6 @@
 ---
 name: internationalized-date-time
-description: >
-  Work with dates, times, time zones, and calendars using the @internationalized/date
-  package (the framework-agnostic library behind React Aria / React Spectrum, also used
-  standalone in Svelte, Vue, and vanilla JS). Use this whenever building UI components
-  that handle dates or times — date pickers, calendars, date/time fields, booking and
-  scheduling flows, reminders, availability, deadlines — or whenever code deals with
-  time zones, daylight saving time, locale-aware week/weekend/first-day-of-week logic,
-  non-Gregorian calendars (Hebrew, Islamic, Buddhist, Japanese, Persian, etc.), or
-  parsing/formatting ISO 8601 date strings. Reach for this even when the user just says
-  "let users pick a date," "store an appointment time," "add a duration to a date,"
-  "compare two dates," or "increment/cycle a field in a date or time spinner" without
-  naming the library — plain JS Date is almost always the wrong tool for these and this
-  skill explains why and what to use instead.
+description: 'Handles dates, times, time zones, and calendars with @internationalized/date, in place of the native JavaScript Date. Use when building anything that takes or shows dates or times, such as date pickers, calendars, date or time spinners, booking and scheduling flows, reminders, or deadlines; when doing date arithmetic or comparison; and when code deals with time zones, daylight saving time, locale-aware weeks or weekends, non-Gregorian calendars, or parsing and storing ISO 8601 strings. Applies even when the user never names the library, as in "let users pick a date". Wiring a Bits UI date component belongs to the bits-ui skill.'
 license: Apache-2.0
 metadata:
   library: '@internationalized/date'
@@ -21,43 +9,26 @@ metadata:
 
 # Internationalized date & time (`@internationalized/date`)
 
-This skill covers `@internationalized/date`, an immutable, locale-aware date/time
-library. It is framework-agnostic — the same objects work in Svelte, Vue, vanilla JS,
-and (via React Aria/Spectrum) React. Prefer it over the native JavaScript `Date`
-whenever correctness across time zones, calendars, or locales matters.
+`@internationalized/date` is an immutable, locale-aware date/time library. It is
+framework-agnostic: the same objects work in Svelte, Vue, vanilla JS, and (via React
+Aria/Spectrum) React. Native `Date` has no concept of "a date without a time," conflates
+wall-clock time with exact instants, silently uses the host time zone, mutates in place, and
+has no locale-aware week/weekend logic.
 
-**Why not `Date`?** `Date` has no concept of "a date without a time," conflates wall-clock
-time with exact instants, silently uses the host time zone, mutates in place, and has no
-locale-aware week/weekend logic. Most date bugs in UI code come from reaching for `Date`
-when one of the four types below is what's actually needed.
+## Confirm signatures against the live docs
 
-## Keeping this skill current
+This skill teaches the durable model: which type to pick, and the traps to avoid. Signatures
+and the function list change between versions, so fetch the matching doc when you need precise
+parameters, are unsure a helper exists, or hit a type error that suggests the API differs.
+Where it disagrees with this skill, trust the doc.
 
-The library's exact method signatures and the full function list can change between
-versions. This skill teaches the **durable model** — which type to pick, and the traps to
-avoid. Before writing code that depends on a specific signature, argument order, or a
-function you're not certain exists, **`web_fetch` the relevant doc below and confirm
-against it.** These `.md` URLs are the canonical, machine-readable docs and are the source
-of truth over anything memorized here:
+The docs are at `https://react-aria.adobe.com/internationalized/date/<Page>.md`, where `<Page>`
+is `CalendarDate`, `CalendarDateTime`, `ZonedDateTime`, `Time`, or `Calendar`, and `index.md` is
+the overview.
 
-| Topic                                     | Doc URL                                                                 |
-| ----------------------------------------- | ----------------------------------------------------------------------- |
-| Overview, package structure, install      | https://react-aria.adobe.com/internationalized/date/index.md            |
-| `CalendarDate` (date, no time)            | https://react-aria.adobe.com/internationalized/date/CalendarDate.md     |
-| `CalendarDateTime` (date+time, no zone)   | https://react-aria.adobe.com/internationalized/date/CalendarDateTime.md |
-| `ZonedDateTime` (exact instant in a zone) | https://react-aria.adobe.com/internationalized/date/ZonedDateTime.md    |
-| `Time` (clock time, no date)              | https://react-aria.adobe.com/internationalized/date/Time.md             |
-| `Calendar` (systems, eras, conversion)    | https://react-aria.adobe.com/internationalized/date/Calendar.md         |
-
-Fetch the doc when: you need the precise parameters of a function; you're unsure whether a
-helper exists; the user is on a specific version; or a compile/type error suggests the API
-differs from what's written here. When you fetch and find a discrepancy, trust the doc.
-
-> Note: those pages are hosted under the React Aria docs and their "Related Types" tables
-> may show React `Calendar` **component** props. Ignore that component — it's React-only and
-> not part of the core package. Everything else (the object types and the standalone
-> functions like `parseDate`, `toZoned`, `startOfWeek`) is framework-agnostic and applies
-> to Svelte.
+> Those pages are hosted under the React Aria docs, and their "Related Types" tables may show
+> React `Calendar` **component** props. Ignore that component: it is React-only and not part of
+> the core package.
 
 ## Install
 
@@ -65,13 +36,12 @@ differs from what's written here. When you fetch and find a discrepancy, trust t
 npm install @internationalized/date
 ```
 
-The whole library is ~8 kB Brotli; it's tree-shakeable, so import only what you use. See
-`references/calendars-and-eras.md` for the bundle-size trap with `createCalendar`.
+The whole library is ~8 kB Brotli and tree-shakeable.
 
 ## The one decision that matters: which type?
 
-Picking the right type is 80% of using this library correctly. Choose by asking **"what does
-this value really represent?"** — not by what's convenient.
+Before coding, classify each value by asking **"what does this value really represent?"** — not
+by what's convenient — and say which type you chose and why.
 
 | You're representing…                                   | Use                | Example                                          |
 | ------------------------------------------------------ | ------------------ | ------------------------------------------------ |
@@ -91,7 +61,8 @@ Rules of thumb that prevent real bugs:
 - Reach for `CalendarDateTime` only for genuinely zone-independent wall-clock times, which are
   rarer than they seem.
 
-Detailed per-type API and examples live in `references/`:
+Read the reference for a type before writing non-trivial logic with it. Each carries the method
+details and the per-type gotchas:
 
 - `references/calendar-date.md` — dates without time
 - `references/calendar-date-time.md` — dates+time without a zone
@@ -99,13 +70,7 @@ Detailed per-type API and examples live in `references/`:
 - `references/time.md` — clock times
 - `references/calendars-and-eras.md` — non-Gregorian calendars, eras, conversion, bundle size
 
-Read the reference for a type when you're about to write non-trivial logic with it —
-they carry the method details and the per-type gotchas.
-
 ## Gotchas that bite everyone
-
-These are the mistakes the model (and most developers) make without being warned. They are
-the highest-value part of this skill.
 
 ### 1. Everything is immutable — reassign, don't mutate
 
@@ -201,16 +166,12 @@ etc.; convert with `toCalendar`. Importing `createCalendar` pulls **every** cale
 bundle — if size matters and you only need a few, write your own small `switch`. See
 `references/calendars-and-eras.md`.
 
-## Suggested workflow
+## Before you finish
 
-1. **Classify the value** using the type table. State which type and why before coding — this
-   is where most bugs are prevented.
-2. **Read the matching `references/*.md`** for the methods you'll use.
-3. **When unsure of an exact signature or whether a helper exists, `web_fetch` the doc URL**
-   for that type and confirm.
-4. **Write the code**, honoring immutability (reassign results) and passing locale/zone
-   explicitly where required.
-5. **Sanity-check the traps**: Did you keep the return value? Is the overflow behavior
-   (`set` vs `cycle` vs `add`) the one you want? Did you pass a locale to week/weekend queries?
-   Did you handle DST disambiguation on zone conversions? Is the serialization format right for
-   the intent?
+Check that:
+
+- every `add`, `subtract`, `set`, and `cycle` result is reassigned, and its overflow behavior is
+  the one you want
+- week and weekend queries take the user's locale
+- zone conversions handle DST disambiguation
+- the serialization format matches the intent

@@ -5,7 +5,7 @@
 
 ## Scope
 
-This file covers the Swift-side modifier surface for scroll-driven phase effects, geometry-reading visual effects, and the three shader modifiers — the parameter shapes, the wiring between Swift values and a compiled Metal function, and the decision criteria for picking among the shader modifiers. Authoring the Metal Shading Language (MSL) source itself is explicitly out of scope: every MSL function signature below is given as a name/parameter-list contract your Swift code must match, not something to learn to write here.
+The Swift side of scroll-driven phase effects, geometry-reading visual effects, and the three shader modifiers. Each Metal Shading Language (MSL) signature below is the contract your Swift call must match; writing the shader body is out of scope.
 
 ## Phase-Based Scroll Effects: `scrollTransition(_:axis:transition:)`
 
@@ -17,7 +17,7 @@ Attaches per-row/per-item motion driven purely by scroll position, without hand-
 
 ### `ScrollTransitionPhase`: three discrete phases, not a free-running progress value
 
-Confirmed against live DocC: this is a three-case enum, not a continuous `0...1` scroll-progress float (Apple docs: `ScrollTransitionPhase`):
+This is a three-case enum, not a continuous `0...1` scroll-progress float (Apple docs: `ScrollTransitionPhase`):
 
 - **`.identity`** — the view is inside the visible region.
 - **`.topLeading`** — the view is approaching (or has just left past) the top edge of a vertical scroll view, or the leading edge of a horizontal one.
@@ -25,7 +25,7 @@ Confirmed against live DocC: this is a three-case enum, not a continuous `0...1`
 
 Mechanically: as a view nears an edge, SwiftUI first invokes your closure with `.topLeading` or `.bottomTrailing` (whichever edge it's approaching), then swaps to `.identity` once the view is fully inside the visible region — and the effect you return for `.identity` stays applied for the entire time the view sits fully visible, not just for an instant. That's why the canonical pattern makes `.identity` a visual no-op and puts the actual transform on the other two cases: an identity phase that changes appearance would make the row look different every time it's simply sitting on screen, not just while entering/exiting.
 
-Two convenience accessors ride along with the phase: `isIdentity` (`Bool`, shorthand for `phase == .identity`) and `value` (`Double`, "a phase-derived value that can be used to scale or otherwise modify effects") (Apple docs: `ScrollTransitionPhase`). Confirmed exact numeric mapping from the live declaration: `value` returns `-1.0` in the `.topLeading` phase, `0` in `.identity`, and `1.0` in `.bottomTrailing` — the two edges are distinct signs of the same unit range, not a shared magnitude, so `value` can drive a signed effect (e.g. a rotation that leans one way approaching the top and the other way approaching the bottom) directly, without your closure needing to switch on `phase` first to pick a sign.
+Two convenience accessors ride along with the phase: `isIdentity` (`Bool`, shorthand for `phase == .identity`) and `value` (`Double`, "a phase-derived value that can be used to scale or otherwise modify effects") (Apple docs: `ScrollTransitionPhase`). `value` returns `-1.0` in the `.topLeading` phase, `0` in `.identity`, and `1.0` in `.bottomTrailing` — the two edges are distinct signs of the same unit range, not a shared magnitude, so `value` can drive a signed effect (e.g. a rotation that leans one way approaching the top and the other way approaching the bottom) directly, without your closure needing to switch on `phase` first to pick a sign.
 
 ### Canonical pattern: fade/scale rows at the scroll-view edge
 
@@ -90,9 +90,9 @@ Three modifiers apply a `Shader` to a view, each expecting a different MSL funct
 - **`distortionEffect(_:maxSampleOffset:isEnabled:)`** — remaps each pixel's *source coordinate*, leaving color untouched: the shader receives a destination position and returns the position in the source content to sample from instead (Apple docs: `View.distortionEffect(_:maxSampleOffset:isEnabled:)`). Reach for this for warps, ripples, or lens-like effects where the pixel grid is bent but nothing about color itself changes.
 - **`layerEffect(_:maxSampleOffset:isEnabled:)`** — the general case: the shader receives a destination position and a sampleable `Layer` representing the view's entire rasterized output, and may read from any number of positions in that layer to compute one output pixel (Apple docs: `View.layerEffect(_:maxSampleOffset:isEnabled:)`). Reach for this when a pure color remap or pure coordinate distortion isn't expressive enough — blur-like effects, or anything mixing multiple source pixels into one destination pixel.
 
-`maxSampleOffset` (a `CGSize`, required on the two sampling-based modifiers, absent on `colorEffect` since it never samples anywhere but the destination pixel itself) declares the furthest in each axis, in the view's own local point space (it's a `CGSize`, the same unit every other SwiftUI geometry value uses), the shader will ever reach from the destination pixel to sample source content — confirmed from Apple's own parameter description: "If the shader function samples from the layer at locations not equal to the destination position, this value must specify the maximum sampling distance in each axis, for all source pixels." Apple's docs don't state the specific failure behavior for a shader that samples beyond the declared offset, so treat the parameter as a hard contract rather than a soft hint either way: declaring it too tight risks the shader being denied source pixels it actually needs at the effect's edges, while declaring it too generously forces SwiftUI to keep a larger rasterized region prepared than the effect requires, which costs memory and rendering time — size it to the effect's real reach, not defensively large.
+`maxSampleOffset` (a `CGSize`, required on the two sampling-based modifiers, absent on `colorEffect` since it never samples anywhere but the destination pixel itself) declares the furthest in each axis, in points, that the shader will ever reach from the destination pixel to sample source content. Size it to the effect's real reach. Apple's docs don't state what happens when a shader samples beyond the declared offset, so treat it as a hard contract: too tight risks missing source pixels at the effect's edges, and too generous costs memory and rendering time for a larger rasterized region.
 
-`isEnabled` (default `true` on all three) toggles the effect without removing the modifier from the view tree, avoiding the view-identity churn that conditionally applying/removing the modifier itself would cause. Reach for it any time the effect needs to flip based on runtime state — including Reduce Transparency/Reduce Motion-style conditional gating (see `apple-design/references/accessibility.md § Reduce Motion` for the actual gating policy; this file only covers the on/off mechanism).
+`isEnabled` (default `true` on all three) toggles the effect without removing the modifier from the view tree, avoiding the view-identity churn that conditionally applying/removing the modifier itself would cause. Reach for it any time the effect needs to flip based on runtime state — including Reduce Transparency/Reduce Motion-style conditional gating (see `apple-design/references/accessibility.md § Reduce Motion` for the gating policy).
 
 All three carry the same platform-view caveat: content whose rendering is ultimately backed by an embedded AppKit/UIKit view can't render into the filtered layer these modifiers create — SwiftUI logs a warning and substitutes a placeholder image instead (Apple docs: `View.colorEffect(_:isEnabled:)`).
 

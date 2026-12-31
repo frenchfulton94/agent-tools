@@ -17,7 +17,7 @@ approximate one.
 - [Reduced motion](#reduced-motion)
 - [Bits UI hooks for motion](#bits-ui-hooks-for-motion)
 - [SvelteKit view transitions](#sveltekit-view-transitions)
-- [Svelte-specific performance traps](#svelte-specific-performance-traps)
+- [Scoped keyframes](#scoped-keyframes)
 
 ## Built-in transition defaults
 
@@ -42,7 +42,8 @@ Three of these break the bar as shipped:
   progress bar. An entrance wants `quintOut`.
 - **`slide` animates seven layout properties.** Every frame costs layout and
   paint. It is the right tool for an accordion, where there is no transform
-  equivalent, and the wrong one everywhere else. Keep the duration short.
+  equivalent, and the wrong one everywhere else, above all on the rows of a long
+  list. Keep the duration short.
 
 `fly` with no `x` or `y` is a `fade` that reads the element's existing
 transform. Pass a distance or use `fade`.
@@ -53,13 +54,8 @@ it, so they coexist with a transform you already set. Neither sets
 
 ## Which directive: `transition:` vs `in:`/`out:`
 
-`transition:` is **bidirectional**: interrupt it and it reverses smoothly from
-wherever it is. `in:` and `out:` are not — an `in:` keeps playing alongside a
-later `out:` rather than reversing, and an aborted `out:` restarts from scratch.
-
-Use `transition:` by default, and for anything a user can trigger twice in a
-second. Split into `in:`/`out:` only when the enter and exit paths genuinely
-differ, and accept that interruption will be visible.
+Use `transition:` by default. SKILL.md step 6 covers why it survives
+interruption and when `in:`/`out:` are worth their cost.
 
 Transitions are **local by default** — they play only when their own block is
 created or destroyed, not when a parent block is. Add `|global` when an element
@@ -266,11 +262,8 @@ with no partner vanishes abruptly. Always supply it.
 
 ## Reduced motion
 
-Svelte transitions are driven by the Web Animations API, so a global CSS
-`@media (prefers-reduced-motion: reduce)` rule that zeroes `transition-duration`
-and `animation-duration` **does not touch them**. This is documented Svelte
-behaviour, not a bug, and it is the single most commonly missed accessibility
-detail in a Svelte codebase.
+A CSS media query does not reach a Svelte transition (SKILL.md step 7), so branch
+the parameters in JavaScript. A `$derived` keeps the two variants together:
 
 ```svelte
 <script>
@@ -345,19 +338,8 @@ default cross-fade is motion the user did not ask for. Keep the duration inside
 the UI budget: a page transition the user triggers all day is a high-frequency
 animation.
 
-## Svelte-specific performance traps
+## Scoped keyframes
 
-- **Passing a per-frame value as a component custom property.**
-  `<Card --offset="{x}px" />` desugars to a `<svelte-css-wrapper>` carrying the
-  variable, so updating it every frame recalculates styles for the whole
-  subtree. Set `transform` on the animated element instead.
-- **`style:` with a computed string** is fine — it writes one inline property on
-  one element. `style:transform="translateY({y}px)"` is the idiomatic, cheap
-  form.
-- **`@keyframes` in a component `<style>` is scoped** by name hashing, along
-  with the `animation` rules that reference it. A keyframe defined in one
-  component is not reachable from another; put shared ones in a global
-  stylesheet.
-- **A `tick`-only custom transition** runs on the main thread. Prefer `css`.
-- **`transition:slide` on a long list** pays layout on every frame for every
-  transitioning element. Use it for one accordion panel, not for rows.
+`@keyframes` in a component `<style>` is scoped by name hashing, along with the
+`animation` rules that reference it. A keyframe defined in one component is not
+reachable from another; put shared ones in a global stylesheet.

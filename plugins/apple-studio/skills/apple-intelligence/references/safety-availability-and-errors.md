@@ -5,17 +5,17 @@
 
 ## The error surface has two eras — match yours to your deployment target
 
-Foundation Models redrew its error types between OS 26 (currently shipping)
-and OS 27 (beta as of this writing). On 26, every generation-time failure —
-safety, capability, session misuse, asset problems — arrived as one enum,
-`LanguageModelSession.GenerationError` (9 cases, `introducedAt: 26.0`,
-`deprecatedAt: 27.0` per its own DocC metadata). It still compiles —
-deprecation warns, it doesn't remove the type — but isn't where new code
-should point. At 27, Apple split it into three purpose-built types, each
-documented `27.0 BETA`: `LanguageModelError` (top-level, backend-independent
-generation failures: context, rate limit, refusal, timeout, guardrail, three
-"unsupported" cases), `SystemLanguageModel.Error` (on-device-only, currently
-just `assetsUnavailable(_:)`), and `LanguageModelSession.Error` (session
+Foundation Models redrew its error types between OS 26 and OS 27. On 26,
+every generation-time failure — safety, capability, session misuse, asset
+problems — arrived as one enum, `LanguageModelSession.GenerationError` (9
+cases, `introducedAt: 26.0`, `deprecatedAt: 27.0` per its own DocC
+metadata). It still compiles — deprecation warns, it doesn't remove the type
+— but isn't where new code should point. At 27, Apple split it into three
+purpose-built types, each needing OS 27.0: `LanguageModelError`
+(top-level, backend-independent generation failures: context, rate limit,
+refusal, timeout, guardrail, three "unsupported" cases),
+`SystemLanguageModel.Error` (on-device-only, currently just
+`assetsUnavailable(_:)`), and `LanguageModelSession.Error` (session
 *misuse*, not model behavior: `concurrentRequests`,
 `transcriptMutationWhileResponding`).
 
@@ -30,6 +30,9 @@ name only ever lived nested under `LanguageModelSession`, only through OS
 target still catches `LanguageModelSession.GenerationError` — every UI
 judgment here applies identically, only the catch clause's spelling
 changes.
+Pattern-match the case rather than showing one message from a bare `catch`:
+these types, and PCC's own `.Error`, need opposite recoveries (rephrase,
+start a new session, wait for quota).
 
 ## Guardrails: what they decide, and for whom
 
@@ -191,13 +194,9 @@ assume the trees line up case-for-case.
 
 ## Untrusted input: the one boundary that matters
 
-Session mechanics for `Instructions` vs `Prompt` live in
-`foundation-models-sessions.md`; the judgment this file owns is what that
-boundary means for content you don't control. Instructions outrank prompts,
-which makes `instructions` a privileged channel — anything unverified there
-(raw user text, scraped webpage content, any external source) is a
-prompt-injection vector, full stop. Unverified content only ever goes in the
-`Prompt`, wrapped in your own template text rather than interpolated raw:
+`foundation-models-sessions.md` explains why anything you don't control goes
+in the `Prompt` and never in `instructions`. Wrap that content in your own
+template text rather than passing it raw:
 
 ```swift
 let userInput = untrustedTextFromTheUser        // never goes in `Instructions`
@@ -235,10 +234,9 @@ network failure as a signal to retry on-device rather than a dead end;
 **usage limits** — on-device is unlimited, PCC carries a per-day quota
 raisable via iCloud+, and quota state belongs as ambient UI sourced from
 `quotaUsage.status`/`isApproachingLimit` *before* someone hits the wall, not
-a dismissible alert after; and **context size** — don't restate the
-on-device figure (see the primer's resolution of that ambiguity), but PCC's
-**32K** is stable across every page checked this phase and safe to hardcode
-in comparisons.
+a dismissible alert after; and **context size** — PCC's **32K** is stable
+across every page checked and safe to hardcode in comparisons; read the
+on-device figure at runtime.
 
 PCC layers three more errors on top of `LanguageModelError`, all about the
 round trip itself:
@@ -272,31 +270,6 @@ both Apple's guardrails and your own layer,
 `session.logFeedbackAttachment(sentiment:issues:desiredOutput:)` packages it
 for Feedback Assistant — the one channel that can actually move Apple's
 guardrail tuning, which a local log can't.
-
-## Classic pitfalls
-
-- **Catching bare `error` and showing one generic message.** Four distinct
-  types can come out of a session — `LanguageModelError`,
-  `SystemLanguageModel.Error`, `LanguageModelSession.Error`, and PCC's own
-  `.Error` — with opposite recoveries (rephrase vs. new session vs. wait for
-  quota). Pattern-match the case, not just `catch {}`.
-- **Treating `isAvailable` as the whole story.** It's yes/no; it can't tell
-  you which of three unrelated recoveries applies.
-- **Assuming PCC shares `SystemLanguageModel`'s `Availability` type.** It
-  doesn't — a separate enum, two cases instead of three, no
-  `.appleIntelligenceNotEnabled` equivalent.
-- **Writing `LanguageModelSession.GenerationError` catches against 27+-only
-  docs, or `LanguageModelError` catches with a 26-only deployment target.**
-  The two eras don't interoperate; match the catch clause to your minimum
-  OS.
-- **Retrying the same session after `contextSizeExceeded`.** That session
-  is finished; only a new one (fresh or transcript-seeded) recovers.
-- **Putting user or fetched-webpage text in `instructions`** because it
-  feels like the more powerful channel. That's the injection vector by
-  design — instructions outrank prompts.
-- **Assuming every refusal is catchable.** Only guided/structured
-  generation reliably throws `.refusal(_:)`; a plain-string response can
-  *be* a refusal with no error raised at all.
 
 ## Cross-references
 

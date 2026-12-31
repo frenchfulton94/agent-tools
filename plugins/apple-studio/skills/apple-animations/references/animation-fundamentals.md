@@ -3,9 +3,7 @@
 
 # Animation Fundamentals
 
-Mechanics only: what each animation API is, what its parameters compute, and when its shape (not its feel) is the right tool.
-
-For "should I animate this," "which curve/spring feels right," and spring-parameterization taste, see `apple-design/references/animation-taste.md` — this file does not restate that judgment.
+Mechanics only: what each animation API is, what its parameters compute, and when its shape is the right tool. Whether to animate, which curve or spring feels right, and which spring parameterization to prefer are in `apple-design/references/animation-taste.md`.
 
 ## `withAnimation` vs `.animation(_:value:)`
 
@@ -74,9 +72,9 @@ Two layers exist: the `Spring` value type (a standalone representation you can i
 **Physical parameters** — `Spring(mass:stiffness:damping:allowOverDamping:)` and the response-based `Spring(response:dampingRatio:)` (Apple docs: `Spring`).
 
 - Describe the spring by the physics that drives it.
-- `Animation`'s equivalent, `.spring(response:dampingFraction:blendDuration:)`, uses `dampingFraction` where `Spring`'s own initializer uses `dampingRatio` — confirmed the same quantity under two names: both are documented as "the amount of drag applied … as a fraction of [the] amount needed to produce critical damping" (Apple docs: `Animation.spring(response:dampingFraction:blendDuration:)`, `Spring.dampingRatio`).
+- `Animation`'s equivalent, `.spring(response:dampingFraction:blendDuration:)`, uses `dampingFraction` where `Spring`'s own initializer uses `dampingRatio` — the same quantity under two names.
 - `response` is documented as "the stiffness of the spring, defined as an approximate duration in seconds"; `dampingRatio`/`dampingFraction` is "the amount of drag applied, as a fraction of the amount needed to produce critical damping."
-- `blendDuration` is the third parameter on both spring forms above, and it's the one piece neither name explains: when a new spring supersedes one already running on the same property (a reversal, a re-target), `blendDuration` is the time in seconds over which the *response* value interpolates from the outgoing spring's to the incoming one's, rather than switching stiffness abruptly at the handoff instant (Apple docs: `Animation.spring(response:dampingFraction:blendDuration:)`: "the duration in seconds over which to interpolate changes to the response value of the spring"). Velocity is preserved across the handoff regardless of `blendDuration` — that's a separate guarantee of the spring-superseding-spring mechanism itself (see "preserve velocity" below); `blendDuration` only smooths the *stiffness* change, which is what keeps a reversal from reading as a discontinuity even though the underlying motion never actually lost velocity.
+- `blendDuration` is the third parameter on both spring forms above, and it's the one piece neither name explains: when a new spring supersedes one already running on the same property (a reversal, a re-target), `blendDuration` is the time in seconds over which the *response* value interpolates from the outgoing spring's to the incoming one's, rather than switching stiffness abruptly at the handoff instant. Velocity is preserved across the handoff regardless of `blendDuration` — that is a separate guarantee (below); `blendDuration` smooths only the *stiffness* change.
 
 **Duration-first parameters** — `Spring(duration:bounce:)`, mirrored by `Animation.spring(duration:bounce:blendDuration:)` (Apple docs: `Spring`).
 
@@ -98,8 +96,6 @@ Two layers exist: the `Spring` value type (a standalone representation you can i
 - `.interactiveSpring` is documented as a convenience for a lower-`response` spring intended for driving interactive, gesture-tracking animations.
 - All spring-based `Animation`s preserve velocity when superseded by another spring on the same property mid-flight, rather than restarting from zero velocity.
 
-See `apple-design/references/animation-taste.md` for which of these forms to reach for and why (it already covers this in detail, including why `duration:bounce:` sidesteps the "spring truncated before its natural settle" failure mode) — the summary above is the mechanical shape only.
-
 ## The `Animatable` Protocol
 
 `Animatable` is what tells SwiftUI a type has data it can interpolate smoothly frame-by-frame rather than jump-cutting between values (Apple docs: `Animatable`).
@@ -120,7 +116,7 @@ See `apple-design/references/animation-taste.md` for which of these forms to rea
 **Container types for combining animatable values:**
 
 - **`AnimatablePair<First, Second>`** bundles exactly two `VectorArithmetic` values into one animatable unit, and is itself `VectorArithmetic`, so it can serve as `animatableData` for a type with two animatable properties (Apple docs: `AnimatablePair`).
-- **`AnimatableValues<each Value>`** is the variadic-generics generalization of the same idea for more than two values. Its declaration (`struct AnimatableValues<each Value> where repeat each Value: VectorArithmetic`) confirms it holds an arbitrary tuple of `VectorArithmetic` values, mirroring `AnimatablePair`'s shape for N values instead of 2 (Apple docs: `AnimatableValues`). Neither type is marked deprecated and neither doc page recommends one over the other for 3+ properties (they're listed side by side under "Making data animatable") — treat `AnimatableValues` as the option for arity above 2 rather than nesting `AnimatablePair`s, not as a documented replacement for `AnimatablePair` at arity 2.
+- **`AnimatableValues<each Value>`** is the variadic-generics generalization of the same idea for more than two values. Use it for arity above 2 instead of nesting `AnimatablePair`s; `AnimatablePair` is not deprecated and stays correct at arity 2 (Apple docs: `AnimatableValues`).
 - **`EmptyAnimatableData`** is the explicit "nothing to animate" `animatableData` — a `VectorArithmetic`-conforming empty type for views/shapes whose properties don't need frame-by-frame interpolation at all, rather than leaving `animatableData` unimplemented (Apple docs: `EmptyAnimatableData`).
 
 ## `Transaction`: Overriding or Disabling Animation in a Scope
@@ -141,7 +137,7 @@ A `Transaction` is the context of the current state-processing update — it's h
 - Apple's docs explicitly warn to apply this to leaf views (e.g. `Image`, `Button`) rather than containers (`VStack`, `HStack`) — since it applies to all child views within scope, putting it on a container gives it unbounded reach.
 - **`.transaction(value:_:)`** is the value-gated counterpart, mirroring `.animation(_:value:)`'s relationship to `.animation(_:)`: the mutation closure only runs when the given `Equatable` value changes, rather than on every animation the view happens to run (Apple docs: `View.transaction(value:_:)`).
 
-**`disablesAnimations` vs. passing `animation: nil`**: setting a transaction's `animation` to `nil` simply means no animation is specified for that update; `disablesAnimations` is a separate, explicit Boolean flag on `Transaction` (Apple docs: `Transaction.disablesAnimations`). Confirmed use: SwiftUI itself sets it `true` during the initial phase of a two-part transition update specifically to prevent `.animation(_:)` from inserting new animations into that transaction — set it yourself when you need that same "suppress incoming animation for this scope" effect deliberately, e.g. via `.transaction(_:)` (Apple docs: `Transaction.disablesAnimations`).
+**`disablesAnimations` vs. passing `animation: nil`**: setting a transaction's `animation` to `nil` simply means no animation is specified for that update; `disablesAnimations` is a separate, explicit Boolean flag on `Transaction` (Apple docs: `Transaction.disablesAnimations`). SwiftUI itself sets it `true` during the initial phase of a two-part transition update specifically to prevent `.animation(_:)` from inserting new animations into that transaction — set it yourself when you need that same "suppress incoming animation for this scope" effect deliberately, e.g. via `.transaction(_:)` (Apple docs: `Transaction.disablesAnimations`).
 
 Custom per-transaction data follows the same pattern as `EnvironmentKey`: conform a type to **`TransactionKey`** with a `defaultValue`, expose it via a computed property on `Transaction` (`self[MyKey.self]`), and set it through that property's key path (e.g. `withTransaction(\.myCustomValue, true) { ... }`) rather than touching the key type directly (Apple docs: `TransactionKey`).
 
@@ -158,7 +154,7 @@ Cases:
 - **`.interpolate`** — SwiftUI attempts to interpolate the view's paths directly across the change (e.g. a `Text`'s font/color/weight change, or two SF Symbol glyphs whose paths are compatible), producing a gradual morph rather than a cross-fade.
 - **`.symbolEffect(_:options:)`** / the default symbol-effect transition — applies SF Symbol–specific replace/transition behavior to symbol images within the affected hierarchy; unaffected views in the same scope are untouched.
 - **`.numericText(value: Double)`** and **`.numericText(countsDown: Bool)`** — built specifically for `Text` views displaying numbers: in supporting environments, digit changes get a dedicated "rolling odometer" transition tailored to counting up or down rather than a generic fade/interpolate.
-  - Use `countsDown:` when you know the direction of travel ahead of time (e.g. a countdown timer) — it takes an explicit `Bool`. Use the `value:` form when direction should be inferred automatically: confirmed the doc states "the difference between the old and new values … will be used to determine the animation direction" (Apple docs: `ContentTransition.numericText(value:)`), i.e. it diffs the value across the update rather than requiring you to declare direction.
+  - Use `countsDown:` when you know the direction of travel ahead of time (e.g. a countdown timer) — it takes an explicit `Bool`. Use the `value:` form when direction should be inferred: it diffs the old and new values across the update (Apple docs: `ContentTransition.numericText(value:)`).
 
 (All cases above: Apple docs: `ContentTransition`.)
 

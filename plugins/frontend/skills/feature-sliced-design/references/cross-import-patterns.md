@@ -1,19 +1,17 @@
 # Cross-Import Resolution Patterns
 
-How to resolve cross-imports between slices on the same layer. Cross-imports
-are a code smell, not an absolute prohibition. The strategies below are
-ordered, but the right choice depends on the project context.
+How to resolve cross-imports between slices on the same layer. The import rule
+forbids them by default. The strategies below are ordered: the first ones remove
+the need for a cross-import, and the last-resort ones (`@x`, Strategy D) allow it
+in a controlled form. The right choice depends on the project context.
 
 ## Contents
 
 1. [What is a cross-import?](#what-is-a-cross-import)
-2. [Why is this a code smell?](#why-is-this-a-code-smell)
-3. [Entities layer: prefer boundary merge over @x](#entities-layer-prefer-boundary-merge-over-x)
-4. [Features and widgets: four strategies](#features-and-widgets-four-strategies)
-5. [When to treat a cross-import as a problem](#when-to-treat-a-cross-import-as-a-problem)
-6. [Strictness depends on project context](#strictness-depends-on-project-context)
-7. [Decision flow for AI agents](#decision-flow-for-ai-agents)
-8. [Anti-patterns](#anti-patterns)
+2. [Entities layer: prefer boundary merge over @x](#entities-layer-prefer-boundary-merge-over-x)
+3. [Features and widgets: four strategies](#features-and-widgets-four-strategies)
+4. [When to treat a cross-import as a problem](#when-to-treat-a-cross-import-as-a-problem)
+5. [Strictness depends on project context](#strictness-depends-on-project-context)
 
 ## What is a cross-import?
 
@@ -26,28 +24,9 @@ For example:
 The `shared` and `app` layers do not have slices, so imports within those
 layers are not cross-imports.
 
-## Why is this a code smell?
-
-Cross-imports blur domain boundaries and introduce implicit dependencies.
-Four concrete problems:
-
-1. **Unclear ownership and responsibility.** When `cart` imports from
-   `product`, it becomes unclear which slice owns the shared logic.
-   Changes to `product`'s internal implementation can break `cart`
-   without warning. This makes bugs harder to localize and code harder
-   to reason about.
-2. **Reduced isolation and testability.** A core benefit of sliced
-   architecture is that each slice can be developed, tested, and deployed
-   independently. Cross-imports break this isolation. Testing `cart` now
-   requires setting up `product`, and changes in one slice can cause
-   unexpected test failures in another.
-3. **Increased cognitive load.** Working on `cart` now requires accounting
-   for how `product` is structured. As cross-imports accumulate, tracing
-   the impact of a change requires following more code across slice
-   boundaries.
-4. **Path to circular dependencies.** Cross-imports often start as one-way
-   dependencies but evolve into bidirectional ones (A imports B, B imports
-   A). This locks slices together and makes refactoring increasingly costly.
+A cross-import is a code smell because it blurs which slice owns the shared
+logic, stops the two slices being developed and tested independently, and tends to
+grow into a circular dependency.
 
 ## Entities layer: prefer boundary merge over @x
 
@@ -99,7 +78,8 @@ import { getUserDisplayName } from '$lib/entities/user/@x/order';
 
 1. Document why `@x` is needed and why merging boundaries does not apply.
 2. Review periodically. Requirements change and `@x` may become unnecessary.
-3. Minimize the surface area of `@x` exports.
+3. Minimize the surface area of `@x` exports. Several `@x` files between the same
+   entities mean the boundaries are probably wrong, so merge them.
 4. Only between entities. Features and widgets should use Strategy C or D
    below, not `@x`.
 
@@ -275,21 +255,14 @@ The boundary holds: `features/profile` cannot import from
 `$lib/features/auth/model/internal/*`. Only what `features/auth` explicitly
 exposes through `index.ts` is reachable.
 
-The `@x` notation is for the entities layer only. Features and widgets use
-strategies A through D above; their access path is the standard public API
-(`index.ts`), not a dedicated cross-import surface.
-
 ## When to treat a cross-import as a problem
-
-After reviewing these strategies, the question is: when is a cross-import
-acceptable to keep, and when should it be treated as a code smell and
-refactored?
 
 Common warning signs:
 
 - Directly depending on another slice's `store`, `model`, or business logic
 - Deep imports into another slice's internal files (bypassing the public API)
-- Bidirectional dependencies (A imports B, and B imports A)
+- Bidirectional dependencies (A imports B, and B imports A), which almost always
+  mean the slices should be merged
 - Changes in one slice frequently breaking another slice
 - Flows that should be composed in `pages` or `app`, but are forced into
   cross-imports within the same layer
@@ -315,50 +288,3 @@ cross-import is introduced:
   strategies do not apply).
 - Revisit it periodically as the system evolves; if requirements change,
   the cross-import may no longer be needed.
-
-## Decision flow for AI agents
-
-```text
-Two slices on the same layer need to share code.
-  │
-  ├─ ENTITIES layer?
-  │   ├─ Can boundaries be merged into one entity?
-  │   │   └─ YES → Merge. Stop.
-  │   └─ Boundaries must stay separate?
-  │       └─ Use @x as last resort. Document why merge is not possible.
-  │
-  └─ FEATURES or WIDGETS layer?
-      ├─ Strategy A: Do they always change together?
-      │   └─ YES → Merge slices.
-      │
-      ├─ Strategy B: Is the shared part domain-only logic?
-      │   └─ YES → Push down to entities. Keep UI in features.
-      │
-      ├─ Strategy C: Can the connection be assembled by a higher layer?
-      │   └─ YES → Compose in pages or app via props, snippets, or context.
-      │
-      └─ Strategy D: Is reuse genuinely unavoidable and the access surface
-                     limited to a Public API?
-          └─ YES → Allow, but only through index.ts. Never reach into
-                   model/, store/, or internal files. Do not use @x in
-                   features or widgets.
-```
-
-## Anti-patterns
-
-- **Reaching for `@x` in features or widgets.** `@x` is for entities only.
-  Use Strategy C (compose) or D (Public API) instead.
-- **Treating `@x` as a clean solution.** It is a compromise. If you find
-  yourself adding multiple `@x` files between the same entities, the
-  boundaries are probably wrong. Merge them.
-- **Bypassing the Public API to access internals.** Even when Strategy D is
-  in use, importing from `$lib/features/auth/model/internal/*` defeats the
-  purpose. Restrict yourself to what `index.ts` exports.
-- **Bidirectional cross-imports.** A imports B and B imports A is almost
-  always a sign that the slices should be merged.
-
-## See also
-
-- `references/excessive-entities.md`: prevent the conditions that lead to
-  entity-layer cross-imports in the first place.
-- `references/layer-structure.md`: layer rules and import directions.

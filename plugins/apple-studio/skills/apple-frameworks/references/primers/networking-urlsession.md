@@ -37,9 +37,9 @@ For testability, the sanctioned seam is `URLProtocol`:
   request-based overloads.
 - Register it via `URLProtocol.registerClass(_:)`, or inject a `URLSessionConfiguration` with
   `protocolClasses` set for a scoped, test-only session.
-- This intercepts requests at the transport layer without touching app code, which is more
-  faithful than hand-rolling a fake `URLSession` — it still exercises your real `URLRequest`
-  construction and response parsing.
+- This intercepts requests at the transport layer without touching app code, which is less code
+  and more faithful than a bespoke `URLSessionProtocol` with hand-written fakes — it still
+  exercises your real `URLRequest` construction and response parsing.
 
 Combine this with dependency-injecting the `URLSession` instance (or a narrow protocol wrapping
 just the one or two methods you call) into your networking layer, so tests can swap
@@ -76,8 +76,6 @@ server security before adding ATS exceptions. Loosening ATS restrictions reduces
 your app." Treat any `NSAllowsArbitraryLoads: true` in a shipping app as a red flag an agent
 should question rather than rubber-stamp — it draws reviewer scrutiny and is rarely actually
 necessary; fixing the server's TLS configuration is almost always the better fix.
-
-Beyond ATS, nothing else in the privacy/entitlement space applies to plain URLSession usage.
 
 ## Availability
 
@@ -125,17 +123,6 @@ continuation).
   support only file-based uploads — data/stream-based uploads fail once the app exits the
   foreground, and custom `URLProtocol`s aren't supported (HTTP/HTTPS only). Redirects are always
   auto-followed; `willPerformHTTPRedirection` is never called.
-- **Reaching for ATS exceptions instead of fixing the server.** `NSAllowsArbitraryLoads` is a
-  shortcut that both weakens security and draws App Review scrutiny; the narrower
-  `NSExceptionDomains`, or simply fixing server TLS, is almost always the right fix.
-- **Skipping the `URLProtocol` seam and hand-mocking instead.** Because the transport-level
-  interception point already exists and is doc-sanctioned, building a bespoke
-  `URLSessionProtocol` abstraction with hand-written fakes is usually more code than registering
-  a `URLProtocol` subclass on a test-only `URLSessionConfiguration`, and it exercises less of the
-  real request/response path.
-- **Deployment-target mismatch with async/await APIs.** Reaching for `data(for:)` without
-  checking the iOS 15 / macOS 12 floor against the project's actual deployment target is an easy
-  availability bug to introduce silently in an agent-authored change.
 
 ## Current docs
 

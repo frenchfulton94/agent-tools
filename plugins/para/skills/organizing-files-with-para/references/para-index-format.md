@@ -1,9 +1,8 @@
 # PARA.md format
 
-`para_index.parse_index` reads this file. It is deliberately forgiving about
-whitespace and deliberately strict about heading text — and it fails
-**silently**, not with an error, on anything it does not recognize. Get the
-five headings right; everything else is close to free-form.
+The parser is forgiving about whitespace and strict about heading text, and it
+fails **silently**, not with an error, on anything it does not recognize. Get
+the five headings right; everything else is close to free-form.
 
 ## The five headings
 
@@ -18,11 +17,10 @@ Exactly these, each on its own line as an H2 (`##` followed by whitespace —
 
 Matching is case-insensitive and ignores surrounding whitespace, so
 `## projects`, `##   PROJECTS`, and `## Projects` all parse the same way. A
-heading that is not one of these five exact five phrases — a typo, a
-singular/plural mismatch, an extra word — is not an error. The parser simply
-never opens a bucket for it, and every dash-list line under it is dropped with
-no warning anywhere. This is the most common way a `PARA.md` quietly stops
-working: check the heading text first when a project or area stops matching.
+heading that is not one of these five exact phrases — a typo, a
+singular/plural mismatch, an extra word — is not an error, and every dash-list
+line under it is dropped with no warning. Check the heading text first when a
+project or area stops matching.
 
 ## Entries: a dash list under a heading
 
@@ -44,12 +42,9 @@ freely.
 
 ## An entry's section IS its classification
 
-There is no separate "type: project" field. Whichever heading a name sits
-under — Projects, Areas, or Resources — is its P/A/R classification, full
-stop. `scan.py` reads this directly: `index.classify(name)` returns
-`1-Projects`, `2-Areas`, or `3-Resources` based only on which of the three
-lists contains the name. Moving an entry between sections in the file is how
-you correct a misclassification; there is nothing else to edit.
+The heading a name sits under decides whether its files go to `1-Projects`,
+`2-Areas`, or `3-Resources`. To correct a misclassification, move the entry to
+another section; there is nothing else to edit.
 
 ## `Never read` and `Never move` are functional, not documentation
 
@@ -91,6 +86,4 @@ in the tree, write `**/taxes.pdf`.
 This parses to two projects (`client-redesign`, `q4-taxes`) with `finances`
 and `health` as areas, `cooking` as a resource, plus two extra never-read
 patterns and one extra never-move pattern layered on top of the plugin's
-defaults. `render_index` writes this same shape back out, so a round trip
-through the maintaining-para-systems skill produces a file this parser reads
-identically.
+defaults.

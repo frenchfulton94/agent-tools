@@ -5,13 +5,9 @@ argument-hint: [directory, e.g. ~/Downloads]
 
 Organize this directory into PARA: **$ARGUMENTS**
 
-Use the `organizing-files-with-para` skill and follow its seven-step run. The
-ordering matters: steps 1 and 2 are read-only, and step 6 is the only one that
-moves anything.
+Use the `organizing-files-with-para` skill and follow its seven steps in order.
+Nothing moves until the user has approved the rendered plan, and that includes
+a user who says "just do it": the plan is what the approval is about.
 
-Do not move a single file before the user has approved the rendered plan. If
-the user asks you to "just do it", still render the plan first — it is the
-artifact the approval is about, and producing it costs one scan.
-
-If no directory was given, ask for one. Never default to the home directory:
-`$HOME` is refused by design.
+If no directory was given, ask for one. Do not default to the home directory;
+the scripts refuse `$HOME`.

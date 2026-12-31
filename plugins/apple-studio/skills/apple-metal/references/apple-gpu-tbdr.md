@@ -17,7 +17,6 @@ Contents:
 - Synchronizing inside a TBDR pass
 - Porting code written for discrete GPUs
 - Maintaining older code: Metal 3
-- Where else to look
 
 Scope: *how an Apple GPU differs from the discrete GPU most graphics habits were formed
 on, and what an engine should do about it*. The command model (allocators, argument
@@ -54,9 +53,6 @@ Three consequences matter more than any other, and each breaks a discrete-GPU ha
    switch off the early depth test, so write depth from the fragment stage only when you
    have to.
 
-On an Apple silicon Mac, `MTLCreateSystemDefaultDevice()` is the only GPU, and it is this
-kind of GPU. There is no discrete GPU to fall back to.
-
 ## Feature gates for tile work
 
 Every gate below is from the Feature Set Tables (May 2026), which list Apple families only.
@@ -69,10 +65,6 @@ Where a sample page or the MSL spec gives a different floor, the tables win.
 | Nonsquare tile dispatch | Metal 3 & 4 | Apple5 (A12) |
 | 8x MSAA (16x16 tiles at 8x) | Metal 3 & 4 | Apple10 (A19, M5) |
 | Metal 4 itself | Metal 4 | Apple7 (A14, M1) |
-
-The family map: A14 and M1 are Apple7. A15, A16, and M2 are Apple8. A17 Pro, A18, M3, and
-M4 are Apple9. A19 and M5 are Apple10. The SDK also defines `MTLGPUFamily.apple11`, which the
-May 2026 tables do not describe yet, so assume nothing about it.
 
 **The consequence for a Metal 4 renderer:** the Metal 4 path needs Apple7, and Apple7 is
 above every gate in the table except 8x MSAA. On a real device, a Metal 4 renderer can treat
@@ -110,9 +102,7 @@ struct TBDRCapabilities {
 }
 ```
 
-Every Apple GPU supports 4x MSAA, so 4 is the safe default. Probe 8 rather than assume it:
-the `supportsTextureSampleCount(_:)` page says "some macOS devices", but the tables put 8x
-on Apple10 only.
+Every Apple GPU supports 4x MSAA, so 4 is the safe default.
 
 ## Attachments: load, store, and memoryless
 
@@ -128,9 +118,7 @@ that exist because of tile memory:
   every `.dontCare` load into a fuchsia clear. `MTL_DEBUG_LAYER_VALIDATE_STORE_ACTIONS=1`
   writes a red-and-white checkerboard into every `.dontCare` store. If either one changes
   the final image, some action is wrong. More in `gpu-debugging-and-profiling.md`.
-- **`.load` is the expensive load.** Apple rates it significantly slower than `.clear` or
-  `.dontCare`. Use `.clear` when the pass covers only part of the target; it writes the
-  clear value into tile memory and reads nothing.
+
 - **Memoryless textures live only in tile memory.** `MTLStorageMode.memoryless` allocates no
   system memory at all. It applies to textures only; there are no memoryless buffers. A
   memoryless attachment cannot use `.load`, `.store`, or `.storeAndMultisampleResolve`.
@@ -140,10 +128,6 @@ that exist because of tile memory:
   so it needs no `.shaderRead`. Lossless framebuffer compression (Apple5 and later) is
   skipped for textures whose usage includes `.shaderWrite`, `.pixelFormatView`, or
   `.unknown`, so do not add those to render targets by habit.
-- **The deferred store action still applies.** If the store choice depends on work you have
-  not encoded yet, set `.unknown` in the descriptor, then call
-  `setColorStoreAction(_:index:)` (or the depth and stencil variants) before
-  `endEncoding()`. Ending a pass with `.unknown` still in place is an error.
 
 ```swift
 /// A transient attachment that exists only in tile memory for the length of one pass.
@@ -279,9 +263,8 @@ fragment LightOut point_light_fragment(LightVaryings in [[stage_in]],
   two-pass renderer can acquire it later. This pattern is the exception to the
   drawable rules in `display-and-upscaling.md` ("Drawables: acquire late, hold briefly").
 - **On an MSAA target, a `[[color(n)]]` input can make the fragment function run once per
-  sample** rather than once per pixel. So can `[[sample_id]]` and the `sample_*`
-  interpolation qualifiers. Programmable blending on a 4x target can quietly multiply
-  lighting cost by four. Measure before you combine the two.
+  sample** rather than once per pixel. Programmable blending on a 4x target can quietly
+  multiply lighting cost by four. Measure before you combine the two.
 
 Apple's Swift deferred-lighting page shows `MTLStorageMode.private` in the snippet labelled
 as the single-pass renderer. Its own prose, and the C++ version, say memoryless. Memoryless
@@ -539,11 +522,6 @@ func beginBlurPass(after lighting: any MTL4RenderCommandEncoder,
 }
 ```
 
-The intrapass-barrier symbol page, `barrier(afterEncoderStages:beforeEncoderStages:visibilityOptions:)`,
-swaps its two parameter descriptions. The SDK header and the page's own discussion agree:
-the *after* stages belong to earlier commands, and the *before* stages to later ones. Trust
-the header.
-
 On the Performance timeline, Apple GPUs overlap vertex, fragment, and compute work from
 independent passes. A timeline with no overlap usually means over-broad barriers, not a busy
 GPU. The full barrier, fence, and event ladder is in `command-model.md`.
@@ -560,10 +538,9 @@ and Shader Validation on throughout.
    writes it is illegal; use one `access::read_write` binding. Sampling a depth texture that
    the same pass writes gives different results on different GPUs; split the pass or, on the
    TBDR path, keep depth in a color attachment as above.
-3. **Depth-stencil format.** `depth24Unorm_stencil8` has never existed on Apple silicon.
-   The porting guide still says to test `isDepth24Stencil8PixelFormatSupported`; the SDK
-   marks that property deprecated with the note "Never supported on Apple Silicon". Use
-   `depth32Float_stencil8`.
+3. **Depth-stencil format.** Replace `depth24Unorm_stencil8`, which has never existed on
+   Apple silicon, with `depth32Float_stencil8`. The porting guide still says to test
+   `isDepth24Stencil8PixelFormatSupported`, which the SDK deprecates.
 4. **Out-of-bounds access.** An Apple GPU may treat an out-of-bounds device or threadgroup
    access as a hardware fault and end the command buffer. A discrete GPU often tolerated it.
    Shader Validation finds these.
@@ -573,11 +550,10 @@ and Shader Validation on throughout.
    `command-model.md`.
 6. **SIMD width.** Do not hard-code it; read `threadExecutionWidth` or
    `[[threads_per_simdgroup]]` (`compute-and-gpu-driven.md`).
-7. **Feature checks by family, not by name.** Never branch on `MTLDevice.name` or a
-   hard-coded per-GPU value. The porting guide says to test the Mac 2 family for the
-   baseline, and an Apple family for tile features. The SDK now deprecates
-   `MTLGPUFamily.mac2` (macOS and iOS 27), naming `.apple7` as its replacement. On Apple
-   silicon, gate on Apple families, `.metal4`, and per-feature properties.
+7. **Feature checks by family, not by name.** Replace a branch on `MTLDevice.name` or a
+   hard-coded per-GPU value, and any test of the Mac 2 family. The porting guide still
+   recommends that family; `command-model.md`, "Device and family facts that matter here",
+   says what to gate on instead.
 8. **Restructure for tile memory:** merge passes, make transients memoryless (the Metal
    debugger's memory insights list textures that could be memoryless, with the bytes
    saved), move compute that sits between two render passes into tile shaders when it
@@ -591,17 +567,15 @@ and Shader Validation on throughout.
 Every tile feature in this file predates Metal 4. Apple4 devices have had imageblocks, tile
 shaders, and raster order groups since A11. Only the API around them changed.
 
-**When the Metal 3 path applies:**
+`../SKILL.md` says when the Metal 3 path applies. What the older GPUs have:
 
-- GPU families below Apple7: A11 (Apple4), A12 (Apple5), and A13 (Apple6) devices. They have
-  every tile feature except those gated higher, but no Metal 4 API.
-- Any device on an OS release before 26.0.
+- A11 (Apple4), A12 (Apple5), and A13 (Apple6) devices have every tile feature except those
+  gated higher, but no Metal 4 API.
 - Apple2 and Apple3 devices (A8 to A10), if you still ship there, have memoryless targets and
   programmable blending but no imageblocks or tile shaders, and a 32 B per-pixel budget.
 
-**How to gate:** `#available` for the OS, then `supportsFamily(.metal4)` for the device. Pick
-the path once at launch and keep two renderers that share the TBDR decisions (pass merging,
-memoryless transients, budgets), not two copies of the guidance.
+The two renderers share the TBDR decisions: pass merging, memoryless transients, and
+budgets.
 
 Snippets in this section compile at the file's macOS 26.0 floor; they are not compile-checked against earlier OS releases.
 
@@ -652,21 +626,3 @@ func encodeLegacyTileResolve(device: any MTLDevice, library: any MTLLibrary,
 | Ordering inside a render pass | `memoryBarrier(scope:after:before:)`; Apple3–Apple10 reject `.fragment` or `.tile` in `after` and the `.renderTargets` scope | `barrier(afterEncoderStages:beforeEncoderStages:visibilityOptions:)`, with the same no-fragment, no-tile rule |
 | Ordering across passes | automatic for tracked resources; `updateFence(_:after:)` / `waitForFence(_:before:)` for untracked ones | always explicit: consumer or producer barriers, or `updateFence(_:afterEncoderStages:)` / `waitForFence(_:beforeEncoderStages:)` |
 | Pipeline color formats | `MTLRenderPipelineDescriptor`, which also carries depth and stencil formats | `MTL4RenderPipelineDescriptor`, color formats only |
-
-The ordering row is the porting trap. Metal 3 inferred the order between a pass that writes
-a tracked attachment and a later pass that samples it. Metal 4 does not, so every pass
-boundary this file tells you to keep needs an explicit barrier or fence when you move to
-Metal 4.
-
-## Where else to look
-
-- `command-model.md`: the frame, barriers, fences, events, and residency.
-- `pipelines-and-render-passes.md`: load and store tables, depth and stencil, MSAA setup,
-  forward against deferred.
-- `resources-and-memory.md`: storage modes, heaps and aliasing, lossless and lossy
-  compression, memory budgets.
-- `shading-language.md`: imageblock, raster-order-group, and tile-function syntax in full.
-- `compute-and-gpu-driven.md`: compute passes, threadgroup sizing, SIMD groups.
-- `display-and-upscaling.md`: drawable acquisition timing and MetalFX.
-- `gpu-debugging-and-profiling.md`: API and shader validation, the dependency viewer,
-  memory insights, counters, and the Performance timeline.

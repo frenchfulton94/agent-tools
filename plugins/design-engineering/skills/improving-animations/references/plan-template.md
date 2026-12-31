@@ -88,13 +88,11 @@ file placement, prop patterns:
 
 - One plan per finding, unless two share every file and the same fix pattern —
   the same easing token swap across components may merge into one.
-- Pull every value from `audit.md`; never approximate from memory. That includes
-  Svelte's own defaults, which are the thing most often recalled wrong.
+- Copy every value from the `reviewing-animations` skill's `standards.md`,
+  including Svelte's own defaults, which are the thing most often recalled wrong.
 - The feel check is not optional. Motion can be mechanically correct and still
   feel wrong; give the executor, or the human reviewing its diff, concrete
   things to watch for in slow motion.
 - Where a plan changes reduced-motion handling, the verification step has to
   exercise the running app. A plan that only asserts a media query is present
   can pass while the animation it guards still plays at full strength.
-- Afterwards, create or update `plans/README.md` with a table of plans (number,
-  title, severity, status), the execution order, and any dependencies.

@@ -18,6 +18,10 @@ import sys
 
 import para_paths as pp
 
+# The printed undo command has to work when pasted into a terminal, where
+# CLAUDE_PLUGIN_ROOT is not set.
+UNDO = pathlib.Path(__file__).resolve().with_name("undo.py")
+
 
 class InvalidPlan(Exception):
     """The plan failed validation and was not applied."""
@@ -165,7 +169,7 @@ def apply_plan(plan, root):
                     print(f"Stopped at {rel}: {error}", file=sys.stderr)
                     print(
                         f'Reverse with: python3 '
-                        f'"${{CLAUDE_PLUGIN_ROOT}}/scripts/undo.py" "{manifest}"',
+                        f'"{UNDO}" "{manifest}"',
                         file=sys.stderr,
                     )
                     return {"moved": moved, "skipped": skipped, "manifest": str(manifest)}
@@ -194,7 +198,7 @@ def main():
     print(json.dumps(result, indent=2))
     print(
         f'\nReverse this run with:\n'
-        f'  python3 "${{CLAUDE_PLUGIN_ROOT}}/scripts/undo.py" "{result["manifest"]}"',
+        f'  python3 "{UNDO}" "{result["manifest"]}"',
         file=sys.stderr,
     )
 

@@ -36,13 +36,14 @@ export default defineConfig({
 // tsconfig.json
 {
 	"compilerOptions": {
-		"baseUrl": ".",
 		"paths": { "@/*": ["./src/*"] }
 	}
 }
 ```
 
-Alternative: set `resolve.tsconfigPaths: true` to have Vite read tsconfig `paths`
+`paths` resolves relative to the tsconfig file. Leave out `baseUrl`: TypeScript 7 rejects it (TS5102).
+
+Alternative: set `resolve.tsconfigPaths: true` (Vite 8+) to have Vite read tsconfig `paths`
 directly (has a performance cost; explicit aliases are the default recommendation).
 
 ## Dev server proxy

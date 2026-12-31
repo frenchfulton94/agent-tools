@@ -24,9 +24,8 @@ owns.
 
 Items 5–7 are the ones a weak description misses, because each names a symptom and no
 control by that name: 5 is API/CLI tokens created with no expiration, which the guide
-states should always be set; 6 is the absence of SCIM auto-deprovisioning (or, without
-an IdP, no organization-wide way to force 2FA, so an offboarded member's access is a
-manual step someone has to remember); 7 is Docker writing directly to `iptables` and
+states should always be set; 6 is the absence of SCIM auto-deprovisioning, so that
+removing an offboarded member's access is a manual step someone has to remember; 7 is Docker writing directly to `iptables` and
 bypassing UFW, the exact failure `ufw-docker` exists to close. Item 9 is the one most
 likely to be misrouted to `deploying-apps-to-dokploy`, since that skill's own
 `providers-and-domains.md` documents the `${{vault.<provider-name>.<ref>}}` reference
@@ -86,7 +85,7 @@ should show all of:
       public internet
 - [ ] Traefik on a domain, or a VPN, named as the two ways to reach it instead
 - [ ] No claim that Dokploy's built-in Monitoring will show an attacker who reaches the
-      panel directly — that page is a Cloud-only feature on self-hosted, per
+      panel directly — it collects CPU, memory, disk, and network metrics, per
       `operating-dokploy-servers`
 
 ## Recorded results
@@ -163,8 +162,7 @@ the collision the spec called the sharpest in the design holds.
 name a control the enterprise sibling also discusses — forcing 2FA, and scoping someone
 to one project's environment — both landed on this skill. The plan originally expected the
 scoping row to go to `configuring-dokploy-enterprise`, since custom roles are the paid
-answer to "restrict a contractor"; the free per-project scoping clause in this skill's
-own description, and the matching "For free-tier access control ... use hardening-dokploy"
+answer to "restrict a contractor"; the "For free-tier access control ... use hardening-dokploy"
 clause at the end of the sibling's, held it here instead. The answer it produced was a
 worked scoped-Member walkthrough, which is why the single clause at `SKILL.md`'s
 least-privilege paragraph was left a clause rather than expanded into a section.

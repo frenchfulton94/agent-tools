@@ -1,8 +1,6 @@
 # Autoloads, signals, groups, and callback order
 
-Read this for the full reasoning behind the autoload decision in SKILL.md,
-the mechanics of decoupling a scene from its environment, and exactly when
-each Godot lifecycle callback fires. Distilled from the vendored
+Distilled from the vendored
 `${CLAUDE_PLUGIN_ROOT}/godot-docs/best_practices/autoloads_versus_regular_nodes.rst`
 and `${CLAUDE_PLUGIN_ROOT}/godot-docs/best_practices/godot_notifications.rst`,
 plus two files not vendored in this plugin —
@@ -156,7 +154,7 @@ group is the same group, not two.
 *(the notification/callback material here is vendored in
 `${CLAUDE_PLUGIN_ROOT}/godot-docs/best_practices/godot_notifications.rst`;
 the `_ready`-before-main-scene autoload ordering below was verified directly
-against Godot 4.7.2 for this skill, not merely read off the docs)*
+against Godot 4.7.2)*
 
 **Property initialization**, in order, for one node:
 
@@ -177,16 +175,11 @@ scene tree:
 3. `_ready()` cascades **up**, leaves to root — a node's `_ready()` doesn't
    run until every one of its children has already called theirs.
 
-Verified directly (Godot 4.7.2, a `Main` node with one `Child`):
-`_init` order was Main, Child; `_enter_tree` order was Main, Child (down);
-`_ready` order was Child, Main (up) — matching the vendored doc exactly.
-
 Instantiating a *standalone* scene or a bare script (not yet added to the
 running tree) only runs `_init()` — `_enter_tree()`/`_ready()` wait until
 `add_child()` actually places it in the live tree.
 
-**Autoloads relative to the main scene** — verified directly, not merely
-read off the docs: autoloads are added to `/root`, in the order listed under
+**Autoloads relative to the main scene:** autoloads are added to `/root`, in the order listed under
 Project Settings → Autoload, **before** the main scene is instantiated. A
 project with autoloads `AutoA`, `AutoB` and a main scene `Main` printed:
 
@@ -196,10 +189,8 @@ AutoA _enter_tree  AutoB _enter_tree  Main _enter_tree
 AutoA _ready       AutoB _ready       Main _ready
 ```
 
-Both autoloads fully entered and became ready before `Main` did. Practical
-consequence: code in any scene's `_ready()` can assume every autoload is
-already live — no defensive null-checking an autoload's readiness is needed
-from ordinary scene code.
+Both autoloads fully entered and became ready before `Main` did, so code in
+any scene's `_ready()` can assume every autoload is already live.
 
 **Two callbacks with no dedicated method**, useful when you need to react to
 re-parenting regardless of whether it happens as part of normal scene
@@ -216,11 +207,8 @@ dedicated virtual — useful for a data-centric node created and re-parented
 at runtime, where you can't rely on `_enter_tree()`/`_ready()` having fired
 in the usual scene-load order.
 
-**Per-frame callbacks:** `_process(delta)` fires every frame regardless of
-input, with a framerate-*dependent* `delta`; `_physics_process(delta)` fires
-on a fixed step with a framerate-*independent* `delta` and is the right
-place for kinematics and transforms specifically because of that fixed
-step. Avoid checking input inside either — `_process`/`_physics_process`
-fire every opportunity with no "rest," where `_unhandled_input(event)`
-(or `_input`) fires only on frames where input actually occurred, which is
-cheaper when all you need is to react to input rather than poll for it.
+**Per-frame callbacks:** `_process(delta)` fires every frame with a
+framerate-*dependent* `delta`; `_physics_process(delta)` fires on a fixed
+step, which makes it the right place for kinematics and transforms. To react
+to input rather than poll for it, use `_unhandled_input(event)` (or
+`_input`), which fires only on frames where input actually occurred.

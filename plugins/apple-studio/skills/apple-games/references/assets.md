@@ -12,7 +12,6 @@ Contents:
 - Custom asset and save types (UTIs)
 - Background Assets: getting a large game onto the device
 - Where downloaded and generated files live
-- Classic pitfalls
 
 Scope: how a game's content gets from source art to bytes the engine reads, and from
 a server to the device. GPU-side decisions (texture formats, block compression,
@@ -22,8 +21,7 @@ lossless and lossy compression, mip streaming, the IO command queue) are
 distribution are `app-release`; `app-release/references/direct-distribution.md`
 covers shipping outside the App Store.
 
-All measured numbers below come from one Mac (Apple M4 Pro, macOS 27.0.1, Xcode 27.1)
-and are logged in the phase record's `task-8-write/runtime/assets/runs.txt`.
+All measured numbers below come from one Mac (Apple M4 Pro, macOS 27.0.1, Xcode 27.1).
 
 ## Compression: the API shape decides before the algorithm does
 
@@ -368,7 +366,7 @@ format that your game or editor opens, saves, or receives by drag and drop.
   `org.khronos.glb`. Preview exports `org.khronos.ktx`, `org.khronos.ktx2`,
   `org.khronos.astc` and `com.microsoft.dds`, each conforming to `public.image`. If your
   tool opens these formats, import those exact identifiers. Do not count on another
-  bundle declaring them on iPhone or iPad, which this phase did not check.
+  bundle declaring them on iPhone or iPad; that was not checked.
 
 ```plist
 <key>UTExportedTypeDeclarations</key>
@@ -457,8 +455,8 @@ Choose a mode:
 | Background `URLSession` | Your server | Any | Everything else, and the content cannot join the install progress bar |
 
 Apple hosting needs the App Store or TestFlight, so a Mac game distributed with Developer
-ID must host its own packs. This phase did not test Background Assets in a Developer ID
-build.
+ID must host its own packs. Background Assets in a Developer ID build is not
+runtime-checked.
 
 **Project setup.** Add a Background Download extension target and choose its type in the
 template. Put the app and the extension in one app group. An Apple-hosted app needs
@@ -563,21 +561,3 @@ func trackPack(_ id: String, progress report: @Sendable (Double) -> Void) async 
   a purgeable directory.
 - If a failed essential download is skipped, the install continues without it. Schedule
   it again with `copyAsNonEssential()` and `BADownloadManager.shared.scheduleDownload(_:)`.
-
-## Classic pitfalls
-
-1. LZMESH chosen through a runtime `#available` for paks baked on a 27 Mac. The paks
-   ship to 26 devices that cannot decode them.
-2. LZMESH or LZRAVEN passed to `compression_stream_init`, `InputFilter` or
-   `MTLIOCompressionMethod`. They are buffer-only, or missing from those APIs.
-3. `compression_decode_buffer`'s return value treated as proof that the data was
-   decoded completely.
-4. `String(cString:)` over a decoded buffer, copied from Apple's samples.
-5. KTX2 loaded through `MTKTextureLoader`, which silently decodes it to RGBA8 with one
-   mip.
-6. A Model I/O vertex descriptor converted from Metal without names, so normals and UVs
-   are not loaded, or only `submeshes.first` drawn.
-7. A made-up `com.mygame.gltf` identifier instead of an import of `org.khronos.gltf`.
-8. On-demand resources in new code, or the iOS bundle-size limits applied to a Mac build.
-9. The Background Assets article's samples pasted as printed. The switch does not
-   compile, and two of its calls are deprecated.

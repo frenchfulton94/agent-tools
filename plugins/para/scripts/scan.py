@@ -217,27 +217,49 @@ def cluster(entries, index, *, archive_after_months=12, now=None):
     clusters = []
 
     # 1. Name matches against the user's confirmed commitments.
+    claims = {}
     for name in index.all_names():
-        destination = index.classify(name)
         wanted = set(re.split(r"[^a-z0-9]+", name.casefold())) - {""}
         if not wanted:
             continue
-        hits = sorted(
-            rel for rel in remaining if wanted <= _tokens(rel)
+        for rel in remaining:
+            if wanted <= _tokens(rel):
+                claims.setdefault(rel, []).append(name)
+
+    # Names in one section compete by list order. Names in different sections
+    # are a question only the user can answer, so those files go to 0-Inbox,
+    # one cluster per set of names: each cluster is one decision.
+    matched, ambiguous = {}, {}
+    for rel, names in claims.items():
+        if len({index.classify(name) for name in names}) > 1:
+            ambiguous.setdefault(tuple(names), []).append(rel)
+        else:
+            matched.setdefault(names[0], []).append(rel)
+        del remaining[rel]
+
+    for name in index.all_names():
+        if name not in matched:
+            continue
+        destination = index.classify(name)
+        kind = {"1-Projects": "project-match", "2-Areas": "area-match"}.get(
+            destination, "resource-match"
         )
-        if hits:
-            kind = {"1-Projects": "project-match", "2-Areas": "area-match"}.get(
-                destination, "resource-match"
-            )
-            clusters.append(_make(
-                kind,
-                f'path mentions "{name}"',
-                f'matches "{name}" in PARA.md',
-                f"{destination}/{name}",
-                hits,
-            ))
-            for rel in hits:
-                del remaining[rel]
+        clusters.append(_make(
+            kind,
+            f'path mentions "{name}"',
+            f'matches "{name}" in PARA.md',
+            f"{destination}/{name}",
+            sorted(matched.pop(name)),
+        ))
+    for names, files in ambiguous.items():
+        quoted = ", ".join(f'"{name}" ({index.classify(name)})' for name in names)
+        clusters.append(_make(
+            "ambiguous",
+            "path mentions entries from more than one section",
+            f"matches {quoted}; the user decides which",
+            "0-Inbox",
+            sorted(files),
+        ))
 
     # 2. Age, bucketed by year of last use.
     by_year = {}

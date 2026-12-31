@@ -50,8 +50,10 @@ MapKit's own location requirements are narrower than Core Location's, and it's w
   render Apple's map imagery, POIs, and any content you add without any authorization prompt — location permission
   only becomes relevant the moment you ask MapKit to show or track the *user's own* position (`UserAnnotation` in
   SwiftUI, `MKMapView.showsUserLocation`/`MKUserTrackingButton` in AppKit/UIKit). That case defers entirely to Core
-  Location's authorization model and its `NSLocationWhenInUseUsageDescription`/`NSLocationAlwaysAndWhenInUseUsageDescription`
-  Info.plist keys — MapKit adds no separate location Info.plist key of its own in the fetched docs.
+  Location's authorization model and its
+  `NSLocationWhenInUseUsageDescription`/`NSLocationAlwaysAndWhenInUseUsageDescription` Info.plist keys — MapKit
+  adds no separate location Info.plist key of its own. Keep the prompt off screens that only display, search, or
+  route to a chosen destination.
 - **Maps capability (Signing & Capabilities → Maps) is a distinct, narrower ask than location permission.** Per the
   docs, it exists for "a routing app... that provides point-to-point directions" and wants those directions
   surfaced to the system Maps app and other apps — it's specifically for offering specialized routing modes (transit,
@@ -64,11 +66,10 @@ MapKit's own location requirements are narrower than Core Location's, and it's w
   `UIBackgroundModes` entry containing `location` in Info.plist. This is a significant commitment (background
   location, URL-scheme routing contract) — don't reach for it unless the product genuinely is a navigation app
   competing to be the system default, not just an app that shows directions.
-- **App Review**: the fetched docs don't spell out a MapKit-specific review checklist beyond what's implied above —
-  the safe baseline is the general Apple pattern of reviewing capability/entitlement declarations against what the
-  app actually does (don't declare Maps capability or the navigation-app entitlement without shipping the
-  corresponding routing/URL-scheme behavior), plus Core Location's own usage-description honesty requirement for any
-  feature that shows the user's live position on the map.
+- **App Review**: the docs give no MapKit-specific review checklist. The safe baseline is declarations that match
+  what the app actually does (don't declare Maps capability or the navigation-app entitlement without shipping the
+  corresponding routing/URL-scheme behavior), plus Core Location's own usage-description honesty requirement for
+  any feature that shows the user's live position on the map.
 
 ## Availability
 
@@ -77,20 +78,10 @@ Per the framework overview page, the MapKit framework floor is: **iOS 3.0+, iPad
 own, but it's largely irrelevant for new code: **MapKit for SwiftUI** (the `Map` view, `MapContentBuilder`,
 `MapCameraPosition`, etc.) is a materially newer API layered on top of that old framework floor — the docs reference
 it as introduced alongside WWDC 2023 ("Meet MapKit for SwiftUI"), so check each SwiftUI type's own availability
-annotation rather than assuming it inherits the framework's 2009-era floor. Likewise, newer capabilities called out
-above — the default-navigation-app entitlement/URL scheme — are gated to specific recent OS versions (iOS/iPadOS
-18.4+ EU, iOS 26.2+ Japan per the docs) and are not part of the base framework floor at all.
+annotation rather than assuming it inherits the framework's 2009-era floor.
 
 ## Classic pitfalls
 
-- **Conflating "MapKit needs location" with "this feature needs the user's location."** Most map screens (search,
-  browse, directions to a chosen destination) never need `UserAnnotation`/`showsUserLocation` at all — adding a
-  location permission prompt to a screen that only needed to *display* a map is unnecessary privacy friction and an
-  avoidable App Review/user-trust cost.
-- **Reaching for the Maps capability or the navigation-app entitlement by default.** Both are narrow, opt-in
-  features for apps that are themselves acting as a routing provider to the system — adding them speculatively
-  ("might need it later") adds entitlement surface and review scrutiny for no benefit to an app that only consumes
-  `MKDirections` for its own UI.
 - **Treating `MKDirections`/`MKLocalSearch` results as free or unlimited.** These calls go to Apple's servers, not a
   local database — code that fires a fresh directions or search request on every minor UI change (e.g., every camera
   pan) rather than debouncing/gating on explicit user intent will be slow, flaky offline, and wasteful.
@@ -101,9 +92,6 @@ above — the default-navigation-app entitlement/URL scheme — are gated to spe
   underlying map engine, not a shared view — picking one per screen (SwiftUI `Map` by default, `MKMapView` only
   where UIKit/AppKit interop or an unported API is required) avoids maintaining two mental models and two annotation
   systems (`MapContent`/`Annotation` vs. `MKAnnotation`) in the same feature.
-- **Assuming annotation/overlay rendering is free to unit test.** There's no documented headless MapKit simulator —
-  camera framing, annotation clustering, and overlay rendering are visual behavior that needs UI/snapshot testing or
-  manual QA on device/simulator, not something to chase with unit tests against `Map` itself.
 
 ## Current docs
 

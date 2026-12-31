@@ -98,10 +98,7 @@ when a member is added or removed.
 ```
 
 Within properties and within methods, public members come before private
-ones. The rationale: properties and signals before methods, public before
-private, construction (`_init`/`_ready`) before anything that mutates state at
-runtime — so a reader moves top-to-bottom from "what this object is" to "how
-it gets built" to "what it does."
+ones.
 
 ## The warning system
 
@@ -126,13 +123,7 @@ you don't control.
 
 ## Full warning reference
 
-Default column: **Ignore** / **Warn** / **Error** as shipped. Most of the
-warnings built specifically for typed code ship at **Ignore** —
-`untyped_declaration`, `unsafe_cast`, `unsafe_property_access`,
-`unsafe_method_access`, and `unsafe_call_argument` all do nothing until you
-turn them on. `unsafe_void_return` is the one exception in that group and
-ships at **Warn**. Turn the rest on deliberately if you want the compiler to
-flag every dynamic-style access in a typed file.
+The Default column is the level as shipped.
 
 | Warning | Default | Meaning |
 |---|---|---|
@@ -162,7 +153,7 @@ flag every dynamic-style access in a typed file.
 | `onready_with_export` | Error | `@onready` combined with `@export` on the same variable — the two annotations conflict. |
 | `redundant_await` | Warn | `await` used on a call that isn't a coroutine. |
 | `redundant_static_unload` | Warn | `@static_unload` used on a script with no static variables. |
-| `renamed_in_godot_4_hint` | on (bool) | Hints at the Godot 3 name when a renamed API errors. |
+| `renamed_in_godot_4_hint` | on (bool, not a tri-state) | Hints at the Godot 3 name when a renamed API errors. |
 | `return_value_discarded` | Ignore | A function's return value (sometimes an `Error` code) is never used. |
 | `shadowed_global_identifier` | Warn | A local/member name shadows a built-in function or global class name. |
 | `shadowed_variable` | Warn | A local variable/constant shadows a member of the current class. |
@@ -185,7 +176,3 @@ flag every dynamic-style access in a typed file.
 | `unused_private_class_variable` | Warn | An underscore-prefixed member variable is never used. |
 | `unused_signal` | Warn | A signal is declared but never emitted or connected. |
 | `unused_variable` | Warn | A local variable is declared and never used. |
-
-`renamed_in_godot_4_hint` is a plain bool switch (on by default), not a
-tri-state — it only adds context to an error that already occurred, so there
-is no "Warn" level to set.

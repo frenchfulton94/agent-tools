@@ -38,7 +38,7 @@ if [[ "$norm" =~ docker[[:space:]]+volume[[:space:]]+(rm|prune|remove) ]]; then
 fi
 
 if [[ "$norm" =~ docker[[:space:]]+(system[[:space:]]+)?prune ]] && [[ "$norm" =~ --volumes ]]; then
-  decide deny "'--volumes' on a prune deletes named volumes across every project on this machine, not just this one. Run 'docker system df -v' to see what is actually using space, then prune images, containers, or build cache specifically."
+  decide deny "'--volumes' on a prune deletes unused volumes across every project on this machine, not just this one: anonymous volumes, and named ones too before Docker 23. Run 'docker system df -v' to see what is actually using space, then prune images, containers, or build cache specifically."
 fi
 
 if [[ "$norm" =~ docker[-[:space:]]compose([[:space:]]|$) ]] \

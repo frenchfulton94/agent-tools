@@ -47,9 +47,7 @@ Inputs are one object argument. The generated types make a missing or misspelled
 
 ## Message keys
 
-Prefer flat, stable, meaningless keys for new messages — `calm_green_otter`, not `login_button_label`. Semantic keys invite renames when copy or placement changes, and a rename looks to translation tooling like one deletion plus one new message, discarding history, comments, and screenshots. Sherlock (the VS Code extension) generates these keys on extraction and shows the message text inline so readability is not lost.
-
-Do not rename established keys to adopt this convention; stability is the point. Do give independently-evolving messages separate keys even when their current text is identical — two buttons both reading "OK" today will diverge tomorrow.
+Why SKILL.md asks for flat, stable, meaningless keys (`calm_green_otter`, not `login_button_label`): semantic keys invite renames when copy or placement changes, and a rename looks to translation tooling like one deletion plus one new message, discarding history, comments, and screenshots. Sherlock (the VS Code extension) generates these keys on extraction and shows the message text inline so readability is not lost.
 
 Nested objects are supported via bracket notation, but flat keys compile to direct function names with go-to-definition and auto-import:
 
@@ -61,12 +59,7 @@ Nested objects are supported via bracket notation, but flat keys compile to dire
 m['nav.home']();
 ```
 
-Dynamic access must go through an explicit map, or tree-shaking and type safety are both lost:
-
-```ts
-const navMessages = { home: m.calm_green_otter, about: m.bright_coral_fox } as const;
-navMessages[item.key]();
-```
+Dynamic access goes through an explicit map, as SKILL.md shows.
 
 ## Variants and pluralization
 

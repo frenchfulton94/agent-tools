@@ -33,7 +33,7 @@ These 28 are all that stable rustfmt accepts. `rustfmt --help=config` prints the
 | `match_block_trailing_comma` | `false` | |
 | `fn_params_layout` | `"Tall"` | `"Compressed"`, `"Vertical"` |
 | `merge_derives` | `true` | Merges **adjacent** `#[derive]`s only |
-| `use_field_init_shorthand`, `use_try_shorthand` | `false`, `false` | `Foo { a: a }` → `Foo { a }`; `try!(x)` → `x?` |
+| `use_field_init_shorthand`, `use_try_shorthand` | `false`, `false` | `Foo { a: a }` → `Foo { a }` (off, so rustfmt keeps the field name; Clippy's `redundant_field_names` warns); `try!(x)` → `x?` |
 | `force_explicit_abi` | `true` | `extern fn` → `extern "C" fn` |
 | `disable_all_formatting` | `false` | |
 | `print_misformatted_file_names` | `false` | Same as `-l` |

@@ -243,15 +243,15 @@ For a list or grid a user sees occasionally — not one they scroll past all day
 
 ```svelte
 {#each items as item, i (item.id)}
-	<li in:fly={{ y: 8, duration: 300, delay: i * 50, easing: quintOut }}>
+	<li in:fly={{ y: 8, duration: 300, delay: Math.min(i, 6) * 50, easing: quintOut }}>
 		{item.label}
 	</li>
 {/each}
 ```
 
 30–80ms between items. Longer feels slow. Stagger is decorative, so it must
-never block interaction while it plays — and cap the delay on a long list
-(`Math.min(i, 6) * 50`) or the last row arrives seconds late.
+never block interaction while it plays. The `Math.min` caps the delay, or the
+last row of a long list arrives seconds late.
 
 ## List reorder
 
@@ -399,30 +399,13 @@ y.set(pointerY - grabOffset, { instant: true });     // tracking: 1:1, no smooth
 y.set(target, { preserveMomentum: 150 });            // release: continue at the finger's velocity
 ```
 
-Six details separate a good drag from a bad one:
+Dismiss on velocity as well as distance, so a flick is enough on its own.
 
-- **Velocity dismissal.** Dismiss when `Math.abs(distance) / elapsedMs > 0.11`,
-  so a flick is enough on its own without crossing the distance threshold.
-- **Pointer capture** once the drag starts, so it continues when the pointer
-  leaves the element's bounds.
-- **Multi-touch protection** — bail on a new pointer while dragging, or
-  switching fingers makes the element jump.
-- **`{ instant: true }` while tracking.** During the drag the element is the
-  finger; the spring's job starts at release. Letting the spring smooth the drag
-  itself adds lag exactly where directness matters.
-- **`preserveMomentum` at release**, so the animation continues at the finger's
-  velocity instead of restarting from zero. That seam is what separates "fluid"
-  from "fine".
-- **`touch-action: none`**, or the browser claims the gesture for scrolling and
-  `pointermove` stops arriving.
-
-Set `transform` on the element, never a CSS variable on its parent — a variable
-on a parent recalculates styles for every child on every frame.
-
-The complete implementation — grab offset, hysteresis, rubber-banding at
-boundaries, a velocity history, momentum projection to snap points, and listener
-cleanup — is in the `fluid-interfaces` skill's
-`references/gestures-and-springs.md`. Start from that rather than rebuilding it.
+Before writing the attachment, read `references/gestures-and-springs.md` in the
+`fluid-interfaces` skill and start from the complete implementation there. It
+covers grab offset, pointer capture, multi-touch protection, hysteresis,
+rubber-banding, the velocity threshold and history, projection to snap points,
+`touch-action`, and listener cleanup, with what breaks when each is missing.
 
 ## Number ticker
 

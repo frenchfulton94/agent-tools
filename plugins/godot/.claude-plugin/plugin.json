@@ -2,7 +2,7 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "godot",
   "displayName": "Godot",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Game development with Godot 4 — project and scene architecture, the .tscn and .tres file formats and their uid:// identity rules, GDScript with static typing, and a verify loop built on the engine's own headless tooling. Ships a read-only MCP server that parses a project, checks scripts and shaders, runs scenes, captures screenshots, and serves the class reference generated from the user's own engine binary, plus a guard against the file moves that break uid:// references unrepairably.",
   "author": {
     "name": "Agent Tools",

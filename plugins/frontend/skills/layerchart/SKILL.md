@@ -1,25 +1,25 @@
 ---
 name: layerchart
-description: Build charts and data visualizations in Svelte/SvelteKit using the LayerChart library (v2 / "next"). Use this skill whenever the user wants any chart, graph, plot, sparkline, gauge, heatmap, treemap, sankey, map, or other data visualization in a Svelte component — bar, line, area, pie, scatter, radial, hierarchical, or geographic — even if they don't mention "LayerChart" by name. Also use it when debugging, styling, or extending existing LayerChart components. Always fetch the linked live docs before writing code; the library's API changes between versions and training knowledge is unreliable.
-compatibility: Svelte 5 / SvelteKit project. Requires network access to next.layerchart.com to fetch live documentation.
+description: 'Builds, styles, and debugs charts in Svelte and SvelteKit with LayerChart v2. Use when the user wants any data visualization in a Svelte component, such as a bar, line, area, pie, or scatter chart, sparkline, gauge, heatmap, treemap, sankey, or map, even if they never mention LayerChart. Also use when changing or debugging an existing LayerChart component, or upgrading one from v1.'
+compatibility: Svelte 5 / SvelteKit project. Requires network access to www.layerchart.com to fetch live documentation.
 ---
 
-# LayerChart (v2 / next)
+# LayerChart (v2)
 
-LayerChart is a composable Svelte charting library built on D3. This skill targets **v2** (the `next` docs at https://next.layerchart.com), which uses **Svelte 5 runes and snippets**. v1 knowledge from training data (slot-based syntax, old state APIs) will produce broken code — that's why the single most important rule in this skill is:
+LayerChart is a composable Svelte charting library built on D3. This skill targets **v2** (docs at https://www.layerchart.com), which uses **Svelte 5 runes and snippets**.
 
 ## Rule 1: Fetch live docs before writing code
 
-LayerChart v2 is actively evolving. Your memory of its props and patterns is likely stale or contaminated with v1. Before writing or modifying any LayerChart code, fetch the current docs for the components involved. Every docs page has an LLM-optimized plain-text version at the same URL with `/llms.txt` appended:
+LayerChart v2 is actively evolving, and training data is contaminated with v1 (slot-based syntax, old state APIs), which produces broken code. Before writing or modifying any LayerChart code, fetch the current docs for the components involved. Every docs page has an LLM-optimized plain-text version at the same URL with `/llms.txt` appended:
 
 | What you need        | URL pattern                                                                       |
 | -------------------- | --------------------------------------------------------------------------------- |
-| Index of all pages   | `https://next.layerchart.com/llms.txt`                                            |
-| A guide (concepts)   | `https://next.layerchart.com/docs/guides/<guide>/llms.txt`                        |
-| A component's API    | `https://next.layerchart.com/docs/components/<Component>/llms.txt`                |
-| Working example code | `https://next.layerchart.com/docs/components/<Component>/<example-slug>/llms.txt` |
+| Index of all pages   | `https://www.layerchart.com/llms.txt`                                            |
+| A guide (concepts)   | `https://www.layerchart.com/docs/guides/<guide>/llms.txt`                        |
+| A component's API    | `https://www.layerchart.com/docs/components/<Component>/llms.txt`                |
+| Working example code | `https://www.layerchart.com/docs/components/<Component>/<example-slug>/llms.txt` |
 
-Minimum fetches for a typical task: the component page for the chart type you're using, plus one or two example pages closest to the user's request. Example slugs are listed on each component page and in the index; `references/doc-map.md` in this skill has a curated map of guides, components, and high-value example slugs so you can route without pulling the full index every time.
+Minimum fetches for a typical task: the component page for the chart type you're using, plus one or two example pages closest to the user's request. `references/doc-map.md` is a curated map of guides, components, and high-value example slugs. Read it to pick what to fetch, especially for less common needs: brushing/selection, pan-zoom, animation, geo projections, SSR image rendering, or bundle-size optimization.
 
 Fetching an example that matches the request (e.g. `BarChart/stack-series` for a stacked bar chart) is usually worth more than the API reference alone — the examples are complete, current, and compile.
 
@@ -37,7 +37,7 @@ These architectural ideas are durable even as individual props change:
 
 ## Workflow
 
-1. **Confirm the environment.** Svelte 5 + SvelteKit project with `layerchart` installed (`bun add layerchart`). If the project is on LayerChart v1 (check `package.json`), stop and discuss migration first — fetch `https://next.layerchart.com/docs/guides/migrations/v1-to-v2/llms.txt`.
+1. **Confirm the environment.** Svelte 5 + SvelteKit project with `layerchart` installed (`bun add layerchart`). If the project is on LayerChart v1 (check `package.json`), stop and discuss migration first — fetch `https://www.layerchart.com/docs/guides/migrations/v1-to-v2/llms.txt`.
 2. **Pick the approach.** Standard chart type → simplified chart. Mixed marks / custom render order / hierarchy / geo → `<Chart>` composition. When unsure, start simplified; the escape hatches usually suffice.
 3. **Fetch docs** per Rule 1: the component page + the closest example(s).
 4. **Write the component**, modeling structure on the fetched example, not on memory.
@@ -71,8 +71,6 @@ Concrete corrections to mistakes you will otherwise make:
 - **Chart needs a height.** Simplified charts accept a `height` prop directly (`height={300}` — the pattern used throughout the docs). Without it (or a parent element with an explicit height for raw `<Chart>`), the chart renders zero-height and appears blank.
 - **Dates on the x-axis need real `Date` objects** (or an explicit time scale). ISO strings silently produce a band/ordinal axis with ugly ticks.
 
-When you correct a new mistake during a task, consider whether it belongs in this list.
-
 ## Verification
 
 Before presenting a component, run a compile check in the project:
@@ -83,8 +81,6 @@ bun run check          # if the project defines it (svelte-check)
 bunx svelte-check --workspace . --fail-on-warnings false
 ```
 
+If svelte-check says "No Svelte file is part of the TypeScript program", the project is on TypeScript 7. Its support there is experimental, so tell the user and suggest the latest 6.x (`typescript@6`).
+
 Fix all errors originating from your component. Type errors on LayerChart imports/props almost always mean the API differs from what you assumed — go back to the fetched docs (or fetch the component page if you skipped it) rather than guessing at prop names.
-
-## Where to look next
-
-`references/doc-map.md` — curated map of all guides, component categories, and high-value example slugs, with the URL patterns to fetch them. Read it when routing a task to the right docs, especially for less common needs: brushing/selection, pan-zoom, animation, geo projections, SSR image rendering, or bundle-size optimization.

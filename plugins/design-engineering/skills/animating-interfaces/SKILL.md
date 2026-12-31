@@ -1,6 +1,6 @@
 ---
 name: animating-interfaces
-description: 'Builds an animation from scratch on the Svelte stack, making the decisions in the order that determines whether it feels right — whether it should animate at all, what purpose it serves, which tool, which properties, which curve and duration, how it interrupts, how it exits — then writes the implementation. Use when asked to animate something, add motion, make a component feel alive, build a transition or a drawer or a toast, or fix motion that feels sluggish, janky, or like it came out of nowhere. Also use when a Svelte transition, an `animate:flip`, a `Tween`, or a `Spring` is being written for the first time, even when the request never says "animation". For critiquing motion that already exists use reviewing-animations; for surveying a whole codebase use improving-animations; for naming an effect use animation-vocabulary.'
+description: 'Builds animations and transitions on the Svelte stack, deciding first whether the element should move at all. Use when asked to animate something, add motion, write enter and exit transitions, add a swipe to dismiss, or fix a popover, modal, drawer, or toast that appears abruptly, opens slowly, or feels janky. Also use when writing a Svelte `transition:`, `animate:flip`, `Tween`, or `Spring`, even when the request never says "animation". For a verdict on existing motion use reviewing-animations; for a whole codebase use improving-animations.'
 license: MIT
 ---
 
@@ -10,22 +10,15 @@ A construction skill: turn a request for motion into an implementation that
 would survive a strict review. The bar is Emil Kowalski's animation philosophy —
 the same bar `reviewing-animations` enforces.
 
-Two failure modes, and the first is worse:
+Animating something that should not animate is the worst outcome here, so the
+gate below exists to produce zero lines of code sometimes. That is a success,
+not a dodge.
 
-1. **Animating something that should not animate.** The gate below exists to
-   produce zero lines of code sometimes. That is a success, not a dodge.
-2. **Animating the right thing with the wrong ingredients** — `ease-in` on an
-   entrance, `scale(0)`, keyframes on a toast, a dropdown slow enough to feel
-   like waiting.
+Make the call, state the reasoning in one line, and write the code, rather than
+offering the user a menu of options.
 
-Make the call, state the reasoning in one line, write the code. Motion is not a
-menu of options for the user to pick from.
-
-Svelte supplies most of the ingredients, and several of its defaults fail this
-bar — `transition:scale` starts at `scale(0)`, `transition:fade` eases
-`linear`, every built-in runs 400ms, and a CSS `prefers-reduced-motion` rule
-does not reach any of them. Assume nothing about a Svelte default; the verified
-table is in `references/svelte-motion-api.md`.
+Several Svelte defaults fail this bar, so check any default you rely on against
+the verified table in `references/svelte-motion-api.md`.
 
 ## The build sequence
 
@@ -87,6 +80,8 @@ management.
 
 - **`transform` and `opacity` only.** They skip layout and paint and run on the
   GPU. `width`/`height`/`margin`/`padding`/`top`/`left` trigger all three.
+- **Name each property in a CSS `transition`.** `transition: all` animates
+  unintended ones, off the GPU.
 - **`transition:slide` animates height, padding, margin, and border-width** —
   seven layout properties, by construction. It is acceptable for an accordion,
   where there is no transform equivalent. Reach for `fly` or a scale elsewhere.
@@ -102,7 +97,11 @@ management.
 - **Do not drive a child's transform from a CSS variable on a parent.** In
   Svelte that includes passing `--offset={x}` to a component: it desugars to a
   `<svelte-css-wrapper>` carrying the variable, so every frame recalculates
-  styles for the whole subtree. Set `transform` on the element itself.
+  styles for the whole subtree. Set the transform on the element itself:
+  `style:transform="translateY({y}px)"`.
+- **Return `css`, not `tick`, from a custom transition** whenever CSS can express
+  the effect. `css` compiles to a web animation that runs off the main thread;
+  `tick` runs on it every frame.
 
 ### 5. Easing and duration — or a spring
 
@@ -131,7 +130,7 @@ the matching function from `svelte/easing`: `quintOut` for `--ease-out`,
 it with the `cubicBezier` helper in `references/svelte-motion-api.md` so the CSS
 token and the JS easing stay the same curve.
 
-`Tween` defaults to `easing: linear`. Always pass one.
+`Tween` and `transition:fade` default to `easing: linear`. Always pass one.
 
 **Duration:**
 
@@ -143,9 +142,13 @@ token and the JS easing stay the same curve.
 | Modals, drawers | 200–500ms |
 | Marketing, explanatory | Can be longer |
 
-UI animations stay under 300ms. A 180ms dropdown feels more responsive than a
-400ms one — and 400ms is what every Svelte built-in transition does unless you
-pass `duration`.
+Everything except modals, drawers, and marketing stays under 300ms unless you
+can state the reason. A 180ms dropdown feels more responsive than a 400ms one,
+and 400ms is what most Svelte built-in transitions do unless you pass
+`duration` (`draw` takes 800ms, and `crossfade` scales with distance).
+
+Stagger a group entrance by 30–80ms per item rather than bringing everything in
+at once.
 
 **Reach for a `Spring` instead** when the motion is a drag with momentum, an
 element that should feel alive, a gesture the user can interrupt or reverse, or
@@ -203,29 +206,6 @@ gating because touch fires a false hover on tap:
 	.card:hover { transform: scale(1.02); }
 }
 ```
-
-## Never ship
-
-Each of these is an automatic block in `reviewing-animations`.
-
-| Never | Instead |
-| --- | --- |
-| `transition: all` | Name the exact properties |
-| `transition:scale` with default `start` | `transition:scale={{ start: 0.95 }}` |
-| Any Svelte transition with default `duration` on UI | Pass `duration: 150–250` |
-| `transition:fade` with default easing | `easing: quintOut` |
-| `ease-in` on a UI element | `ease-out` or a strong custom curve |
-| Built-in `ease-out` on a deliberate animation | `cubic-bezier(0.23, 1, 0.32, 1)` |
-| Animation on a keyboard shortcut or 100+/day action | No animation |
-| UI duration over 300ms with no reason | 150–250ms |
-| `transform-origin: center` on a trigger-anchored popover | `var(--bits-…-content-transform-origin)` (modals exempt) |
-| `in:`/`out:` on a rapidly-triggered element | `transition:` |
-| `transition:slide` outside an accordion | `fly` or a scale |
-| A CSS variable on a parent driving a child's transform | `transform` on the element itself |
-| A custom transition returning only `tick` | Return `css` so it runs off the main thread |
-| A CSS reduced-motion rule as the only guard on a Svelte transition | `prefersReducedMotion.current` |
-| Ungated `:hover` motion | `@media (hover: hover) and (pointer: fine)` |
-| Everything entering at once | 30–80ms stagger |
 
 ## Where to look
 

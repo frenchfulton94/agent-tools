@@ -36,7 +36,7 @@ the last twenty lines.
 | Dockerfile `COPY` fails on a repo file | `build.context` too narrow | Set `"build": { "context": ".." }` to reach the repo root |
 | Dockerfile cannot find `package.json` | The Dockerfile runs before the workspace is mounted | Move the install to `postCreateCommand` |
 | `exec format error` | Image is amd64-only, host is Apple Silicon | Prefer a multi-arch image; otherwise `"runArgs": ["--platform=linux/amd64"]`, accepting emulation slowness |
-| No space left on device | Accumulated images and volumes | `docker system prune -a` and remove stale volumes |
+| No space left on device | Accumulated images and volumes | `docker system prune -a`, then remove stale volumes one at a time by name. A volume may hold the only copy of a dev database, so check what it belongs to and get the user's go-ahead first |
 | Feature install fails on a missing user | Ordering: something ran before `common-utils` created the user | Add `overrideFeatureInstallOrder` with `common-utils` first |
 | Network timeouts fetching packages | Host proxy not forwarded | Pass `HTTP_PROXY`/`HTTPS_PROXY` through `containerEnv` |
 

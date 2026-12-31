@@ -1,6 +1,6 @@
 ---
 name: design-engineering
-description: 'The craft judgement behind interfaces that feel right — what taste is and how it is trained, why unnoticed details compound, and the component-level decisions that separate software people love from software that merely works: press feedback, good defaults over options, invisible edge cases, cohesion between a component''s motion and its personality. Use when a component or interface is being designed, polished, or critiqued as a whole rather than for one animation; when the ask is that something feel more considered, more premium, less generic, or less like a template; when choosing defaults and API shape for a shared component; and when deciding whether a detail is worth the effort. For building one animation use animating-interfaces; for the gesture and materials layer use fluid-interfaces.'
+description: 'Craft judgement, or taste, applied to a component or interface as a whole. Use when one works but feels generic, templated, or unpolished; when designing or critiquing one; when choosing a shared component''s defaults and props; or when deciding whether a detail is worth the effort. For building one animation use animating-interfaces; for gestures, materials, and typography use fluid-interfaces.'
 license: MIT
 ---
 
@@ -16,12 +16,10 @@ good enough, taste is the differentiator.
 
 ## Core philosophy
 
-**Taste is trained, not innate.** Good taste is not personal preference. It is a
-trained instinct: the ability to see past the obvious and recognise what
-elevates. It comes from surrounding yourself with great work, thinking about why
-something feels good, and practising. When building UI, do not just make it
-work. Study why the best interfaces feel the way they do, reverse-engineer
-animations, inspect interactions.
+**Taste is trained, not innate.** It is the ability to see past the obvious and
+recognise what elevates, and it comes from studying great work. Before settling
+a design, name an interface that does the same job well and work out why it
+feels the way it does.
 
 **Unseen details compound.** Most details users never consciously notice — that
 is the point. When a feature behaves exactly as someone assumed it would, they
@@ -80,12 +78,12 @@ problems that are invisible at full speed.
 
 ## Component craft
 
-The specific decisions, with the code, are in
-`references/component-craft.md`: press feedback, origin-aware popovers, tooltip
-delay behaviour, `@starting-style` entry, the opacity-against-height problem in
-entering lists, and the six principles from building a component 13 million
-people install a week. Read it when designing or reviewing a component rather
-than a single animation.
+The specific decisions are in `references/component-craft.md`: press feedback,
+origin-aware popovers, tooltip delay behaviour, `@starting-style` entry, the
+opacity-against-height problem in entering lists, designing a component's API,
+and the six principles from building a component 13 million people install a
+week. Read it when designing or reviewing a component rather than a single
+animation.
 
 ## Reviewing UI code
 
@@ -94,33 +92,12 @@ row per issue. Not a list with "Before:" and "After:" on separate lines.
 
 | Before | After | Why |
 | --- | --- | --- |
-| `transition: all 300ms` | `transition: transform 200ms var(--ease-out)` | Name the properties; `all` animates unintended ones off the GPU |
-| `transition:scale` | `transition:scale={{ start: 0.95, duration: 200 }}` | Svelte's default is `scale(0)` at 400ms — nothing appears from nothing |
-| `ease-in` on a dropdown | `ease-out` with a custom curve | `ease-in` delays the moment the user is watching |
 | No `:active` state on a button | `transform: scale(0.97)` on `:active` | A pressable element has to feel pressed |
-| `transform-origin: center` on a popover | `var(--bits-popover-content-transform-origin)` | Popovers scale from their trigger; modals stay centred |
+| `transition:scale` | `transition:scale={{ start: 0.95, duration: 200 }}` | Svelte's default is `scale(0)` at 400ms — nothing appears from nothing |
 
-For a motion-only review with severity tiers and an explicit verdict, use
-`reviewing-animations` — it carries the full standards catalogue. This table is
-for the broader case where motion is one part of a UI review.
-
-## Where the rest lives
-
-This skill deliberately does not restate the animation catalogue. Its siblings
-own those, and each is self-contained:
-
-| For | Use |
-| --- | --- |
-| Building an animation, with the full decision sequence and Svelte recipes | `animating-interfaces` |
-| Reviewing motion against the ten standards, with a verdict | `reviewing-animations` |
-| Auditing a codebase's motion into executable plans | `improving-animations` |
-| Finding motion that is missing, and rejecting what should stay still | `finding-animation-opportunities` |
-| Gestures, spring physics, translucent materials, typography | `fluid-interfaces` |
-| Naming an effect someone can only describe | `animation-vocabulary` |
-
-For the stack underneath — headless components, utility classes, class naming —
-the `frontend` plugin's `bits-ui`, `styling-with-tailwind`, and `bem-css` skills
-cover the mechanics this skill assumes.
+For a motion-only review with an explicit verdict, use `reviewing-animations`.
+Component wiring, utility classes, and class naming belong to the `frontend`
+plugin's `bits-ui`, `styling-with-tailwind`, and `bem-css` skills.
 
 ## Tone
 
