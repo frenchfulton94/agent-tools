@@ -1,10 +1,9 @@
 # Borrow-checker patterns
 
-The borrow errors that recur in real code, each with the fix that compiles. Every "errors" and "compiles" claim here was measured on rustc 1.97.1, in editions 2021 and 2024 unless a row says otherwise.
+The borrow errors that recur in real code, each with the fix that compiles. Every "errors" and "compiles" claim here was measured on rustc 1.97.1, in editions 2021 and 2024 unless a row says otherwise. The order in which to prefer fixes is in SKILL.md.
 
 ## Contents
 
-- [Choosing a fix](#choosing-a-fix)
 - [Conflicting borrows: E0499, E0502](#conflicting-borrows-e0499-e0502)
 - [Moving out of a borrow: E0507](#moving-out-of-a-borrow-e0507)
 - [Use after move: E0382](#use-after-move-e0382)
@@ -12,23 +11,6 @@ The borrow errors that recur in real code, each with the fix that compiles. Ever
 - [Closures and threads: E0373, E0521, E0596, E0525](#closures-and-threads-e0373-e0521-e0596-e0525)
 - [async: futures that are not Send](#async-futures-that-are-not-send)
 - [Edition-dependent borrow results](#edition-dependent-borrow-results)
-
-## Choosing a fix
-
-Read the three labels rustc attaches: where the first borrow occurs, where the conflicting use occurs, and where the first borrow is "later used". The fix is almost always about that last label: end the first borrow earlier, or make the two uses touch disjoint data.
-
-Prefer, in order:
-
-1. Reorder or narrow so the first borrow ends before the conflicting use (borrows end at their last use, not at the end of scope).
-2. Borrow disjoint pieces: separate fields, `split_at_mut`, `get_disjoint_mut`.
-3. Copy out a small `Copy` value, or use indices instead of references.
-4. Take ownership temporarily: `mem::take`, `mem::replace`, `Option::take`.
-5. Clone, when the data is small or the clone is the real semantics.
-6. Shared ownership or interior mutability (`Rc`/`Arc`, `RefCell`/`Mutex`) only when the data really has several owners. Reaching for it to silence one error moves the failure to a runtime panic or a deadlock.
-
-If none of these fit without contortion, the ownership design is the problem. Hand off to the `writing-rust` skill.
-
-The compiler marks its `.clone()` suggestion `MachineApplicable`. That label means the edit compiles, not that it is the right fix.
 
 ## Conflicting borrows: E0499, E0502
 

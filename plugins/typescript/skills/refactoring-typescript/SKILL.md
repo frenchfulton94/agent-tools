@@ -1,6 +1,6 @@
 ---
 name: refactoring-typescript
-description: Tightens loose TypeScript and migrates JavaScript to TypeScript incrementally — removing `any` and unchecked assertions, staging strictness flags, converting files with JSDoc first, and changing types in code that already ships. Use when the user wants to make an existing codebase stricter or better-typed, convert a JS project or file to TS, remove `any`/`@ts-ignore`/non-null assertions, adopt a new strictness flag without breaking the build, or upgrade a project to a newer TypeScript version. Also use for "clean up these types", "why is this typed as any", and gradual-typing questions, even when the user doesn't mention migration. Scoped to type-level change — not general code restructuring, renaming, or framework migration.
+description: Tightens loose TypeScript and migrates JavaScript to TypeScript incrementally. Use when the user wants existing code stricter or better typed, including removing `any`, `@ts-ignore`, or non-null assertions; a JS file or project converted to TS; a strictness flag adopted without breaking the build; a newer TypeScript version; or a type changed in code that others already depend on. Scoped to type-level change, not general code restructuring, renaming, or framework migration.
 license: MIT
 ---
 
@@ -31,18 +31,17 @@ surface:
 2. **Turn on checking for JS.** `checkJs: true` project-wide, or `// @ts-check` per file to
    stage it. Errors appear without a single rename.
 3. **Type in place with JSDoc.** `@param`, `@returns`, `@type`, `@satisfies` all work in
-   `.js` files (`javascript/JSDoc Reference.md`). This decouples "add types" from "rename
-   files", so each PR stays reviewable.
+   `.js` files. This decouples "add types" from "rename files", so each PR stays reviewable.
 4. **Rename to `.ts` / `.tsx`.** Red squiggles here don't block emit — TypeScript still
    compiles. Add `noEmitOnError: true` when you want them to.
-5. **Ramp strictness.** Below.
+5. **Ramp strictness**, in the order below.
 
 Set `noImplicitAny` _before_ mass file edits rather than after. Turning it on later means
 revisiting every file a second time.
 
 ## Ramp strictness in dependency order
 
-Enable in this sequence; each stage is smaller than it looks once the previous one lands:
+Enable in this sequence:
 
 1. `noImplicitAny` — surfaces every location the compiler silently gave up.
 2. `strictNullChecks` — the largest single change. `null` and `undefined` become their own
@@ -79,7 +78,7 @@ Go through 6.0 first; code that compiles cleanly there should compile the same o
 
 ## Replacing `any`, not relocating it
 
-The migration-era `any` is meant to be temporary. Replacements in order of preference:
+Replacements in order of preference:
 
 - **`unknown` plus narrowing.** Same permissiveness at the boundary, but the compiler forces
   a check before use. This is the correct type for parse results, `catch` bindings, and
@@ -115,7 +114,7 @@ fix is a check, not a cast.
 
 ## Verify
 
-Re-run `tsc --noEmit` after each stage rather than at the end, and keep the diff for a stage
-to one concern — a rename PR and a strictness PR reviewed together are impossible to reason
-about. Before declaring a file migrated, confirm no `any`, `!`, or `@ts-ignore` was added to
-make it pass; if one was, it isn't migrated, it's deferred.
+Run `tsc --noEmit` after each stage, not only at the end, and keep the diff for a stage to one
+concern: a rename PR and a strictness PR reviewed together are impossible to reason about. A
+file counts as migrated when it type-checks and no `any`, `!`, or `@ts-ignore` was added to
+make it pass. If one was, report the file as deferred.

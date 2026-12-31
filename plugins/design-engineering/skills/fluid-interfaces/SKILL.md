@@ -1,6 +1,6 @@
 ---
 name: fluid-interfaces
-description: 'Apple''s approach to fluid, physical interface motion and design, translated to the web and the Svelte stack — response and latency, 1:1 direct manipulation, interruptibility, spring behaviour over scripted animation, velocity handoff, momentum projection, rubber-banding, translucent materials and depth, typography, and the design principles behind them. Use when building or reviewing a gesture-driven interface, a drag, swipe, sheet, or carousel, spring physics and momentum, an interaction that has to be grabbable mid-flight, translucent chrome and backdrop blur, type scales and tracking, or motion that should feel native and physical rather than merely animated. For the animation decision sequence and the everyday recipes use animating-interfaces. For native SwiftUI motion use apple-animations.'
+description: 'Applies Apple''s fluid interface design to the web and Svelte: gesture physics, springs, translucent materials, and typography. Use when a drag, swipe, sheet, or carousel should feel native, carry momentum, or be grabbable mid-flight; when tuning a spring; when building translucent or frosted-glass chrome; or when setting type scale, tracking, or leading. For everyday animations, including a simple swipe to dismiss, use animating-interfaces; for native SwiftUI motion use apple-animations.'
 license: MIT
 ---
 
@@ -15,13 +15,6 @@ The through-line: **an interface feels alive when motion starts from the current
 on-screen value, inherits the user's velocity, projects momentum forward, and can
 be grabbed and reversed at any instant.** Springs are the tool that makes this
 natural, because they are inherently interruptible and velocity-aware.
-
-> "When we align the interface to the way we think and move, something magical
-> happens — it stops feeling like a computer and starts feeling like a seamless
-> extension of us."
-
-Apple frames design as serving four human needs: safety and predictability,
-understanding, achievement, and joy. Every rule here serves one of them.
 
 ## 1. Response — kill latency
 
@@ -116,7 +109,8 @@ you flicked feels right.
 | Drawer / sheet | `0.8` | `0.3` | `{ stiffness: 0.25, damping: 0.6 }` |
 
 Svelte's `stiffness` and `damping` are per-frame coefficients clamped to 0–1,
-not Apple's ratio-and-response pair and not Motion's `100`/`10` scale. The
+not Apple's ratio-and-response pair and not Motion's `100`/`10` scale, so a
+config pasted from a React example silently clamps to `1` and feels wrong. The
 column above is a starting point to tune from, not an equivalence — verify it on
 the real interaction.
 
@@ -144,20 +138,14 @@ Do not snap to the nearest boundary from the *release point*. Use velocity to
 project the resting position, the way scroll deceleration does, then snap to the
 target nearest that projection. This is what makes a flick feel like a throw.
 
-```js
-/** Apple's projection from the Designing Fluid Interfaces sample code. */
-function project(initialVelocity /* px/s */, decelerationRate = 0.998) {
-	return ((initialVelocity / 1000) * decelerationRate) / (1 - decelerationRate);
-}
+The code is in `references/gestures-and-springs.md`: Apple's `project` function
+from the *Designing Fluid Interfaces* sample code, and the snap to the nearest
+point. Use that exponential-decay form. The textbook `v² / (2·deceleration)` is
+*not* what Apple ships.
 
-const projected = position + project(releaseVelocity);
-const target = nearestSnapPoint(projected);
-spring.set(target, { preserveMomentum: 150 });
-```
-
-`0.998` gives a normal scroll feel; `0.99` is snappier. The textbook
-`v² / (2·deceleration)` is *not* what Apple ships — use the exponential-decay
-form above. It is the behaviour behind good bottom sheets and carousels.
+Decide whether to reverse or commit from the velocity's **sign**, not the
+position. A user who drags a sheet three-quarters closed and then flicks it back
+up has told you what they want, whatever the position says.
 
 ## 7. Spatial consistency
 
@@ -182,14 +170,9 @@ interpolating blindly to it.
 At an edge, resist progressively instead of stopping hard. A hard stop reads as
 frozen; continuous resistance reads as responsive with nothing more to find.
 
-```js
-/** The further past the bound, the less the element follows. */
-function rubberband(overshoot, dimension, constant = 0.55) {
-	return (overshoot * dimension * constant) / (dimension + constant * Math.abs(overshoot));
-}
-```
-
-Apply it while tracking, before the value reaches the spring.
+The further past the bound, the less the element follows. Apply the resistance
+while tracking, before the value reaches the spring. The `rubberband` function is
+in `references/gestures-and-springs.md`.
 
 ## 10. Frame-level smoothness
 
@@ -199,35 +182,24 @@ for very fast motion a subtle blur or stretch encodes speed better than a hard
 streak. Animate compositor-friendly properties only — `transform` and `opacity`
 — and hint with `will-change` where motion is imminent.
 
+## 11. Reduced motion
+
+Keep the 1:1 tracking, since the user is driving it, and change the animated half:
+cross-fade instead of sliding or springing, and drop the overshoot. Branch on
+`prefersReducedMotion.current` from `svelte/motion`, because a CSS media query
+does not reach a Svelte transition or spring.
+
 ## Where to look
 
 - `references/gestures-and-springs.md` — the full gesture implementation: a
   Svelte drag attachment with pointer capture, multi-touch protection,
-  rubber-banding, velocity, projection, and handoff, plus the gesture-design
-  checklist (tap hysteresis, parallel recognition, disambiguation delays) and
-  multimodal feedback. Read when building or reviewing any drag, swipe, sheet,
-  or carousel.
+  rubber-banding, velocity, projection, and handoff, plus spring configs by
+  intent, the gesture-design checklist (tap hysteresis, parallel recognition,
+  disambiguation delays), and multimodal feedback. Read when building or
+  reviewing any drag, swipe, sheet, or carousel.
 - `references/materials-and-type.md` — translucency and depth with
   `backdrop-filter`, material weight and hierarchy, scroll edge effects,
   typography (optical sizing, tracking, leading, Dynamic Type), the three
   accessibility preference signals beyond reduced motion, and Apple's eight
   design principles. Read when building chrome, sheets, or a type scale, or when
   a review touches visual hierarchy rather than motion.
-
-## Quick reference
-
-| Need | Technique | Value |
-| --- | --- | --- |
-| Default UI spring | Critically damped, no overshoot | Svelte `{ stiffness: 0.2, damping: 0.9 }` |
-| Momentum spring | Under-damped, slight bounce | Svelte `{ stiffness: 0.2, damping: 0.6 }` |
-| Track a drag | 1:1, no smoothing | `spring.set(v, { instant: true })` |
-| Release handoff | Continue at the finger's velocity | `spring.set(target, { preserveMomentum: 150 })` |
-| Flick landing point | Project momentum | `current + (v/1000)·d/(1−d)`, `d ≈ 0.998` |
-| Interrupt cleanly | Start from the presentation value | `spring.current`, not the target |
-| Reverse or commit | Use the velocity sign, not position | at release |
-| 1:1 drag | Pointer Events plus capture | respect the grab offset |
-| Feedback | On pointer-down, continuous | never only at the end |
-| Boundary | Rubber-band, not a hard stop | progressive resistance |
-| Translucent chrome | `backdrop-filter` layer | content scrolls under |
-| Type tracking | Size-specific, never fixed | `-0.02em` on display, near `0` on body |
-| Reduced motion | Cross-fade, not slide or spring | `prefersReducedMotion.current` |

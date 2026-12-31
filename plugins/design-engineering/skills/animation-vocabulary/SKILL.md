@@ -1,6 +1,6 @@
 ---
 name: animation-vocabulary
-description: 'Reverse-lookup glossary that turns a vague description of a web animation or motion effect into its exact term — "the bouncy thing when a popover opens" becomes Pop in, "the iOS rubber-band scroll" becomes Rubber-banding. Use when someone asks what an effect is called, describes a motion they have seen without knowing its name, wants the right word to put in a prompt or a design ticket, or asks what the difference is between two motion terms such as a morph and a crossfade or a layout animation and a shared element transition. For naming an effect, not for designing or building one — building it is animating-interfaces.'
+description: 'Names a web motion effect from a vague description, so "the iOS scroll that resists and snaps back" becomes rubber-banding. Use when someone asks what an effect is called, wants the right word for a prompt or a design ticket, or asks how two motion terms differ, such as a morph and a crossfade. For building the effect use animating-interfaces.'
 license: MIT
 ---
 
@@ -34,24 +34,14 @@ with a line on how they differ.
    vocabulary: "that is a *stagger* of *scale-in* entrances".
 5. **Stay inside this glossary.** If a term genuinely is not here, say so rather
    than inventing one, though you may explain the idea using these words.
-6. **Keep it tight.** A naming question wants a name, not an essay.
 
 Name the effect first. Only reach for `references/svelte-implementations.md` —
 the term-to-API map — when the asker follows up with how to build it, or when
 they are writing a ticket that needs both the word and the mechanism.
 
-## Examples
+## Example
 
-**Feel-based.** "What is it called when a popover seems to grow out of the
-button you clicked instead of from its middle?"
-
-```
-**Origin-aware animation** — An element animates out of its trigger, like a
-popover growing from the button that opened it instead of from its own centre,
-which is the CSS default.
-```
-
-**Disambiguation.** "The thing where one image turns into another image."
+"What is it called when one image turns into another image?"
 
 ```
 **Morph** — One shape smoothly turns into another shape, e.g. Dynamic Island.
@@ -60,14 +50,6 @@ Close alternates:
 - **Crossfade** — if they simply fade over each other in the same spot.
 - **Shared element transition** — if an element travels and transforms from one
   position into another.
-```
-
-**Physics feel.** "That iOS scroll where it resists and snaps back when you pull
-too far."
-
-```
-**Rubber-banding** — Resistance and snap-back when you drag past a boundary
-(the iOS overscroll feel).
 ```
 
 ## Glossary

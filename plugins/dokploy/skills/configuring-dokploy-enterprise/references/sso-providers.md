@@ -11,7 +11,6 @@ Contents:
 - [Auth0](#auth0)
 - [Keycloak](#keycloak)
 - [Zitadel](#zitadel)
-- [A doc-level inconsistency worth flagging](#a-doc-level-inconsistency-worth-flagging)
 - [Application Authentication (Forward Auth)](#application-authentication-forward-auth)
 
 ## OIDC vs SAML, and which providers have which
@@ -22,11 +21,9 @@ Zitadel. Any other OIDC- or SAML-compliant provider works too, configured manual
 against the same endpoints and flow — the docs don't walk through a sixth provider by
 name, so treat the five below as the worked examples, not an exhaustive list.
 
-Not every provider's guide covers both protocols. Auth0, Entra ID, and Okta each carry
-two tabs — SSO (OIDC) and SAML. Keycloak and Zitadel's guides show only an OIDC flow;
-no SAML tab exists for either. That's what the docs document, not a claim that Keycloak
-or Zitadel can't do SAML at all — if a SAML setup is needed for one of those two, the
-docs don't carry the steps and this file won't invent them.
+Auth0, Entra ID, and Okta each have a guide for both protocols. Keycloak and Zitadel have
+one for OIDC only. That does not mean those two can't do SAML, only that the docs carry no
+steps for it, so say so if it is asked for.
 
 ## Common Dokploy-side fields
 
@@ -48,8 +45,8 @@ IdP's Entity ID), **SSO URL**, **Certificate** (x509), **Federation Metadata XML
 ## Callback URL patterns, and where they disagree
 
 Dokploy shows the exact callback URL to register with the provider once the connection
-is being configured — read it from there rather than assuming one provider's pattern
-applies to another's. The docs' own worked examples use two different OIDC patterns:
+is being configured. Read it from there: one provider's pattern does not carry over to
+another's. The docs' own worked examples use two different OIDC patterns:
 
 | Provider | Protocol | Callback / ACS URL shown in the docs |
 |---|---|---|
@@ -66,11 +63,7 @@ Four of the five OIDC guides (Entra ID, Okta, Auth0, Keycloak) use
 `/api/auth/callback/<provider-name>`. **Zitadel's own guide uses
 `/api/auth/sso/callback/{providerId}` instead** — an extra `/sso` segment that makes its
 OIDC callback path look more like the SAML pattern than like the other four providers'
-OIDC pattern. Nothing in the corpus explains the difference; it isn't a version note or
-a typo call-out, it's just what each provider's page shows. Don't generalize one
-provider's callback path onto another — confirm it per provider, either from this table
-or, better, from what Dokploy's own SSO settings screen displays at setup time for the
-provider name actually chosen.
+OIDC pattern. The docs do not explain the difference.
 
 ## Microsoft Entra ID (Azure AD)
 
@@ -218,16 +211,6 @@ Troubleshooting: redirect URI mismatch (exact match including the provider ID se
 invalid client, wrong authentication method (must be CODE, not PKCE), HTTPS required in
 production (Zitadel's own Development Mode is the only way around that for testing),
 and the user not existing in the Zitadel project or missing the `email` scope.
-
-## A doc-level inconsistency worth flagging
-
-Dokploy's own SSO overview page opens with: "Enterprise supports Single Sign-On via
-OpenID Connect (OIDC) and SAML. You can use Auth0, Keycloak, or any compatible identity
-provider." That sentence names two providers. The same page then lists five dedicated,
-step-by-step guides: Auth0, Azure AD (Microsoft Entra ID), Okta, Keycloak, and Zitadel.
-Read the provider list, not the opening sentence, as the authoritative one — a reader
-whose IdP is Entra ID or Okta would otherwise wrongly conclude
-from the prose alone that their provider isn't supported.
 
 ## Application Authentication (Forward Auth)
 

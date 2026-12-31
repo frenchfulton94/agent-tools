@@ -17,8 +17,6 @@ Live docs for deep dives: `/docs/rqb` (relational queries), `/docs/select`, `/do
 - **Relational queries (`db.query.x.findMany/findFirst`)** — reads returning nested/related data. One SQL statement always; no manual joins or row de-duplication. Serverless-friendly.
 - **SQL-like builder (`db.select/insert/update/delete`)** — everything else: writes, aggregations, GROUP BY/HAVING, set operations, fine-grained join control. If you know SQL, you know this API.
 
-Both can coexist freely in one codebase.
-
 ## SQL-like builder essentials
 
 ```ts
@@ -184,4 +182,4 @@ async function getProductsBy({
 
 - Transactions: `await db.transaction(async (tx) => { await tx.insert(...); await tx.update(...); })` — use `tx`, not `db`, inside; throw to roll back. Full API incl. isolation levels: `/docs/transactions`.
 - Batch API (D1, LibSQL, Neon HTTP): send multiple statements in one round trip — `/docs/batch-api`.
-- Relational queries emit exactly one SQL statement (lateral joins + json aggregation). Great default; for very wide `with` trees on hot paths, check the generated SQL (`.toSQL()`) and measure.
+- Relational queries emit exactly one SQL statement (lateral joins + json aggregation). Great default; for very wide `with` trees on hot paths, check the generated SQL (`.toSQL()`), measure, and consider splitting.

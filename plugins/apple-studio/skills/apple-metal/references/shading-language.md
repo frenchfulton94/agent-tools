@@ -178,13 +178,16 @@ Entry-point rules (unchanged by 4.1):
   parameters); `device` for data invocations index differently (per-vertex
   arrays, per-instance transforms, anything written). The minimum `constant`
   buffer offset alignment is 4 B on every Apple family ("GPU implementation
-  limits by family"), so a uniform ring buffer can sub-allocate tightly.
+  limits by family"), so a uniform ring buffer can sub-allocate tightly. The
+  Simulator needs 256 B.
 - MSL cannot size an array passed by pointer. Pass `constant Light* lights`
   together with a count in your parameters struct.
 - The compiler assumes separate `device` buffer arguments of one function never
   overlap. Binding two overlapping views of one `MTLBuffer` to two arguments
   breaks that contract. Program-scope buffer bindings (MSL 3.2, Apple6) carry no
   such assumption and need explicit binding indices.
+- A pointer argument is assumed aligned to its pointee's natural alignment, so a
+  misaligned bind offset is undefined behaviour.
 
 ### Generic pointers (MSL 4.1)
 
@@ -256,7 +259,8 @@ stale data some of the time.
   Two fixes: declare the Swift side with `SIMD3<Float>` (stride 16, measured), or
   declare the MSL side with `packed_float3` (12 bytes, 4-aligned; a storage type
   that converts to `float3` on load). Size buffers and vertex strides with
-  `MemoryLayout<T>.stride`, never `.size`.
+  `MemoryLayout<T>.stride`, never `.size`. Assert each shared struct's size in the
+  shader, as below, so that a mismatch fails the build.
 
 ```metal
 struct Light {
@@ -398,7 +402,8 @@ denormals; fast math never changes conversion accuracy.
 ## SIMD-groups and quad-groups
 
 - **Never hardcode 32.** SIMD width varies between GPUs. In the shader, take
-  `[[threads_per_simdgroup]]` (`[[thread_execution_width]]` is an alias). On the
+  `[[threads_per_simdgroup]]`; its alias `[[thread_execution_width]]` has been
+  deprecated since Metal 3. On the
   host, read `threadExecutionWidth` from the compute pipeline state after
   creating it, and make threadgroup sizes a multiple of it.
 - SIMD-group built-ins (`[[thread_index_in_simdgroup]]`,
@@ -412,6 +417,8 @@ denormals; fast math never changes conversion accuracy.
 - `simd_all(e)` looks only at active lanes; `simd_ballot(e).all()` also requires
   every lane to be active. A `simd_vote` holds 64 bits, and on narrower SIMD widths
   the top bits are undefined, so mask before you compare.
+- Divergence inside a SIMD-group costs both paths. Branch on values that are
+  uniform across the group where you can.
 - In a fragment function, quad lanes 0 to 3 are the upper-left, upper-right,
   lower-left, and lower-right of the 2×2 block. Helper lanes exist to supply
   derivatives; their buffer and texture stores and atomics have no effect.
@@ -442,9 +449,9 @@ needs a check.
 
 - Threadgroup memory is at most 32 KB per threadgroup on Apple4 and later, and
   allocation lengths align to 16 B ("GPU implementation limits by family"). In a
-  tile function it shares one on-chip pool with the imageblock
-  (`apple-gpu-tbdr.md`). Kernel, mesh, and object functions allocate it, and it
-  lives only as long as the threadgroup.
+  tile function, or a compute pass that reserves tile memory, it shares one
+  on-chip pool with the imageblock (`apple-gpu-tbdr.md`). Kernel, mesh, and
+  object functions allocate it, and it lives only as long as the threadgroup.
 - **Barriers are required even when the threadgroup is one SIMD-group wide.**
   Apple GPUs reorder memory operations aggressively; a missing barrier corrupts
   data without any error.
@@ -463,7 +470,9 @@ needs a check.
 - **Atomics.** A counter many threads bump must be an atomic type; a plain
   `device int` loses updates, and differently on each run. `atomic_float` needs
   MSL 3.0 and Apple7 ("Floating-point atomics"); 64-bit atomics need Apple9 (Apple8
-  has `ulong` min and max on macOS only).
+  has `ulong` min and max on macOS only). On `device atomic_ulong` the language
+  offers only `atomic_min_explicit` and `atomic_max_explicit`, which is enough for
+  a packed depth-and-ID visibility buffer.
 - **Acquire/release in 4.1 needs the `mem_flags` overload.** Measured against the
   shipped headers: the three-argument `atomic_*_explicit` forms accept only
   `memory_order_relaxed`. The compiler rejects any other order "if no 'mem_flags'
@@ -545,8 +554,7 @@ constexpr sampler trilinear_repeat(filter::linear, mip_filter::linear,
   clamp-to-edge reads with signed coordinates, and `block_read<W, H>` returning
   `block_color` for 2×1 or 1×2 blocks. There is no `block_read` for 3D textures.
 - Texture atomics need `R32Uint`/`R32Sint` (MSL 3.1, Apple6). `ulong` min and max
-  need `RG32Uint`. Cube and cube-array atomics are Metal 4 in the spec but Apple10
-  in the tables.
+  need `RG32Uint`.
 
 ## Function kinds and linkage
 
@@ -557,17 +565,10 @@ constexpr sampler trilinear_repeat(filter::linear, mip_filter::linear,
   through `[[visible]]` functions.
 - `[[user_annotation("...")]]` (MSL 4.0) attaches a string readable through
   reflection.
-- **`[[required_threads_per_threadgroup(x, y, z)]]` (MSL 4.0)** on a kernel must
-  match the pipeline descriptor's `requiredThreadsPerThreadgroup` if that is set,
-  or pipeline creation fails. The spec places the host property on `MTLDevice`;
-  that is wrong. The SDK declares it on `MTLCompileOptions`,
-  `MTLComputePipelineDescriptor`, `MTL4ComputePipelineDescriptor`, and the tile
-  pipeline descriptors, all macOS 26 / iOS 26, and every dispatch's
-  `threadsPerThreadgroup` must then equal it. The `MTL4ComputePipelineDescriptor`
-  page says pipelines that use cooperative tensors must set it.
-  `[[max_total_threads_per_threadgroup(n)]]` above the device limit also fails
-  pipeline creation. `maxThreadsPerThreadgroup` on `MTLDevice` is for a trivial
-  shader only, so size from the pipeline state's `maxTotalThreadsPerThreadgroup`.
+- **`[[required_threads_per_threadgroup(x, y, z)]]` (MSL 4.0)** pins a kernel's
+  threadgroup size, and `[[max_total_threads_per_threadgroup(n)]]` caps it. Both
+  must agree with the host side; `compute-and-gpu-driven.md`, "Sizing dispatches",
+  has the rules.
 - Binding attributes: `[[buffer(n)]]` (buffers, acceleration structures,
   intersection function tables, tensors), `[[texture(n)]]`, `[[sampler(n)]]`,
   `[[threadgroup(n)]]`. In Metal 4 the index is the argument-table slot you fill

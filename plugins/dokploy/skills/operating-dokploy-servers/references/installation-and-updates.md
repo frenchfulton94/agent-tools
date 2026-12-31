@@ -109,6 +109,9 @@ docker service update --env-add TZ=America/New_York dokploy
 curl -sSL https://dokploy.com/install.sh | sh -s update
 ```
 
+Before running it on a live host, confirm that there is a current panel backup and that no
+deployment is in progress: it restarts the panel.
+
 This is the same script, invoked with `update`, and picks up the latest stable release by
 default. Two other documented forms, and they are not interchangeable:
 
@@ -126,11 +129,8 @@ default. Two other documented forms, and they are not interchangeable:
   curl -sL https://github.com/Dokploy/dokploy/releases/download/v0.26.6/install.sh | sh -s update
   ```
 
-Don't combine `DOKPLOY_VERSION` with the main script to pin a version â€” the docs warn
-against exactly this: "the main script at `dokploy.com/install.sh` always targets the
-latest release, so its setup may not be compatible with older versions." `DOKPLOY_VERSION`
-is documented only for canary/latest against the always-current main script; pinning a
-specific version is documented only via that version's own release asset.
+As with installing, pin a version only through its own release asset. `DOKPLOY_VERSION`
+against the main script is documented only for canary and latest.
 
 ## Updating Traefik
 
@@ -159,6 +159,12 @@ Check the Traefik release notes for breaking changes before picking a version â€
 incompatible one can cause routing issues such as 404s on domains that worked before.
 
 ## Uninstalling
+
+**This empties the whole Docker host, not only Dokploy.** `docker service rm $(docker
+service ls -q)` removes every service in the Swarm, and the `--all` and `--volumes` prunes
+delete every unused volume, including the databases of applications deployed through
+Dokploy. Before running any of it, get the user's explicit go-ahead and copy off the host
+anything worth keeping.
 
 In order: remove the Swarm services, then the volumes, then the network, then leave the
 Swarm, then prune, then remove the files:

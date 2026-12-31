@@ -17,7 +17,6 @@ Contents:
 - Symptom first
 - Doc errors and traps
 - Maintaining older code: Metal 3
-- Where else to look
 
 Scope: *the frame is wrong, or the frame is slow, and you need to find out why*. This
 file covers capturing a GPU trace (from Xcode, from code, from the terminal), reading
@@ -49,9 +48,6 @@ the docs, the SDK headers, or the man pages on that machine (`gpudebug(1)`,
 | Print a value from inside a shader | Shader logging (`os_log` in MSL) | Yes |
 | GPU time per frame or per pass, in your own HUD or telemetry | `MTL4CommitFeedback`, `MTL4CounterHeap` | Yes |
 | Stutters across many frames, CPU and GPU together | Instruments: Game Performance, Metal System Trace | Record and export yes; analysis GUI only |
-
-"GUI only" means no command-line or API route exists: do not invent a flag for it.
-Hand those steps to the user with the exact menu path.
 
 ## Make every trace readable before you need it
 
@@ -613,8 +609,8 @@ struct PassTimer {
 
 The HUD is an overlay with FPS, GPU time, frame interval, memory, present mode (direct
 or composited), and whether Game Mode is on. It is the first check: if frame time is long
-and GPU time is a small share of it, the CPU is the limit, and GPU work matters less. The
-book reads GPU time from the HUD rather than from the debug navigator.
+and GPU time is a small share of it, the CPU is the limit, and GPU work matters less. Read
+GPU time from the HUD rather than from the debug navigator.
 
 ```bash
 MTL_HUD_ENABLED=1 MTL_HUD_LOG_ENABLED=1 ./MyEngine        # once a second: metal-HUD: <frame>,<gfx mem>,<proc mem>,<interval>,<gpu time>,...
@@ -698,7 +694,7 @@ below has a command-line form.
 
 - **Summary > Insights** first: Memory (sorted by bytes saved, such as a storage mode
   where memoryless would do), Bandwidth, Performance, and API Usage. Insights are leads,
-  not verdicts: the book hit a false positive on a vertex buffer.
+  not verdicts, and false positives happen.
 - **Group by Pipeline State** in the debug navigator, after profiling, ranks PSOs by
   their share of shader samples. That is the fastest way to the costliest PSO in a
   shader-bound frame.
@@ -727,15 +723,12 @@ below has a command-line form.
 - **Dependencies viewer**: solid edges carry data, dashed edges only synchronize (a
   clear-on-load pass still waits). Unused resources show up as wasted work.
 
-**Doc error:** Apple's GPU bottleneck article says to opt in to `-ffast-math`, but `MTL_FAST_MATH` already defaults to on. The real choice
-is the math mode (`MTL_MATH_MODE`); see `shading-language.md`.
-
 ## Symptom first
 
 Triage before tooling. Draw intermediate values as color (normals or positions as RGB).
 Then check each command's bound textures and their pixel formats in the trace instead
-of trusting what you think you bound. In the book, a texture loaded as `RGBA8Unorm`
-beside one in `RGBA8Unorm_sRGB` was found that way.
+of trusting what you think you bound. That check finds, for example, a texture loaded as
+`RGBA8Unorm` beside one in `RGBA8Unorm_sRGB`.
 
 | Symptom | Usual cause | First tool |
 |---|---|---|
@@ -748,29 +741,17 @@ beside one in `RGBA8Unorm_sRGB` was found that way.
 
 ## Doc errors and traps
 
-- The programmatic-capture article shows Metal 3 types only; for a Metal 4 queue,
-  capture the device (see the queue-overload crash above).
 - The SDK marks `startCapture(device:)`, `startCapture(commandQueue:)`, and
   `startCapture(scope:)` deprecated in favour of `startCapture(with:)`; the overview
   page lists them without saying so. The SDK wins.
-- A capture can fail with the HUD on, or on a device that is almost full (book). Copy
+- A capture can fail with the HUD on, or on a device that is almost full. Copy
   Reload Shaders edits out before you close the capture: Xcode may not prompt.
 - The Simulator offers no GPU memory analysis or performance measurement. Profile on
   devices.
 
 ## Maintaining older code: Metal 3
 
-The Metal 3 path applies when the GPU is below Apple7 (earlier than A14 and M1), or the
-OS is earlier than macOS 26.0 or iOS 26.0. Gate once, at startup:
-
-```swift
-func supportsMetal4(_ device: any MTLDevice) -> Bool {
-    if #available(macOS 26.0, iOS 26.0, *) {
-        return device.supportsFamily(.metal4)
-    }
-    return false
-}
-```
+`../SKILL.md` says when this path applies, and `command-model.md` has the gate in code.
 
 Snippets in this section compile at the file's macOS 26.0 floor; they are not compile-checked against earlier OS releases.
 
@@ -803,12 +784,3 @@ func commitTimedMetal3(_ commandBuffer: any MTLCommandBuffer) {
     commandBuffer.commit()
 }
 ```
-
-## Where else to look
-
-- `command-model.md`: the frame loop, shared events, and residency sets these tools
-  check.
-- `cpp-and-rust.md`: capture and Instruments for engines built by cargo, CMake, or make.
-- `shading-language.md`: MSL logging rules and math modes in depth.
-- `apple-performance/references/profiling-workflow.md`: CPU-side Instruments and
-  `xctrace`.

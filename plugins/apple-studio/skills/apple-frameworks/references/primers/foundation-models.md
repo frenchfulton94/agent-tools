@@ -4,9 +4,9 @@
 # Foundation Models
 
 > **This primer answers "should we, and what does it cost".** For *how to write
-> the code* — sessions, guided generation, tool calling, the error surface,
-> Private Cloud Compute — see the **`apple-intelligence`** skill. Nothing below
-> is an implementation guide, deliberately.
+> the code*
+> (sessions, guided generation, tool calling, the error surface, Private Cloud
+> Compute), use the **`apple-intelligence`** skill.
 
 ## What it is / when to reach for it
 
@@ -15,13 +15,13 @@ Apple Intelligence: an on-device model (`SystemLanguageModel`) and, per the
 docs, a server-side "Private Cloud Compute" (PCC) model with a larger context
 window for tasks the on-device model can't handle well. The framework's own
 abstract frames its scope narrowly: "perform tasks with models that specialize
-in language understanding, structured output, and tool calling." The docs
-list supported tasks explicitly — summarize, extract entities, understand
-text, refine/edit text, classify/judge text, compose creative writing,
-generate tags, generate game dialog — and just as explicitly list tasks to
-avoid: basic math, code generation, and logical reasoning. That's a real
-scope constraint, not boilerplate hedging — treat it as a hard boundary when
-deciding whether this framework fits a feature.
+in language understanding, structured output, and tool calling." The docs list
+supported tasks explicitly — summarize, extract entities, understand text,
+refine/edit text, classify/judge text, compose creative writing, generate tags,
+generate game dialog — and just as explicitly list tasks to avoid: basic math,
+code generation, and logical reasoning. Treat that as a hard boundary when
+deciding whether this framework fits a feature; for an excluded task, use a
+cloud API or a non-AI solution instead of fighting the model.
 
 Reach for it over a cloud LLM API (OpenAI/Anthropic/etc.) when the task fits
 the supported-task list above, you want on-device privacy (no API key
@@ -80,16 +80,14 @@ the documented path to understanding cost/latency during development.
   mitigation), test with adversarial/nonsensical input, and give users a way
   to report harmful output (`LanguageModelFeedback` plus Feedback Assistant
   for escalating guardrail gaps to Apple).
-- **Not documented on any page fetched for this primer:** no Info.plist
-  usage-description key was mentioned anywhere for the on-device
-  `SystemLanguageModel` path (unlike, e.g., Photos or Location) — treat as
-  unconfirmed, not as "none required," and verify before shipping. No
-  specific App Review guideline numbers were stated either.
+- **Unconfirmed:** the docs mention no Info.plist usage-description key for the
+  on-device `SystemLanguageModel` path (unlike, e.g., Photos or Location).
+  Verify before shipping rather than reading that as "none required."
 
 ## Availability
 
 Platform floor per the framework's own topic page: iOS 26.0+, iPadOS 26.0+,
-macOS 26.0+, Mac Catalyst 26.0+, visionOS 26.0+, and watchOS 27.0+ (beta).
+macOS 26.0+, Mac Catalyst 26.0+, visionOS 26.0+, and watchOS 27.0+.
 `PrivateCloudComputeLanguageModel` carries its own higher floor — the docs
 guard it with `#available(iOS 27.0, macOS 27.0, watchOS 27.0, visionOS 27.0,
 *)` in example code, so PCC is not available everywhere the base framework
@@ -99,16 +97,16 @@ Beyond the OS floor, the on-device model has a separate, runtime-checked
 eligibility gate tied to Apple Intelligence: `SystemLanguageModel.default
 .availability` returns `.available` or `.unavailable(reason)`, and must be
 checked before use — the documented pattern in every example, not optional
-boilerplate. `SystemLanguageModel.Availability.UnavailableReason` (confirmed directly
-against its own DocC reference page) has exactly three cases:
-`.deviceNotEligible` (device/region doesn't support Apple Intelligence),
-`.appleIntelligenceNotEnabled` (eligible device, but the user hasn't turned
-Apple Intelligence on in Settings), and `.modelNotReady` (still downloading,
-or unavailable for another system reason). Never assume the model is available just
-because the OS-version check passed — device eligibility, region, Apple
-Intelligence enablement, and model-download state are all separate,
-runtime-only gates, modeled as a switch with alternative UI per case, not a
-single "AI on/off" flag.
+boilerplate. `SystemLanguageModel.Availability.UnavailableReason` has exactly
+three cases: `.deviceNotEligible` (device/region doesn't support Apple
+Intelligence), `.appleIntelligenceNotEnabled` (eligible device, but the user
+hasn't turned Apple Intelligence on in Settings), and `.modelNotReady` (still
+downloading, or unavailable for another system reason). Never assume the model
+is available just because the OS-version check passed — device eligibility,
+region, Apple Intelligence enablement, and model-download state are all
+separate, runtime-only gates, modeled as a switch with alternative UI per case.
+A single "AI on/off" flag throws away "try again later" (downloading) versus
+"this device can't do this" (ineligible).
 
 **Context window — query it, never hardcode it.** The window is a hard
 per-session budget covering instructions, prompts, tool definitions/schemas,
@@ -119,32 +117,21 @@ table.
 
 The **on-device** number is where planning goes wrong. Apple's prose says 4096
 ("Apple's on-device foundation model has a context window of 4096 tokens per
-session", *Managing the context window*; "Context size 4K" in the PCC
-comparison table), but `SystemLanguageModel.default.contextSize` measured
-**8192** on macOS 27.0 (build 26A5416b, Swift 6.4) on 2026-09-02. Both were
-checked the same day. They describe the same quantity — `contextSize` is "the
-maximum context size in tokens that the model supports" and the article's
-window is "the total number of tokens that can be used in a single session,
-including both input prompts and generated responses" — so this is not two
-different measurements.
+session", *Managing the context window*; "Context size 4K" in the PCC comparison
+table), but `SystemLanguageModel.default.contextSize` measured **8192** on macOS
+27.0 (build 26A5416b, Swift 6.4) on 2026-09-02. Both describe the same quantity,
+so **the documented figure lags the shipped OS** and the window is
+version-dependent. A hardcoded constant is a latent bug in both directions —
+budgeting to 4096 wastes half the window on this OS, and budgeting to 8192
+breaks on a device where the doc's figure is the real one. Call
+`SystemLanguageModel.contextSize` and `tokenCount(for:)` and budget against what
+the device reports.
 
-The reading: **the documented figure lags the shipped OS**, and the window is
-version-dependent. That makes any hardcoded constant a latent bug in both
-directions — budgeting to 4096 wastes half the window on this OS, and
-budgeting to 8192 breaks on a device where the doc's figure is the real one.
-Call `SystemLanguageModel.contextSize` and `tokenCount(for:)` and budget
-against what the device reports.
+## Capabilities that change an estimate
 
-## What's on the surface now (refreshed 2026-09)
-
-This primer was written against an earlier cut of the framework. Four areas
-have appeared or grown since, and each changes an adoption estimate — kept at
-planning grade, with implementation in `apple-intelligence`.
-
-- **Multimodal prompting is real.** `Attachment` carries an image alongside
-  text (`CGImage`, `CIImage`, `CVPixelBuffer`, or a URL), so "understand this
-  screenshot/photo" is now in scope for the on-device model. If a feature was
-  costed as text-only-therefore-not-viable, re-cost it.
+- **Multimodal prompting.** `Attachment` carries an image alongside text
+  (`CGImage`, `CIImage`, `CVPixelBuffer`, or a URL), so "understand this
+  screenshot/photo" is in scope for the on-device model.
 - **Dynamic profiles.** `DynamicInstructions` and session profiles let
   instructions vary per session without rebuilding the prompt by hand. Relevant
   to estimates only as a "this is supported, don't budget for a homegrown
@@ -158,16 +145,8 @@ planning grade, with implementation in `apple-intelligence`.
   measure performance and improve responses. Budget for prompt evaluation as a
   real activity rather than assuming prompts are written once.
 
-Scope constraint unchanged and still the deciding factor: the supported-task
-list is narrow and the avoid-list (math, code generation, multi-step logical
-reasoning) is a hard boundary, not hedging.
-
 ## Classic pitfalls
 
-- **Not branching on every `Availability` case.** The docs model this as a
-  switch with distinct UI for `.available`, device-ineligible, and
-  not-ready — collapsing to a single boolean throws away "try again later"
-  (downloading) vs. "this device can't do this" (ineligible).
 - **Blowing the on-device context window.** The docs'
   token-management guidance is specific and repeated: keep prompts to no
   more than three paragraphs, keep `@Guide`/tool descriptions short, limit
@@ -193,10 +172,6 @@ reasoning) is a hard boundary, not hedging.
 - **Using `.required` tool-calling mode without an explicit exit
   condition.** The docs warn that without one, "the model will continue
   calling the tool indefinitely."
-- **Assuming the on-device model can do math, code, or multi-step logical
-  reasoning because "it's an LLM."** The framework's own task list
-  explicitly excludes these — pick PCC, a cloud API, or a non-AI solution
-  instead of fighting the on-device model.
 
 ## Current docs
 

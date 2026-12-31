@@ -1,7 +1,6 @@
 # Designing Function and Type Signatures
 
-From `declaration-files/Do's and Don'ts.md`. Load when writing a public API, a `.d.ts`, or any
-signature that callers outside the file will depend on.
+From the TypeScript handbook's "Do's and Don'ts" page for declaration files.
 
 Contents:
 

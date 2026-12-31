@@ -1,6 +1,6 @@
 ---
 name: using-crossover-mac
-description: Runs and troubleshoots Windows applications and games on a Mac with CodeWeavers CrossOver — bottles and their virtual C drives, installing listed and unlisted applications, launchers, the cxbottle/cxstart/wine command line, registry and Wine Configuration changes, Advanced Settings per CrossOver version (D3DMetal, DXMT, DXVK, wined3d, ESync, MSync, DLSS, High Resolution Mode), archiving and restoring bottles, debug logs, language, locale and keyboard fixes, and controllers, USB devices, anti-cheat and mods. Use when the user mentions CrossOver, CodeWeavers, a bottle, a .cxarchive or .cxlog file, CrossTie, or running a Windows .exe on macOS without a virtual machine. Also use for symptoms that point at CrossOver without naming it - a Windows program on a Mac that will not launch, installs with no icon, says its bottle expired, shows the wrong language or date format, ignores the Option key or a gamepad, renders too large or with broken window edges, or a game that crashes after a graphics setting change.
+description: Runs and troubleshoots Windows applications and games on a Mac with CodeWeavers CrossOver. Use when the user mentions CrossOver, CodeWeavers, CrossTie, a bottle, or a .cxarchive or .cxlog file, or wants to run a Windows .exe on macOS without a virtual machine. Also use for symptoms that do not name CrossOver - a Windows program on a Mac that will not launch, installs with no icon, says its bottle expired, shows the wrong language or date format, ignores the Option key or a gamepad, renders too large or with broken window edges, or crashes after a graphics setting change. Not for virtual machines such as Parallels, plain Wine, Whisky, or Apple's Game Porting Toolkit.
 license: MIT
 ---
 
@@ -49,19 +49,18 @@ Templates on 25.1.1: `win98 win2000 winxp winxp_64 winvista winvista_64 win7 win
 - **One application per bottle.** Registry settings and Advanced Settings apply to every application in a bottle. A fix for one program can break another.
 - **Change the registry through Wine, never by editing `system.reg` or `user.reg`.** Wine writes the registry files lazily, after the call returns, so an edit to the file can be overwritten. Deleting `system.reg` makes the bottle unable to start (measured). Use `reg.exe` or `regedit`.
 - **Prefer a new bottle to a changed Windows version.** The KB says installers write different registry keys per Windows version, so reinstalling into a bottle created with the right template beats changing an existing one in Wine Configuration.
-- **Advanced Settings have no documented config keys.** The KB describes them only as UI toggles. To learn what a toggle wrote, copy `cxbottle.conf`, toggle the setting, and diff the two files. Do not guess key names.
 
 ## Troubleshooting order
 
 The KB's own order for an application that will not run:
 
-1. The compatibility database entry: rating, Tips, and comments.
+1. The compatibility database entry, if you have not read it yet.
 2. Listed application (it has a CrossTie)? Reinstall through **Install** so the recipe applies. Unlisted? Try the Kitchen Sink dependency archive (`references/troubleshooting.md`).
 3. Advanced Settings for the user's version: graphics backend first, then synchronization, then High Resolution Mode (`references/advanced-settings.md`).
 4. Wine Configuration: DLL overrides, drives, Windows version. Archive first.
 5. A debug log with `+seh,+tid`. Hand the `.cxlog` to the **crossover-log-triage** agent rather than reading it here: logs run to hundreds of megabytes, and most of each one is noise.
 
-State support boundaries plainly instead of inventing workarounds. Per the KB, CodeWeavers does **not** examine unsolicited logs for unlisted applications, troubleshoot USB devices, support modded games, or support running two CrossOver versions. Nothing makes game **anti-cheat** or mechanical "dwell angular" disc DRM work. Do not suggest bypassing either; CodeWeavers cites the DMCA.
+State support boundaries plainly instead of inventing workarounds. Nothing makes game **anti-cheat** or mechanical "dwell angular" disc DRM work, so say that and offer no bypass; CodeWeavers cites the DMCA. For USB devices, modded games, two CrossOver versions, or logs for an unlisted application, `references/troubleshooting.md` → *What CodeWeavers will not support* has the KB's position.
 
 ## Where to look
 
@@ -69,13 +68,12 @@ Read at most the file the question touches.
 
 - `references/bottles-and-applications.md` — installing CrossOver and applications, launchers, the C: drive and drive letters, where bottles live and how to move them, archiving, deleting, published bottles and bottle hooks, multiple versions, expired bottles, missing icons, printing, the installer cache, and the Windows command prompt.
 - `references/troubleshooting.md` — unlisted applications and the Kitchen Sink, Wine Configuration (DLL overrides, drives, Windows version), debug logs in the GUI and during install, antivirus, macOS file-access prompts, DPI, window decorations, and disc DRM.
-- `references/advanced-settings.md` — every Advanced Setting in 23.7–24, 25, and 26, what each does, and what changed between versions.
+- `references/advanced-settings.md` — read before naming any Advanced Setting: what each one does in 23.7–24, 25, and 26. None has a documented config key, so it also says how to find out what a toggle wrote.
 - `references/locale-and-input.md` — application language and `LC_ALL`, CrossOver's interface language, date formats, non-English keyboard characters, and mapping Option to Alt or Command to Ctrl.
 - `references/games-and-devices.md` — controllers, USB serial devices, Heroic for Epic and GOG, DLSS, anti-cheat, and mods.
 
 ## Corrections to carry into every answer
 
-- **CrossOver needs no Windows licence and installs no Windows.** Telling the user to "install Windows drivers" is wrong: the KB says native Windows drivers cannot be installed because there is no Windows underneath.
-- **Drive letters are links, not partitions.** `C:` is the bottle's `drive_c`, `Y:` is the home folder, `Z:` is `/`. They are symlinks in the bottle's `dosdevices` folder. An "expired bottle" on a valid licence is usually a missing `z:` link.
+- **Native Windows drivers cannot be installed**, because there is no Windows underneath. A device or controller must work in macOS first.
+- **Drive letters are links, not partitions.** `C:` is the bottle's `drive_c`, `Y:` is the home folder, `Z:` is `/`. They are symlinks in the bottle's `dosdevices` folder.
 - **The KB names menus from several macOS and CrossOver eras.** *Preferences* became *Settings* by CrossOver 24, and *System Preferences > International* is today's *System Settings > General > Language & Region*. Translate to what the user's version shows.
-- **One KB command is misprinted.** The fix for missing icons prints `sudo chown -R \`id -un\`:\`id -gn\` ~ chmod -R u+w ~` as one line. Present it as two commands, `sudo chown -R "$(id -un)":"$(id -gn)" ~` then `chmod -R u+w ~`. Say they act on the whole home folder, and ask before running either.

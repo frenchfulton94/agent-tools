@@ -46,16 +46,7 @@ Links to items in other crates resolve, in order: docs already in the output dir
 
 ## Re-exports in detail
 
-Measured on 1.97.1:
-
-| Re-export | Rendered as |
-|---|---|
-| A local public item through a public path (`pub use local::Item;`) | A "Re-exports" line |
-| A local item from a private module (`pub use hidden::Item;`) | Inlined |
-| An item or module from another crate (`pub use dep::Item;`, `pub use dep::module;`) | Inlined |
-| A whole crate (`pub use dep;`) | A "Re-exports" line, unless `#[doc(inline)]` |
-
-Further rules from the book:
+The table of what is inlined by default is in SKILL.md. Further rules from the book:
 
 - `#[doc(inline)]` on a re-export of an item that is already public shows it in both places. `#[doc(no_inline)]` forces a "Re-exports" line.
 - An item whose own `#[doc(hidden)]` is set stays invisible through the re-export. An item hidden only by an ancestor module is inlined at the re-export.
@@ -74,7 +65,7 @@ Further rules from the book:
 
 ## doc(cfg) and auto_cfg
 
-Nightly only. Enable with `#![cfg_attr(docsrs, feature(doc_cfg))]`. On stable, every form below is E0658 (measured). `feature(doc_auto_cfg)` was removed in 1.92 and merged into `doc_cfg` (E0557, measured). `doc(cfg_hide(...))` no longer exists. Use `auto_cfg(hide(...))`.
+Nightly only. SKILL.md has how to enable it, the stable errors, and what was removed. `doc(cfg_hide(...))` became `auto_cfg(hide(...))`.
 
 - `auto_cfg` is on by default once `doc_cfg` is enabled. Every `#[cfg(...)]` item gets an "Available on …" badge, e.g. "Available on **crate feature `fancy`** only" (measured).
 - `#[doc(cfg(feature = "x"))]` sets the badge text explicitly and overrides `auto_cfg` for that item. It only documents: `#[doc(cfg(not(windows)))]` does not hide anything.

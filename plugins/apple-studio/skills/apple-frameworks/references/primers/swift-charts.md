@@ -53,13 +53,6 @@ instantiating SwiftUI at all. The chart view itself should stay a thin
 rendering layer: given the same shaped data, its correctness is a snapshot/UI
 concern, not a logic concern.
 
-For genuinely large or streaming datasets, the docs' 2024-era vectorized
-plots (`LinePlot`, `PointPlot`, `AreaPlot`, etc., operating over a
-`RandomAccessCollection` instead of one mark per `ForEach` iteration) are
-built for this — they're a different API shape than the mark-per-row model,
-so if a chart's data volume is large or animates continuously, the vectorized
-plot types are worth reaching for at design time, not retrofitted later.
-
 ## Privacy, entitlements, review
 
 Swift Charts itself requires no Info.plist key, no capability/entitlement,
@@ -87,26 +80,26 @@ hard floors for the core `Chart`/mark types (`BarMark`, `LineMark`,
 `PointMark`, etc.) — there's no back-deployment path for a SwiftUI-only
 framework like this.
 
-Newer additions sit on higher floors and were confirmed independently while
-fetching child pages: `Chart3D`/3D surface plots and the vectorized plot
-family (`LinePlot`, `PointPlot`, `AreaPlot`, `RectanglePlot`, `RulePlot`,
-`BarPlot`, `SectorPlot`) require iOS 18.0 / iPadOS 18.0 / macOS 15.0 / Mac
-Catalyst 18.0 / visionOS 2.0. If a deployment target sits between 16 and 18,
-the vectorized/3D APIs are off the table even though the base framework is
-available — check the specific mark/plot type's own availability, not just
-the framework page's headline floor.
+Newer additions sit on higher floors. The vectorized plot family (`LinePlot`,
+`PointPlot`, `AreaPlot`, `RectanglePlot`, `RulePlot`, `BarPlot`, `SectorPlot`)
+requires iOS 18.0 / iPadOS 18.0 / macOS 15.0 / Mac Catalyst 18.0 / visionOS 2.0.
+`Chart3D` and `SurfacePlot` require iOS 26.0 / macOS 26.0 / visionOS 26.0. Below
+those targets they are off the table even though the base framework is
+available — check the specific mark/plot type's own availability, not just the
+framework page's headline floor. Adopting a sample that uses one of them
+silently raises your deployment floor.
 
 ## Classic pitfalls
 
-- **One mark per `ForEach` iteration at real scale.** The idiomatic
-  "beginner" pattern — a `ForEach` over your array emitting one `LineMark`/
-  `PointMark` per element — is fine for dozens to low hundreds of points but
-  degrades with large or frequently-updating datasets. The docs' own
-  dashboard sample reaches for vectorized plot types specifically because
-  they "enable efficient plotting [of] an entire `RandomAccessCollection`"
-  and "enabl[e] a smooth animation in the chart as the underlying data
-  changes" — treat dataset size as a decision point up front, not something
-  to profile-and-fix after the chart ships janky.
+- **One mark per `ForEach` iteration at real scale.** The idiomatic "beginner"
+  pattern — a `ForEach` over your array emitting one `LineMark`/ `PointMark` per
+  element — is fine for dozens to low hundreds of points but degrades with large
+  or frequently-updating datasets. The docs' own dashboard sample reaches for
+  vectorized plot types (`LinePlot`, `PointPlot`, `AreaPlot`, etc., over a
+  `RandomAccessCollection`) specifically because they "enable efficient plotting
+  [of] an entire `RandomAccessCollection`" and "enabl[e] a smooth animation in
+  the chart as the underlying data changes" — treat dataset size as a decision
+  point up front, not something to profile-and-fix after the chart ships janky.
 - **Shipping a chart with no accessible description and assuming Swift
   Charts "just handles it."** The framework exposes chart data to VoiceOver,
   but nontrivial charts (multi-series, annotated, custom-styled) often need
@@ -127,13 +120,6 @@ the framework page's headline floor.
   something achievable with a chart modifier adds maintenance burden and
   usually loses the free accessibility/Dynamic Type support that comes with
   staying inside the mark system.
-- **Forgetting `Chart3D` and vectorized plots are availability-gated
-  separately from the base framework.** Adopting a Swift Charts sample or
-  tutorial that uses `Chart3D`, `SurfacePlot`, or any `*Plot` vectorized type
-  silently raises your effective deployment floor to iOS/macOS/visionOS
-  2024-era versions even if the rest of the app targets the iOS 16 / macOS
-  13 floor — verify per-symbol availability before committing to a design
-  that needs them.
 
 ## Current docs
 

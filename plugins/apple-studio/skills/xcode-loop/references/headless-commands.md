@@ -3,10 +3,9 @@
 
 # Headless build/test/run/screenshot commands
 
-Verified against a multiplatform SwiftUI fixture app (one target for iOS + macOS, Swift Testing
-unit tests). Every command below was actually run and its representative output shape captured.
-Commands not verified here do not belong in this file — see `mcpbridge.md` for the non-headless
-alternative.
+Every command below was run, and its output captured, against `StudioFixture`, a
+multiplatform SwiftUI app (one target for iOS + macOS, Swift Testing unit tests). Substitute
+your own scheme, app name, and device for `StudioFixture` and `iPhone 17`.
 
 ## Known noise (harmless, do not treat as failure)
 
@@ -48,7 +47,7 @@ Output shape:
 }
 ```
 
-Never guess the scheme name — read it from here.
+Read the scheme name from here.
 
 ## 2. Discover available runtimes and devices
 
@@ -139,10 +138,8 @@ xcodebuild: error: Existing file at -resultBundlePath "/tmp/sf-collision.xcresul
 
 Delete/rename any stale bundle first (`rm -rf <path>.xcresult`).
 
-Parse the bundle. The brief's guessed syntax (`xcresulttool get test-results summary --path`)
-matched Xcode 27's actual CLI exactly — no correction needed, but note `xcresulttool get
-object` (the old default form) is now deprecated in favor of the `test-results`/`test-report`
-family; discovered via `xcrun xcresulttool get --help` and `get test-results --help`:
+Parse the bundle. (`xcresulttool get object`, the old default form, is deprecated in favor
+of the `test-results`/`test-report` family.)
 
 ```bash
 xcrun xcresulttool get test-results summary --path /tmp/sf.xcresult
@@ -228,12 +225,12 @@ screencapture -x -D 1 /tmp/sf-macos.png
 ```
 
 `-x` suppresses the capture sound; `-D 1` targets the main display explicitly — plain
-`screencapture -x <file>` with no `-D` failed in this environment with `could not create
-image from display` (exit 1, no file written), so always pass `-D 1` (or the target display
-number from a multi-display setup). With `-D 1` it exits 0 and writes a full-screen PNG
-(verified: 3024x1964 8-bit RGBA) showing the app's window. This captures the whole screen,
-not just the app window — acceptable for a "did it draw" check; there is no verified
-window-only capture command here.
+`screencapture -x <file>` with no `-D` failed with `could not create image from display`
+(exit 1, no file written), so always pass `-D 1` (or the target display number from a
+multi-display setup). With `-D 1` it exits 0 and writes a full-screen PNG (verified:
+3024x1964 8-bit RGBA) showing the app's window. This captures the whole screen, not just the
+app window — acceptable for a "did it draw" check; there is no verified window-only capture
+command here.
 
 Quit when done: `osascript -e 'tell application "StudioFixture" to quit'`.
 

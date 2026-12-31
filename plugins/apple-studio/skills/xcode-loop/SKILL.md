@@ -6,19 +6,18 @@ description: Build, test, run, and screenshot Apple-platform apps from the comma
 # Xcode build/test/run loop
 
 Two drive modes. Pick per session:
-1. **Xcode MCP bridge** — if the `xcode` MCP server is connected and Xcode has the project open, prefer it. See `references/mcpbridge.md`.
-2. **Headless CLI** — the default and the only CI option. Follow `references/headless-commands.md` exactly; every command there was verified on Xcode 27.
+1. **Xcode MCP bridge** — prefer it when the `xcode` MCP server is connected and Xcode has the project open. Read `references/mcpbridge.md` to set it up or to decide between the modes.
+2. **Headless CLI** — the default, and the only option in CI. Follow `references/headless-commands.md`; every command there was run on Xcode 27.
 
-Core loop for verifying a change: build → run tests with a result bundle → parse the bundle → if UI-relevant, install+launch in a booted simulator and screenshot.
+Core loop for verifying a change:
+1. Discover the scheme and destination with the discovery commands. Read their names from the output rather than guessing.
+2. Build, passing `-quiet`; take full logs only to diagnose a failure. Done when it exits 0. On failure, show the actual `error:` lines, not a summary of them.
+3. Run the tests with a result bundle and parse it. Done when the summary's `result` is `Passed` and `failedTests` is 0.
+4. If the change is UI-relevant, screenshot it: boot → bootstatus → install → launch → `simctl io booted screenshot` (iPhone Duo: pass `--display`; see `references/headless-commands.md` § 9). Done when you have looked at the image and it shows the change.
 
-Rules:
-- Discover schemes/destinations with the discovery commands first; never guess scheme names.
-- Mac-target destinations (window/scene/menu-bar structure and mechanics) are covered by the `apple-macos` skill, not here.
-- Always pass `-quiet` for builds; full logs only when diagnosing a failure.
-- On failure, show the actual `error:` lines, not a summary of them.
-- Screenshots: boot → bootstatus → install → launch → `simctl io booted screenshot` (iPhone Duo: pass `--display`; see references/headless-commands.md § 9).
-- Builds, tests and runs; it does not explain *why* something is slow — profiling,
-  hangs, memory growth and launch time are the `apple-performance` skill.
+Belongs to another skill:
+- *Why* something is slow — profiling, hangs, memory growth, launch time: `apple-performance`.
+- The structure of a Mac target's windows, scenes, and menu bar: `apple-macos`. Building, testing, and running that target stays here.
 - An external build system (cargo, CMake, make) hosted in Xcode, and attaching
-  Xcode's GPU tools and Instruments to the binary it builds, are the
-  `apple-metal` skill, its `cpp-and-rust.md`.
+  Xcode's GPU tools and Instruments to the binary it builds: `apple-metal`, its
+  `cpp-and-rust.md`.

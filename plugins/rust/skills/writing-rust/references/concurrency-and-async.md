@@ -30,7 +30,7 @@ thread::scope(|s| {
 });
 ```
 
-- `JoinHandle::join()` returns `Err(payload)` if the thread panicked. The payload is `&dyn Any + Send` holding a `&str` **or** a `String` (unspecified which); downcast to both, or use `PanicHookInfo::payload_as_str()` (1.91) in a hook.
+- `JoinHandle::join()` returns `Err(payload)` if the thread panicked. The payload is `Box<dyn Any + Send + 'static>` holding a `&str` **or** a `String` (unspecified which); downcast to both, or use `PanicHookInfo::payload_as_str()` (1.91) in a hook.
 - `thread::spawn` panics if the OS cannot create a thread; `thread::Builder::new().spawn(..)` returns `io::Result`.
 - The default stack for spawned threads is 2 MiB on tier-1 platforms. `Builder::stack_size` overrides `RUST_MIN_STACK`.
 - A panic in a thread does not take down the process (unless `panic = "abort"`); a panic in `main` exits with code 101.
@@ -40,25 +40,14 @@ thread::scope(|s| {
 
 - `mpsc::channel()` is unbounded; `mpsc::sync_channel(n)` is bounded and `send` blocks when full (`n = 0` is a rendezvous). `send` returns `Err` once the receiver is dropped.
 - `for msg in rx` ends when **every** `Sender` is dropped. A thread that keeps a clone of `tx` alive hangs the loop; drop the original after cloning for workers.
-- `Receiver` is single-consumer. Several workers share it as `Arc<Mutex<Receiver<T>>>`, taking the lock only to `recv()` (see the guard table below). `mpmc` channels are unstable.
+- `Receiver` is single-consumer. Several workers share it as `Arc<Mutex<Receiver<T>>>`, taking the lock only to `recv()` (see [guard lifetimes](#locks-and-guard-lifetimes)). `mpmc` channels are unstable.
 - For a graceful shutdown in `Drop`: store the sender as `Option<Sender<_>>`, `drop(self.sender.take())`, then join the workers, each of which exits when `recv()` returns `Err`.
 
 ## Locks and guard lifetimes
 
 - `lock()` returns `Err` if a thread panicked while holding the lock (poisoning). `unwrap()` propagates the panic; `.unwrap_or_else(PoisonError::into_inner)` recovers the data. Non-poisoning locks (`std::sync::nonpoison`) are unstable.
 - The lock is released when the `MutexGuard` drops; there is no `unlock`. Call `drop(guard)` to release early.
-- How long a guard lives depends on the syntax around it (*measured*, both editions unless noted):
-
-| Code | Guard held during the body? |
-|---|---|
-| `match m.lock().unwrap().len() { .. }` | yes, for the whole `match` |
-| `while let Some(x) = m.lock().unwrap().pop() { .. }` | yes, every iteration |
-| `if let Some(x) = m.lock().unwrap().first() { .. }` | yes, in the `then` block |
-| the `else` block of that `if let` | 2021: yes; 2024: no |
-| `let x = m.lock().unwrap().len();` then later code | no |
-| `let _ = m.lock();` | no, dropped at once; deny-by-default `let_underscore_lock` |
-
-  To process items without holding the lock, take them out in a `let` first: `let job = rx.lock().unwrap().recv();`.
+- A guard created in the scrutinee of a `match`, `while let`, or `if let` is held through the body. To process items without holding the lock, take them out in a `let` first: `let job = rx.lock().unwrap().recv();`. The measured table, with the edition 2024 change to `else`, is in `ownership-lifetimes-and-drops.md` under *Temporary scopes*.
 - Deadlocks and lock-ordering bugs are not prevented. Take multiple locks in one global order.
 - `RwLockWriteGuard::downgrade` (1.92) turns a write guard into a read guard atomically.
 - A std `MutexGuard` is not `Send`. Holding one across an `.await` makes the future `!Send`, which most multithreaded runtimes reject. Drop it before the `.await`, or use the runtime's async mutex when the lock really must be held across an await.

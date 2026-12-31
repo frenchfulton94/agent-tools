@@ -43,6 +43,9 @@ reproducible — the same code against the same corpus SHA yields the same findi
 under ~10 lines.
 ```
 
+Order findings by severity, highest first, then by file path. Use one heading per finding, and keep
+two flaws in two entries, because they get fixed by different changes.
+
 ## The quote
 
 The quote is what makes a citation checkable rather than trusted. `scripts/verify-citations.ts`
@@ -66,9 +69,6 @@ When no single line of the cited section states the point, cite the section with
 than assembling one from fragments. The checker treats a missing quote as unverified, not as a
 failure — an honest gap beats a synthetic quote.
 
-Order: severity descending, then by file path. One heading per finding — never merge two flaws
-into one entry, because they get fixed by different changes.
-
 ## Severity rubric
 
 | Severity | Test | Example |
@@ -78,8 +78,12 @@ into one entry, because they get fixed by different changes.
 | Medium | Needs unusual conditions, or weakens a control without breaking it | Session cookie missing `SameSite` where CSRF tokens are present |
 | Low | Hardening gap with no exploit path established | Missing `X-Content-Type-Options` on a JSON-only API |
 
-When exploitability and blast radius disagree, exploitability decides. A trivially exploitable
-information leak outranks a theoretical remote-code-execution path behind three preconditions.
+Rate by exploitability and blast radius together, not by category name. When the two disagree,
+exploitability decides. A trivially exploitable information leak outranks a theoretical
+remote-code-execution path behind three preconditions.
+
+A missing control in code that no request can reach is Low. Say why the path is unreachable, so a
+reviewer can challenge that judgement.
 
 ## Unverified observations
 
@@ -105,8 +109,8 @@ than four padded entries, because the reader can act on the gaps.
 
 ## Citation check
 
-A baseline report — one dispatched to the `security-auditor` agent, per `references/baseline.md`
-— ends with the checker's own summary line, not a paraphrase of it. After writing the report, run
+A report written to a file ends with the checker's own summary line, not a paraphrase of it. After
+writing the report, run
 
     bun <skill>/scripts/verify-citations.ts docs/security-reviews/<name>.md
 
@@ -120,5 +124,5 @@ and append its last line verbatim under this heading:
 ```
 ````
 
-If it reports any `FAIL`, fix the citation and re-run before finishing — see
-`references/baseline.md`.
+If it reports any `FAIL`, fix the citation and re-run before finishing. A failed citation means the
+sheet does not say what the finding claims, which is worse than having no finding.

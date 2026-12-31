@@ -1,6 +1,6 @@
 ---
 name: configuring-dev-containers
-description: Sets up, configures, and debugs development containers — devcontainer.json, Features, lifecycle commands, Docker Compose setups, and the dev container CLI. Use when the user wants to containerize a dev environment, add or fix a .devcontainer folder, choose a base image or Feature, get "Reopen in Container" or Codespaces working, or debug a container that fails to build, exits immediately, is missing tools, writes root-owned files, or won't forward a port. Also use when the user describes the symptom without naming dev containers — "works on my machine", "new hires lose two days to setup", "pin the toolchain for the whole team", "everyone needs the same Node and Postgres versions".
+description: Sets up, configures, and debugs development containers — devcontainer.json, Features, lifecycle commands, and the dev container CLI. Use when the user wants to containerize a dev environment, add, review, or fix a .devcontainer folder, choose a base image or Feature, get "Reopen in Container" or Codespaces working, or debug a dev container that fails to build, exits immediately, hangs, is missing tools, writes root-owned files, or won't forward a port. Also use when the user describes the symptom without naming dev containers — "new hires lose two days to setup", "everyone needs the same Node and Postgres versions". For a production Dockerfile or Compose file, use containerizing-apps.
 license: MIT
 ---
 
@@ -86,9 +86,9 @@ Editing any file in `.devcontainer/` does nothing until the container is rebuilt
 
 ## Verify before reporting done
 
-Never hand over a devcontainer.json that has not been checked. In order:
+Check every devcontainer.json before handing it over. In order:
 
-1. If you can execute code, run `python3 scripts/validate_devcontainer.py .devcontainer/devcontainer.json`. It catches the deprecated schema keys, unknown Feature IDs, missing/duplicate bases, and non-exiting lifecycle commands. Otherwise walk the checklist in `references/troubleshooting.md`.
+1. If you can execute code, run `python3 "${CLAUDE_PLUGIN_ROOT}/skills/configuring-dev-containers/scripts/validate_devcontainer.py" .devcontainer/devcontainer.json`. It catches the deprecated schema keys, unknown Feature IDs, missing/duplicate bases, and non-exiting lifecycle commands. Otherwise walk the checklist in `references/troubleshooting.md`.
 2. If Docker is available, actually build it: `devcontainer build --workspace-folder .` (install with `npm install -g @devcontainers/cli`). A config that has never been built is a guess.
 3. State which of these you ran. If you could not build, say so rather than implying the config is tested.
 
@@ -115,4 +115,4 @@ Environment facts that defy a reasonable guess:
 
 ## Not this skill
 
-Attaching to an already-running container that has no config, or writing a production `Dockerfile`, are different tasks — a dev container optimizes for the inner loop (tools, debuggers, shell), a production image for a small runtime surface. Say so and handle the actual request rather than producing a devcontainer.json.
+For a production `Dockerfile` or Compose file, use `containerizing-apps`: a dev container optimizes for the inner loop (tools, debuggers, shell), a production image for a small runtime surface. Attaching to an already-running container needs no config at all. Handle either request directly rather than producing a devcontainer.json.

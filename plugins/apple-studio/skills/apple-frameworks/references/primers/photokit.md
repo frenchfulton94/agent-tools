@@ -11,13 +11,13 @@ Live Photos, and both on-device and iCloud-hosted assets. The umbrella page grou
 layer — `PHAsset`, `PHAssetCollection`, fetch requests, change requests) and **PhotosUI** (picker UI, Live Photo display, photo-editing
 and Photos-app extensions).
 
-The obvious alternative to rule out first is **`PHPickerViewController`** (PhotosUI, iOS 14+) or its SwiftUI counterpart `PhotosPicker`.
-Per the fetched picker docs, the picker is a **system-rendered UI that runs out-of-process** on top of your app and, critically,
-**does not require photo library authorization at all** — the user picks assets in a system-owned view, and your app only ever sees
-what was explicitly selected. If the feature is "let the user attach/upload a few photos" (avatar, support-ticket attachment, one-off
-share), reach for `PHPickerViewController`/`PhotosPicker` and stop there — no Info.plist key, no permission prompt, no App Review privacy
-scrutiny, no `PHAsset` handling at all beyond what the picker itself hands back (typically a `PHPickerResult` you resolve to a
-`UIImage`/`Data`/file via `NSItemProvider`, or a `PhotosPickerItem` in SwiftUI).
+The obvious alternative to rule out first is **`PHPickerViewController`** (PhotosUI, iOS 14+) or its SwiftUI counterpart
+`PhotosPicker`. Per the picker docs, the picker is a **system-rendered UI that runs out-of-process** on top of your app with
+system-level permissions and, critically, **does not require photo library authorization at all** — the user picks assets in a
+system-owned view, and your app only ever sees what was explicitly selected. If the feature is "let the user attach/upload a few
+photos" (avatar, support-ticket attachment, one-off share), reach for `PHPickerViewController`/`PhotosPicker` and stop there — no
+Info.plist key, no permission prompt, no App Review privacy scrutiny, no `PHAsset` handling at all beyond what the picker itself hands
+back (typically a `PHPickerResult` you resolve to a `UIImage`/`Data`/file via `NSItemProvider`, or a `PhotosPickerItem` in SwiftUI).
 
 Reach for PhotoKit proper — the **Photos** framework with real authorization — only when the app genuinely needs to *browse or manage
 the library itself*: a custom gallery/album browser, a backup/sync tool, a photo-editing extension, background monitoring for new
@@ -30,7 +30,7 @@ Photos-framework code sits at a data-access boundary similar to a persistence la
 Apple's model types, and `PHPhotoLibrary.shared().performChanges(_:)` is the mutation entry point (change requests, executed
 asynchronously, all-or-nothing). Wrap library access behind your own repository/service protocol rather than threading `PHAsset` and
 fetch-request types through domain/UI code directly — this is what makes the boundary testable, since PhotoKit itself has no
-mock/in-memory story described in the fetched docs; you fake your own protocol in tests rather than driving `PHPhotoLibrary` in CI.
+mock/in-memory story in the docs; you fake your own protocol in tests rather than driving `PHPhotoLibrary` in CI.
 
 Two docs-stated architectural commitments to build around: (1) apps must register a **change observer** (the standard change-observer
 API referenced in the privacy article) to react to library edits made elsewhere — including a user *changing their limited-library
@@ -64,12 +64,8 @@ system component, not a customizable view you compose into.
   with an identifier callback available from iOS 15). Apps can suppress the automatic system re-prompt via an Info.plist key
   ("Prevent limited photos access alert"), but the docs frame that as something you do *in addition to*, not *instead of*, giving
   users their own way back into the picker.
-- **Timing of the permission prompt matters to the docs, not just to general best practice**: request authorization in response to
-  a direct user action, not at launch — this is stated as guidance in the privacy article, mirroring the same principle documented
-  for other sensitive-data frameworks.
-- **`PHPickerViewController`/`PhotosPicker` need none of the above.** Per the fetched picker docs, it runs with system-level
-  permissions rather than app-level, so it requires no usage-description key and no authorization request at all — this is the
-  concrete, docs-stated reason to prefer it whenever full library access isn't actually needed.
+- **Timing of the permission prompt matters to the docs, not just to general best practice**: request authorization in response to a
+  direct user action, not at launch, where it increases denial rates.
 
 ## Availability
 
@@ -82,13 +78,6 @@ just because the framework's own floor is old — check the specific type/method
 
 ## Classic pitfalls
 
-- **Reaching for full PhotoKit authorization when `PHPickerViewController`/`PhotosPicker` would do the whole job.** This is the
-  single most consequential judgment call for this framework: full library access adds a permission prompt, an Info.plist
-  requirement, ongoing App Review privacy scrutiny, and mandatory limited-mode handling — all avoidable if the actual feature is
-  "user picks some photos to attach/upload," which the picker handles with zero authorization.
-- **Using the deprecated, parameterless authorization APIs.** They report `.authorized` for users who only granted limited access,
-  so code branching on that result will treat limited-access users as if they'd granted everything — silently over-promising
-  functionality (e.g., trying to fetch or create a user album) that then fails or returns nothing.
 - **Building the whole data layer as if `.authorized` is the only granted state.** `.limited` is common (it's the default outcome
   many privacy-conscious users choose) and removes album creation/fetching specifically — code that only tests against full access
   in development will hit unexpected failures against the far more common limited-access case in the field.
@@ -98,12 +87,6 @@ just because the framework's own floor is old — check the specific type/method
 - **Never surfacing an in-app way to change the limited selection.** Suppressing the automatic system prompt (via the Info.plist
   "prevent alert" key) without adding your own `presentLimitedLibraryPicker` entry point strands limited-access users with no way
   to add more photos later — a real UX dead end the docs explicitly guard against by recommending both together.
-- **Requesting the broader read/write usage-description/authorization for an add-only feature** (e.g., "save this generated image to
-  the library") instead of the narrower add-only tier — unnecessary access, unnecessary privacy-review surface, for no functional
-  gain.
-- **Prompting for authorization at app launch** rather than at the moment a Photos-dependent feature is actually invoked — the docs
-  call this out directly as the wrong timing, and it's the same pattern that increases denial rates and reads as suspicious across
-  every sensitive-permission framework on the platform.
 
 ## Current docs
 

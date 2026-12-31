@@ -26,7 +26,7 @@ Most "Unraid is slow" reports are a parity write penalty, a share pointed at the
 - **All drives at once, with position detail:** the **DiskSpeed** container from Community Applications tests every drive at multiple offsets and draws heat maps, which is how you spot bad zones and SMR drives that collapse under sustained write.
 - **What is actually busy:** `top` or `htop`, `free -h`, and `ps aux --sort=-%cpu | head -20`.
 
-Compare the result against the table below before changing settings.
+Compare the result against the table below before changing settings. If every figure is typical, say that the server is working as designed, and that going faster means changing the write mode or moving the work to a pool.
 
 ## Expected numbers
 
@@ -43,10 +43,10 @@ Compare the result against the table below before changing settings.
 
 ***Settings → Disk Settings → Tunable (md_write_method)***:
 
-| Mode | Speed | Spins up | Trade-off |
-|---|---|---|---|
-| Read/Modify/Write (default) | 20–40 MB/s | Parity + target disk only | Lowest power draw and wear; best for small or occasional writes |
-| Reconstruct Write ("Turbo Write") | 40–120 MB/s | Every array disk | Best for bulk transfers, rebuilds, and parity checks; requires every drive healthy and spinning |
+| Mode | Spins up | Trade-off |
+|---|---|---|
+| Read/Modify/Write (default) | Parity + target disk only | Lowest power draw and wear; best for small or occasional writes |
+| Reconstruct Write ("Turbo Write") | Every array disk | Best for bulk transfers, rebuilds, and parity checks; requires every drive healthy and spinning |
 
 Reconstruct Write is the single largest array write lever. It is not free: it spins every disk for every write, so it raises power draw, heat, and wear, and it is a bad default on an array with a marginal drive — the mode reads all other disks, so a weak one is now in the path of every write.
 
@@ -64,23 +64,23 @@ The array is for capacity; pools are for speed. Most real gains come from routin
 
 ## Read performance
 
-Array reads come from one disk, at that disk's speed. There is no striping to aggregate, so no setting will make a single-file read faster than the drive holding it. This is a design consequence, not a misconfiguration — the same property is why only the failed disk matters during a failure and why mixed drive sizes are fine.
+Array reads come from one disk, at that disk's speed. There is no striping to aggregate, so no setting will make a single-file read faster than the drive holding it.
 
 To go faster on reads, the file has to live somewhere else: a pool, or a share pinned to a pool.
 
 ## Share settings that affect speed
 
 - **Allocation method.** High-Water (default) keeps related files together and minimises spin-ups. Most-Free balances best but causes the most drive thrashing and spin-ups — it suits sustained high-throughput work like video editing and is a poor fit for a media library. Fill-Up suits static archives.
-- **Split level** keeps a directory tree on one disk, which means sequential playback or a build reads from one spinning disk instead of waking several. It also overrides allocation method and minimum free space, so an aggressive split rule can produce "out of space" while other disks sit empty.
-- **Minimum free space** set to twice your largest file avoids transfers failing partway when a disk fills mid-write. Unraid cannot know a file's final size when it picks a disk. Never 0.
-- **Mover logging** writes every moved file path into the syslog. Leave it off outside troubleshooting — it adds overhead and puts filenames into diagnostics.
+- **Split level** keeps a directory tree on one disk, which means sequential playback or a build reads from one spinning disk instead of waking several.
+- **Mover logging** adds overhead. Leave it off outside troubleshooting.
+
+Read `references/shares-and-mover.md` before changing any of these; split level in particular can produce "out of space" while other disks sit empty.
 
 ## Pool and filesystem choices
 
 - **ZFS** suits VM and Docker storage: checksums, snapshots, compression, send/receive. Enable compression when creating the pool. Unraid caps ARC at roughly 1/8 of system RAM, so the old "1 GB of RAM per TB" rule does not apply.
-- **RAIDZ width** affects both efficiency and speed: RAIDZ1 at 3–6 devices, RAIDZ2 at 6–12, RAIDZ3 at 10–16. Optionally make the data-disk count (total minus parity) a power of 2 to align stripes — RAIDZ1 at 3/5/9, RAIDZ2 at 4/6/10, RAIDZ3 at 5/9/17.
-- **Mismatched drive sizes in a RAIDZ vdev** mean every drive is treated as the smallest. Match sizes within a vdev.
-- **BTRFS** needs 10–15% free space to behave. Run a **balance** when writes fail with "no space left on device" despite free space showing, and after adding or removing devices. **Scrub** weekly on high-usage pools, monthly otherwise.
+- **RAIDZ width** affects both efficiency and speed. `references/pools-and-filesystems.md` → *ZFS pools* has the recommended widths and the device counts that align stripes.
+- **BTRFS** needs 10–15% free space to behave. Run a **balance** when writes fail with "no space left on device" despite free space showing.
 - Redundancy in ZFS is **per vdev** — one failed vdev loses the whole pool, so widening a pool with an unprotected stripe vdev trades away everything.
 
 ## Network protocol choice
@@ -92,44 +92,41 @@ To go faster on reads, the file has to live somewhere else: a pool, or a share p
 
 ## Docker performance
 
-- Keep `appdata` and `docker.img` on a pool, not the array.
-- **Bridge** networking is the safe default; **host** removes the port-mapping layer where a container needs it. Custom networks (ipvlan by default since 6.11.5) give a container its own LAN IP.
-- Map only the paths a container needs, at the most restrictive access mode that works — broad read/write mappings across the whole array invite unnecessary disk activity.
-- Set container **autostart order** with wait values so a database is ready before the app that depends on it, rather than both racing at boot.
-- Docker cannot join two networks on the same subnet, so a server flipping between wired and wireless forces a Docker restart and per-container reconfiguration. Pick one.
+Storage comes first: `appdata` and `docker.img` belong on a pool, as above. Then:
+
+- **Bridge** networking is the safe default; **host** removes the port-mapping layer where a container needs it.
+- Map only the paths a container needs — broad read/write mappings across the whole array invite unnecessary disk activity.
 
 ## VM performance
 
-- **CPU mode:** Host passthrough for maximum performance; Emulated only when compatibility demands it.
-- **Machine type:** Q35 is the Linux default and generally better for GPU passthrough. Raise the version within the same prefix after an upgrade if performance regressed — never switch prefix on an existing VM.
-- **vDisk type:** RAW is fastest; QCOW2 is required for snapshots. Choose based on whether you need snapshots.
-- **VirtIO** drivers for disk and network are the paravirtualised path — install them in the guest.
-- **CPU pinning** (***Settings → CPU Pinning***) assigns cores to a VM, but Unraid may still use them; **isolation** dedicates them and needs a reboot, whereas pinning changes do not.
-- **Memory ballooning** (set a Max Memory value) lets RAM flex, but is unavailable on VMs with PCI devices assigned.
+Work down this list; `references/docker-and-vms.md` has the setting, its limits, and VM sizing for each:
+
+- vDisks on a pool, in RAW format unless the VM needs snapshots.
+- **VirtIO** disk and network drivers installed in the guest.
+- **CPU mode** set to Host passthrough.
+- **CPU pinning**, with isolation if Unraid must stay off those cores.
 - **Hyper-V extensions** on for Windows guests.
-- **VNC feels slow** because it is VNC — set the video driver to QXL, or pass through a GPU for anything graphics-dependent.
-- Sizing: utility Linux VMs 1–2 GB and 1–2 vCPU; desktops 4–8 GB and 2–4 vCPU; gaming or passthrough 8–16 GB+ and 4–8+ vCPU. Resources are only consumed while a VM runs.
+- The newest **machine type** revision of the same prefix, if performance regressed after an upgrade.
+- A passed-through GPU for anything graphics-dependent. If only VNC is slow, set its video driver to QXL.
 
 ## Power saving vs. speed
 
 These pull against each other, and the right answer depends on the workload:
 
 - **Spin-down delay** (***Settings → Disk Settings***, per-disk overrides on the Main tab) saves power and wear but adds a spin-up delay of several seconds to the first access.
-- **Read/Modify/Write** spins two disks per write; **Reconstruct Write** spins all of them.
-- **High-Water** allocation minimises spin-ups; **Most-Free** maximises them.
+- **Write mode** and **allocation method** (both above) decide how many disks wake for a write.
 - **Dynamix S3 Sleep** with Wake-on-LAN suits a server that is genuinely idle for long stretches, at the cost of wake latency and some hardware unreliability.
 
 A media server streaming one file at a time benefits from aggressive spin-down and High-Water. A server with continuous container activity will never spin down anyway, so the setting only adds latency.
 
 ## Things that cost performance for no gain
 
-- **SSDs in the parity array.** Unraid does not pass TRIM/Discard to array devices, so they degrade over time. SSDs belong in pools.
+- **SSDs in the parity array.** They degrade without TRIM. SSDs belong in pools.
 - **BTRFS RAID 5/6.** Experimental. The docs say to avoid it for anything you care about.
 - **A ZFS dedup vdev.** Enormous RAM cost, almost never worth it.
-- **XMP / AMD AMP memory profiles.** These are overclocks. RAM is the most common cause of unexplained crashes, corruption, and failed parity checks — run at SPD speeds on a server and buy from the motherboard's QVL.
+- **XMP / AMD AMP memory profiles.** These are overclocks, and RAM is the most common cause of corruption and failed parity checks. Run at SPD speeds on a server.
 - **Mixing `/mnt/user` and `/mnt/diskX` in one command** to "skip the FUSE layer." This is a documented data-corruption path, not an optimisation.
 - **Encryption enabled without a confidentiality requirement.** It adds CPU cost and complicates every recovery procedure.
-- **Plugins where a container would do.** Plugins run with full filesystem access and can destabilise the system after an OS update.
 
 ## Docs links
 

@@ -19,11 +19,8 @@ actually worth designing for.
 
 The cost is context, not correctness: every `Generable` type, `@Guide`
 description, and `Tool` you attach is serialized into the model's context
-on each request — real budget, not free documentation. Neither Apple's
-docs (4096) nor a runtime measurement on the currently shipping OS is *the*
-number to design against; read `SystemLanguageModel.contextSize` /
-`tokenCount(for:)` at runtime. Session-level context accounting and
-overflow (`LanguageModelError`) live in `foundation-models-sessions.md`.
+on each request. Measuring that budget and recovering from overflow are in
+`foundation-models-sessions.md`.
 
 ## Generable and Guide
 
@@ -135,6 +132,10 @@ through the same guided-generation machinery as any other output), and
 `func call(arguments: Arguments) async throws -> Output`, where `Output`
 must conform to `PromptRepresentable` — in practice `String`, any
 `Generable` type, or `GeneratedContent`.
+`Codable` conformance is not enough: Apple's own tool-calling guide shows a
+`WeatherTool` returning a plain `Encodable` `Forecast`, and that sample
+does not typecheck against Xcode 27.0 (`error: type 'WeatherTool' does not
+conform to protocol 'Tool'`).
 
 ```swift
 struct BreadDatabaseTool: Tool {
@@ -176,10 +177,9 @@ look for:** `toolCallingMode` is `Optional` and its default is literally `nil`
 — verified by printing `GenerationOptions().toolCallingMode` on macOS 27.0,
 which yields `nil`, against `Optional(...Kind.required)` when set. Unset means
 unset; the model decides. Forcing `.required` needs an
-exit: a tool throws, or a later request drops back to `.allowed`. This
-type is documented "iOS/macOS 27.0 BETA" alongside `LanguageModelError`;
-both typechecked cleanly against Xcode 27.0 (27A5228h) here, unlike
-`SystemLanguageModel.variant` — re-verify against your own toolchain.
+exit, or the model calls the tool in an endless loop: a tool throws, or a
+later request drops back to `.allowed`. This type needs iOS or macOS 27.0, as
+`LanguageModelError` does.
 
 ## Error handling inside a tool
 
@@ -224,25 +224,8 @@ by adding an instance to a session's `tools:` array with no `Arguments`/
 
 Both accept `init(name:description:)` overrides for a task-specific
 name/description, and both are documented unavailable in Simulator —
-testing needs a real device. These are the only Vision surface in scope
-here; the rest, including running your own Core ML model through it, is
-deferred — don't reach past these two conformances.
-
-## Classic pitfalls
-
-- **`Tool.Output` must be `PromptRepresentable`, not merely `Encodable`.**
-  Apple's own tool-calling guide states the rule correctly ("a string, a
-  `GeneratedContent` object, or any `@Generable` type"), then shows a
-  `WeatherTool` returning a plain `Encodable` `Forecast` as `Output` —
-  that sample does not typecheck (confirmed with `swiftc -typecheck`
-  against Xcode 27.0: `error: type 'WeatherTool' does not conform to
-  protocol 'Tool'`). `Codable` conformance does not satisfy `Output`.
-- **Don't hand-write `promptRepresentation` on a `@Generable` type.** The
-  synthesized conformance is the one the framework is tuned against.
-- **`.required` tool-calling mode with no exit condition loops forever.**
-  Arrange for a tool to throw or the mode to drop back to `.allowed`.
-- **`OCRTool`/`BarcodeReaderTool` don't run in Simulator.** A feature only
-  ever tested in Simulator looks fine until the first device run.
+testing needs a real device. These are the only Vision types this skill
+covers.
 
 ## Cross-references
 

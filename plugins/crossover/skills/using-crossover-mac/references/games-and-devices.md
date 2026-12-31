@@ -34,7 +34,8 @@ Fixes, in order:
 
 1. Unplug the device. Run `ls /dev > ~/disconnect.txt`. Plug it in, wait, run `ls /dev > ~/reconnect.txt`, then `diff ~/disconnect.txt ~/reconnect.txt`. The new entry looks like `tty.usbserial-DN014TJU`.
 2. In the bottle, regedit → `HKEY_LOCAL_MACHINE\Software\Wine` → create the key `Ports` → add a string named `Com1` whose value is `/dev/tty.usbserial-…`.
-3. *Command line equivalent:* `"$CX/wine" --bottle NAME --no-gui --cx-app reg.exe add 'HKLM\Software\Wine\Ports' /v Com1 /t REG_SZ /d /dev/tty.usbserial-XXXX /f`.
+
+*Command line, in place of step 2:* `"$CX/wine" --bottle NAME --no-gui --cx-app reg.exe add 'HKLM\Software\Wine\Ports' /v Com1 /t REG_SZ /d /dev/tty.usbserial-XXXX /f`.
 
 ## Heroic for Epic and GOG
 

@@ -37,7 +37,7 @@ Options worth knowing (full reference: `/docs/drizzle-config-file`):
 
 ## Choosing a migration workflow
 
-Ask which of these matches the project, then commit to it — mixing `push` and `generate` histories against the same database causes drift:
+Ask which of these matches the project, then commit to one per database. Mixing `push` and `generate` histories against the same database causes drift, so never point `push` at a production database that teammates run `migrate` on:
 
 | Situation                                                                 | Workflow                                                                           |
 | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
@@ -80,4 +80,3 @@ await migrate(db, { migrationsFolder: './drizzle' });
 - Need custom SQL (data backfills, triggers, RLS policies, concurrent index creation)? `drizzle-kit generate --custom` creates an empty timestamped migration to fill in — keeps custom SQL in the same ordered history. See `/docs/kit-custom-migrations`.
 - Merge conflicts in the journal/snapshots mean two branches generated concurrently — regenerate on the merged branch and run `drizzle-kit check`. See `/docs/kit-migrations-for-teams`.
 - Expo/React Native and browser targets can't run the Node migrator — they bundle migrations via a babel/metro plugin. See `/docs/kit-web-mobile`.
-- Never point `push` at production while teammates use `migrate` on it. Pick one source of truth per database.

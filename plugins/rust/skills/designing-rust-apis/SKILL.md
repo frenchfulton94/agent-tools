@@ -1,6 +1,6 @@
 ---
 name: designing-rust-apis
-description: Designs and reviews public Rust APIs of library crates and modules against the Rust API Guidelines, corrected for current Rust — naming (casing, `as_`/`to_`/`into_` conversions, getters, iterator names), which common traits to implement, `From`/`TryFrom`/`AsRef` conversions, library error types, constructors and builders, methods versus functions, `Deref`, generics versus trait objects, newtypes instead of bool arguments, validation, destructors, `Debug`, future-proofing with sealed traits, private fields and `#[non_exhaustive]`, and the Clippy lints behind them. Use when the user is designing, naming, or reviewing a public Rust API, preparing a crate for 1.0, asks what a type should derive or whether to use a builder, or wants an API Guidelines checklist review. Also use for symptoms - Clippy stays silent on a public API that breaks naming conventions, downstream crates can implement or exhaustively match something they should not, or a release broke callers via a field, variant, or auto-trait change.
+description: Designs and reviews public Rust APIs against the Rust API Guidelines, corrected for current Rust — naming and conversions, which traits to implement, library error types, constructors and builders, type safety, and future-proofing with sealed traits, private fields, and `#[non_exhaustive]`. Use when the user designs, names, or reviews a library's public items, prepares a crate for 1.0, asks what a type should derive or whether to use a builder, or chooses between `impl Trait` and a named type. Also use when Clippy stays silent on a badly named public item, downstream crates can implement or exhaustively match something they should not, or a release broke callers through a field, variant, or auto-trait change. For whether a change needs a major version, prefer `using-cargo`.
 license: MIT
 ---
 
@@ -24,7 +24,7 @@ For library crates and the public modules of any crate. A binary's internals nee
 - Each one is also a promise. Removing `Copy`, `Eq`, `Hash`, or `Default` breaks callers, and a `Copy` type can never gain a non-`Copy` field. Derive `Copy` only on types that will always be plain values.
 - Provide both a no-argument `new()` and `Default` when either makes sense, and make them agree.
 - Collections implement `FromIterator` and `Extend`. Data structures implement serde's traits behind an optional feature named `serde`. Integer-like types used with `|` and `&` implement `Binary`, `Octal`, `LowerHex`, and `UpperHex`.
-- `Send` and `Sync` are inferred. One `Rc`, `Cell`, or raw-pointer field removes them silently, and that removal is breaking. Assert them at compile time (see the table of corrections below).
+- `Send` and `Sync` are inferred. One `Rc`, `Cell`, or raw-pointer field removes them silently, and that removal is breaking. Assert them at compile time, not in a `#[test]`: `const _: () = { const fn check<T: Send + Sync>() {} check::<Handle>(); };` fails the build with E0277.
 
 **Conversions**
 - Implement `From`, `TryFrom`, `AsRef`, and `AsMut`, never `Into` or `TryInto`. Use `From` only when the source type alone determines the result. Otherwise use a named constructor, which can also take extra arguments or be `unsafe`: `String::from_utf8`, `u64::from_str_radix`, `Box::from_raw`.
@@ -50,13 +50,13 @@ For library crates and the public modules of any crate. A binary's internals nee
 - Decide early whether a trait is for `dyn` or for bounds. Keep a trait meant for `dyn` dyn compatible: put `where Self: Sized` on its generic methods, as `Iterator` does.
 
 **Type safety and dependability**
-- Use newtypes for distinct meanings (`Miles`, `Kilometers`). Use enums instead of `bool` or `Option` arguments: `Widget::new(Size::Small, Shape::Round)`, not `new(true, false)`. Use `bitflags` for flag sets, not enums with explicit discriminants.
+- Use newtypes for distinct meanings (`Miles`, `Kilometers`). Use enums instead of `bool` or `Option` arguments: `Widget::new(Size::Small, Shape::Round)`, not `new(true, false)`. Use `bitflags` for flag sets, not enums with explicit discriminants; version 2 derives nothing implicitly, so list the derives inside the macro.
 - Validate arguments. In order of preference: a type that makes bad input unrepresentable, a runtime check that returns `Result`, `debug_assert!`, and finally an `_unchecked` opt-out sibling. That sibling is an `unsafe fn` with a `# Safety` section whenever skipping the check could cause UB.
 - `Drop` never fails and never blocks. A panic in `drop` during unwinding aborts the process. Offer `fn close(self) -> Result<..>` (or `async fn shutdown`, since there is no async drop), and let `Drop` ignore or log the error.
 - `Debug` output is never empty. For a type that holds secrets, write `Debug` by hand and end with `finish_non_exhaustive()`, which prints `Key { id: 7, .. }`. Do not drop `Debug`.
 
 **Future-proofing: what you can change later without a major release**
-- Use private fields when the type has invariants. For plain data, use public fields plus `#[non_exhaustive]` (see the table of corrections below). Decide before the first release.
+- Use private fields when the type has invariants. For plain data, use public fields plus `#[non_exhaustive]` (its measured effects are in the next section). Decide before the first release.
 - Mark enums that may gain variants `#[non_exhaustive]`, including nearly every error enum.
 - Seal traits that callers use but should not implement.
 - Hide compound return types behind a newtype, or behind `impl Trait` after reading its trade-offs below.
@@ -73,7 +73,7 @@ What counts as a breaking change, and how to version it, is in `using-cargo`, in
 - Fields can be read and written. Destructuring needs `..` (E0638). A `#[non_exhaustive]` enum needs a `_` arm (E0004).
 - The attribute has no effect inside the defining crate.
 
-Use private fields with getters for invariants, and public fields with `#[non_exhaustive]` for plain data. Do not use the old `_priv: ()` field or a hidden variant: Clippy's `manual_non_exhaustive` flags both and is on by default. Adding `#[non_exhaustive]` later is itself a breaking change.
+The attribute replaces the old `_priv: ()` field and the hidden variant: Clippy's `manual_non_exhaustive` flags both and is on by default. Adding `#[non_exhaustive]` later is itself a breaking change.
 
 **Sealed traits.** The pattern still holds:
 
@@ -102,18 +102,7 @@ Use `impl Trait` for simple or internal returns, and a newtype for iterator type
 
 **Errors.** `Error::description` and `cause` are deprecated; calling `description` warns. Implement `Display` and `source` instead. `Error::provide` is still unstable (E0658 `error_generic_member_access`). `io::Error::other(e)` requires `e: Error + Send + Sync + 'static`, so an error with a `Cell` field cannot be wrapped (E0277). The guidelines' `error-chain` is abandoned.
 
-| Item | The guideline says | Current answer (measured on 1.97.1 unless noted) |
-|---|---|---|
-| C-HIDDEN | put `#[doc(hidden)]` on `impl From<PrivateError> for PublicError` | rustdoc already omits impls that mention a private type. `#[doc(hidden)]` is still needed to hide an impl between public types |
-| C-SEND-SYNC | assert in a `#[test]` | assert at compile time: `const _: () = { const fn check<T: Send + Sync>() {} check::<Handle>(); };` fails the build with E0277 |
-| C-BITFLAG | bitflags 1 syntax | bitflags 2.x: derives are not implicit, so write `#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]` inside `bitflags!` (without it, `{:?}` and `==` fail). bitflags 2 implements `Binary`, `Octal`, and the hex traits. `from_bits` rejects unknown bits, `from_bits_truncate` drops them, and `from_bits_retain` keeps them |
-| C-OBJECT | "object safe" | "dyn compatible"; the rules are in `writing-rust`, in its traits and generics reference |
-| C-LINK | `[x]: trait.X.html` link targets | intra-doc links, owned by `documenting-rust` |
-| C-METADATA | lists `authors` | `authors` is deprecated. Clippy's `cargo_common_metadata` checks `description`, `license`, `repository`, `readme`, `keywords`, and `categories` |
-| C-STABLE | | `exported_private_dependencies` cannot fire on stable. Cargo prints "ignoring `public` on dependency …, pass `-Zpublic-dependency`", so check public dependencies by hand |
-| C-FEATURE | relies on the implicit feature of an optional dependency | with `dep:` you name the feature yourself: `serde = ["dep:serde"]`, keeping the name `serde` |
-| C-BUILDER | `Box<io::Write + Send>` | `Box<dyn io::Write + Send>`. Bare trait objects are an error from edition 2021 |
-| C-CASE (Style Guide) | name a keyword binding `r#crate` | `crate`, `self`, `super`, and `Self` cannot be raw identifiers (error). Write `crate_`. `r#type` and `r#gen` work |
+The checklist reference has the current answer for every other stale guideline: hidden impls, macros, documentation links, `Cargo.toml` metadata, optional-dependency features, keyword names, and public dependencies.
 
 **Where std departs from the guidelines.** Do not rename code that mirrors these:
 
@@ -139,11 +128,13 @@ cargo clippy --all-targets --all-features -- -W clippy::pedantic -W clippy::carg
 - `fn_params_excessive_bools` fires only above three `bool` parameters, so `new(true, false)` passes. The guideline is stricter than the lint.
 - No lint checks `get_` prefixes, word order, builder shape, `Deref` misuse, failing destructors, or where a conversion lives. Review those by hand.
 
-The checklist reference names the lint for each item, with its group.
+## Full reviews
+
+To review a whole crate's public surface, or a pull request that changes it, delegate to the plugin's **`rust-api-reviewer`** agent. It applies all 54 guidelines, runs Clippy with the public-item suppression off, and returns findings by guideline ID, ordered by how costly each is to fix after release. Name the crate, and the base ref when the review covers a diff.
 
 ## Where to look
 
-- `references/checklist.md` — read for a full API review, or when citing a guideline by ID. All 54 items in the guidelines' order, each with its current rule, what has changed since it was written, and the rustc or Clippy lint (and group) that enforces it.
+- `references/checklist.md` — read when citing a guideline by ID, or when a question goes past the rules above. All 54 items in the guidelines' order, each with its current rule, what has changed since it was written, and the rustc or Clippy lint (and group) that enforces it.
 
 ## Neighbouring skills
 

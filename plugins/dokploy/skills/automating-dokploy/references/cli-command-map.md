@@ -33,10 +33,7 @@ Commands:
 
 `dokploy application deploy` is `/api/application.deploy`; `dokploy application read-logs`
 is `/api/application.readLogs`; `dokploy application cancel-deployment` is
-`/api/application.cancelDeployment`. Every one of `application`'s 32 actions checked
-against this rule during verification held without exception — and that's the resource
-where it's safe to notice the pattern (single-word resource, no acronyms). It isn't
-elsewhere, in two independent ways below.
+`/api/application.cancelDeployment`.
 
 ## Two ways deriving it fails
 
@@ -56,12 +53,10 @@ $ npx --yes @dokploy/cli@0.30.6 docker-volume --help
   remove-volume [options]       dockerVolume removeVolume
 ```
 
-`docker-volume remove-volume` is `/api/dockerVolume.removeVolume`, never
-`/api/docker-volume.removeVolume` — the camelCase form is what the `--help` method table
-above shows, and it is the form the guard's `dockerVolume\.(removeVolume|deleteVolumeFile)`
-rule in `dokploy-guard.sh` is written against. How a live server answers the kebab-case
-spelling was never tested; nothing here ran against a running
-instance. Affected: `audit-log`, `custom-role`, `dns-provider`, `docker-disk-usage`,
+`docker-volume remove-volume` is `/api/dockerVolume.removeVolume`, not
+`/api/docker-volume.removeVolume`: the camelCase form is what `--help` shows, and the only
+form the guard matches. How a live server answers the kebab-case spelling is untested.
+Affected: `audit-log`, `custom-role`, `dns-provider`, `docker-disk-usage`,
 `docker-image`, `docker-volume`, `forward-auth`, `git-provider`, `license-key`,
 `preview-deployment`, `ssh-key`, `vault-provider`, `volume-backups`.
 
@@ -84,9 +79,6 @@ $ npx --yes @dokploy/cli@0.30.6 server --help
 ...
   with-sshkey [options]              server withSSHKey
 ```
-
-There's no third rule that covers both of these reliably. Read the method off `--help`;
-don't derive it.
 
 ## Where the published docs are stale
 
@@ -112,10 +104,6 @@ its five resource names are wrong, not merely incomplete:
 Of the two documented groups left, `auth` is named correctly. `project`'s own documented
 commands (`create`, `info`, `list`) don't match 0.30.6 either: the resource has no `info`
 or `list` action; the equivalents are `one` and `all`.
-
-None of this is a criticism of trying to keep docs current against a CLI this size — it's
-the reason to check `--help` on the version actually installed rather than carry any
-enumeration, including this one, forward without re-checking it.
 
 ## All resource groups observed
 
@@ -157,14 +145,10 @@ discovering them, is `configuring-dokploy-enterprise`'s job:
 | `audit-log` | `all` | Organization audit trail |
 | `whitelabeling` | `get`, `get-public`, `reset`, `update` | Rebranding the panel |
 
-Existence of these groups is what this file verifies. Their behavior — what a valid
-license unlocks, what each SSO provider's setup requires — is documentation-derived and
-covered in `configuring-dokploy-enterprise`, not here; this plugin has no license to run
-them against a live instance.
+Only the existence of these groups was observed. What a license unlocks is covered, from the
+docs, in `configuring-dokploy-enterprise`.
 
 ## Reading a resource's own help
 
-`dokploy <resource> --help` is the discovery step this whole file is a snapshot of.
-Running it against any resource not listed above, or against this same list on a later
-CLI version, is the way to confirm an action name before scripting it — not this
-reference, once the installed version has moved past 0.30.6.
+This file is a snapshot of 0.30.6. On any other version, confirm a resource or action name
+with `dokploy <resource> --help` before scripting it.

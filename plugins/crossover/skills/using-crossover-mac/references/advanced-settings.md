@@ -1,8 +1,6 @@
 # Advanced Settings by CrossOver version
 
-Source: the three KB pages below, fetched 2026-10-17. Descriptions are quoted from them. The pages document UI toggles only. They name **no** environment variable, `cxbottle.conf` key, or `defaults` key, and **no** default graphics backend. Do not supply any of those from memory. To learn what a toggle wrote, diff `cxbottle.conf` before and after changing it.
-
-Find the version first: `defaults read /Applications/CrossOver.app/Contents/Info.plist CFBundleShortVersionString`.
+Source: the three KB pages below, fetched 2026-10-17. Descriptions are quoted from them. The pages document UI toggles only. They name **no** environment variable, `cxbottle.conf` key, or `defaults` key, and **no** default graphics backend. Do not supply any of those from memory. To learn what a toggle wrote, copy `cxbottle.conf`, change the setting, and diff the two files.
 
 Advanced Settings are per bottle. In 25 and later, each graphics option is "used for all applications installed in the bottle", which is one more reason to keep one application per bottle.
 

@@ -24,10 +24,6 @@ never states the distinction directly:
 | Contains | `dokploy-postgres` (Dokploy's own metadata DB) + `/etc/dokploy`, zipped | A `pg_dump`/`mysqldump`/etc. export |
 | Restoring it | Replaces the whole installation | Restores into one named database |
 
-Reading "Backups" in a project's Backup tab and assuming it covers the panel itself — or
-the reverse — is the mistake this table exists to prevent. They are independent: having
-one configured says nothing about the other.
-
 A third mechanism, **volume backups**, covers what neither of these reaches: a service
 with no database at all, or one using SQLite inside a Docker volume. It backs up a named
 volume directly rather than a database or the panel — see [Volume
@@ -132,7 +128,5 @@ anything is scheduled against it.
 
 The Production Hardening Guide states this plainly: "A backup you haven't restored isn't
 a backup" — and recommends scheduling a periodic restore drill as the evidence that
-actually matters, not the backup schedule itself. That control, and the rest of the
-25-control checklist it belongs to, is `hardening-dokploy`'s territory; it is named here
-because a restore drill is the direct answer to "should I trust this backup" for any of
-the three backup types above.
+actually matters, not the backup schedule itself. This applies to all three backup types
+above. The rest of that guide's 25-control checklist is in `hardening-dokploy`.

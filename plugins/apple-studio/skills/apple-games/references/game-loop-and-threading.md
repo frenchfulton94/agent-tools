@@ -13,10 +13,8 @@ Contents:
 - os_workgroup: what a game can create
 - Thermal state, Low Power Mode, and sustained performance
 - Game Mode on macOS
-- Full screen, the Dock, and the cursor
+- Full screen and the Dock
 - Pausing, backgrounding, and launch
-- Classic pitfalls
-- Where else to look
 
 Scope: *what drives the frame, on which thread, at which priority, and how the
 game reacts to the system around it*. The GPU half of the frame (queue,
@@ -25,8 +23,10 @@ allocators, argument tables, the frames-in-flight wait, commit) is
 present, and the `CAMetalDisplayLink` delegate and render-thread mechanics are
 `apple-metal/references/display-and-upscaling.md`. This file decides which
 driver to use and where the simulation sits around that code; it does not
-repeat it. Controller and mouse input are `input.md`; audio threads are
-`audio-and-haptics.md`; HIG rules for full screen are `game-design.md`.
+repeat it. Controller and mouse input, and hiding or capturing the cursor, are
+`input.md`; audio threads are `audio-and-haptics.md`; HIG rules for full screen
+are `game-design.md`. General AppKit windows and menus are `apple-macos`, and
+actor isolation in general is `swift-concurrency`.
 
 ## Choosing the loop driver
 
@@ -158,7 +158,7 @@ buys:
   Verify it in the Metal HUD (`apple-metal/references/display-and-upscaling.md`).
 - **Resize.** `windowDidResize(_:)` fires on every resize, including the one
   `toggleFullScreen(_:)` causes. Set `drawableSize` there (snippet in "Full
-  screen, the Dock, and the cursor").
+  screen and the Dock").
 - **Keys.** The article adds an empty `keyDown(with:)` override to the
   `NSWindow` subclass, so AppKit does not consume key events that Game
   Controller should receive. Details in `input.md`.
@@ -750,7 +750,7 @@ rates. The documentation for opting in has moved, and Xcode has not caught up:
 <true/>
 ```
 
-## Full screen, the Dock, and the cursor
+## Full screen and the Dock
 
 Mac full screen goes through the system: `toggleFullScreen(_:)`, the green
 button, the View menu item (action `toggleFullScreen:`, target `nil`), and
@@ -798,49 +798,6 @@ final class GameWindowDelegate: NSObject, NSWindowDelegate {
 #endif
 ```
 
-The cursor on the Mac (Game Controller's `GCMouse`, iPad pointer lock, and
-reading deltas are `input.md`):
-
-- **`NSCursor.hide()` and `unhide()` count.** Every `hide` needs a matching
-  `unhide`; two hides and one unhide leave it hidden. `hide` overrides
-  `setHiddenUntilMouseMoves(_:)`, and countering that call with `unhide` is
-  undefined.
-- **Mouse look.** `CGAssociateMouseAndMouseCursorPosition(0)` disconnects the
-  cursor from the mouse while the app is frontmost. Events then report a
-  constant location and carry X and Y deltas.
-- **Release on pause.** Reconnect and unhide when the game pauses, opens a menu,
-  or loses focus, so the player gets the cursor back.
-- **Regions.** An `NSTrackingArea` on the game view gives entered, exited, and
-  cursor-update events, to show the system cursor over a HUD and hide it over
-  play.
-
-```swift
-#if os(macOS)
-import AppKit
-import CoreGraphics
-
-/// Mouse-look capture: hide and disconnect together, restore together.
-@MainActor
-final class CursorCapture {
-    private(set) var isCaptured = false
-
-    func capture() {
-        guard !isCaptured else { return }       // keep hide and unhide balanced
-        NSCursor.hide()
-        _ = CGAssociateMouseAndMouseCursorPosition(0)
-        isCaptured = true
-    }
-
-    func release() {
-        guard isCaptured else { return }
-        _ = CGAssociateMouseAndMouseCursorPosition(1)
-        NSCursor.unhide()
-        isCaptured = false
-    }
-}
-#endif
-```
-
 ## Pausing, backgrounding, and launch
 
 - **Pause automatically when the player switches away**, and resume where they
@@ -863,51 +820,3 @@ final class CursorCapture {
 - **Saving when backgrounded** goes inside
   `beginBackgroundTask(withName:expirationHandler:)` and always ends with
   `endBackgroundTask(_:)`; an unended task gets the app terminated.
-
-## Classic pitfalls
-
-- Copying `CVDisplayLink` code from Apple's custom-view or Accelerate cube
-  samples. It is deprecated, and the cube sample's fixed per-tick increment ties
-  game speed to the refresh rate.
-- Calling `CADisplayLink(target:selector:)` on the Mac. It is unavailable there;
-  use `NSView.displayLink(target:selector:)`.
-- Never invalidating a display link. It retains its target.
-- Adding a main-thread link for `.default` only, so the game freezes during a
-  live resize.
-- Driving the sim from `timestamp` instead of `targetTimestamp`, or from a
-  nominal 60 or 120 Hz.
-- An uncapped catch-up loop: one long stall becomes a spiral of sim steps.
-- Treating `mach_absolute_time()` ticks as nanoseconds. On native Apple silicon
-  they are 41.67 ns each.
-- Shipping an iPhone game without `CADisableMinimumFrameDurationOnPhone`, so it
-  never exceeds 60 Hz.
-- Starting a render `Thread` without setting its QoS. It runs at `.default`.
-- Mixing priority 45 with QoS, or checking QoS with `pthread_getschedparam`.
-- Running the frame loop in a Swift `Task`.
-- Expecting an interval workgroup for the render loop. Only audio has them.
-- Joining sim or job threads to the audio device's workgroup.
-- Reading `hw.perflevels`. The key is `hw.nperflevels`.
-- Setting `INFOPLIST_KEY_GCSupportsGameMode` and expecting `LSSupportsGameMode`.
-- Registering for `thermalStateDidChangeNotification` before reading
-  `thermalState`.
-- Adding `hideDock` to options that already hold `autoHideDock`.
-- Unbalanced `NSCursor.hide()` calls, or a captured cursor left captured on
-  pause.
-- Resizing render targets during an interactive iPad resize.
-
-## Where else to look
-
-- `apple-metal/references/command-model.md`: the GPU frame this loop feeds,
-  frames in flight, commit feedback errors.
-- `apple-metal/references/display-and-upscaling.md`: `CAMetalDisplayLink` and
-  the render thread, drawables, present, direct-to-display, HDR headroom.
-- `apple-metal/references/gpu-debugging-and-profiling.md`: the Metal HUD (Game
-  Mode, thermal state, refresh rate) and the Game Performance template.
-- `input.md`: Game Controller input queues per sim step, `GCMouse`, pointer
-  lock, AppKit key events.
-- `audio-and-haptics.md`: audio workgroups, real-time audio threads, PHASE
-  manual update.
-- `game-design.md`: the HIG's full-screen and pause rules for games.
-- `apple-performance`: CPU profiling, hangs, and hitches outside the game loop.
-- `swift-concurrency`: actor isolation and priority inversion in general.
-- `apple-macos`: general AppKit windows, menus, and restoration.

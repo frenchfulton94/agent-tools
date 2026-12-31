@@ -17,7 +17,6 @@ Contents:
 - Analyzing the performance of your shipping app
 - Foundation Models profiling
 - Diagnosing before you open Instruments
-- Classic pitfalls
 - Where else to look
 
 Scope: *why is the code slow and how do you measure it*. Whether the app builds, tests, or
@@ -45,7 +44,7 @@ prior baseline is not evidence — it's a guess with a decimal point.
 
 ## Choosing an Instruments template for a symptom
 
-Verified against this machine's Instruments 27 (`xcrun xctrace list templates`, Xcode 27.1).
+Template names are from `xcrun xctrace list templates` on Xcode 27.1.
 
 | Symptom | Template | Notes |
 |---|---|---|
@@ -71,19 +70,18 @@ Verified against this machine's Instruments 27 (`xcrun xctrace list templates`, 
 its template chooser; pick a template, **Choose**, confirm the target, click **Record**.
 Reproduce the symptom, click **Stop**.
 
-**`xctrace` — real, and verified by execution** against a Release build of the
-StudioFixture fixture app on this machine, producing a working `.trace` bundle:
+**`xctrace`**, run against a Release build, producing a working `.trace` bundle:
 
 ```bash
 xcrun xctrace record --template 'Time Profiler' --time-limit 5s \
   --output out.trace --launch -- /path/to/YourApp.app
 ```
 
-Other real, help-verified forms (`xcrun xctrace help record`): `--attach <pid|name>` for a
-process already running, `--all-processes` for a system-wide capture, `--device <name|UDID>`
-for another Mac or connected device.
+Other forms (`xcrun xctrace help record`): `--attach <pid|name>` for a process already
+running, `--all-processes` for a system-wide capture, `--device <name|UDID>` for another Mac
+or connected device.
 
-Three things observed on this machine (Xcode 27.1). In each case,
+Three things observed with Xcode 27.1. In each case,
 `xctrace export --input out.trace --toc` is the check:
 
 - **The exit status of `record` reports how the target ended, not whether the
@@ -111,8 +109,8 @@ both. `xctrace symbolicate --input in.trace --output out.trace --dsym Path.dSYM`
 (exact form from `xctrace help symbolicate`) resymbolicates a trace against dSYMs. None of
 the analysis below — reading a call tree, the Heaviest Stack Trace, setting an inspection
 range, Charge/Prune/Flatten — has a CLI form; those are Instruments-window interactions
-only, so don't invent a flag for any of them. What a script can do is read the exported
-tables itself: see "Finding the function that makes a tick slow."
+only. What a script can do is read the exported tables itself: see "Finding the function
+that makes a tick slow."
 
 ## Reading call trees
 
@@ -137,9 +135,11 @@ boilerplate every time.
 view of the whole tree: from the root, it recursively picks the heaviest child at each
 level (constrained to pass through your current selection, if any). Collapsed by default
 to frames where CPU usage changed significantly between parent and child — click the
-top-right button to expand every frame. Default-colored frames are symbolicated from your
-own code; gray frames are unattributed system/library code. Hover a colored frame for
-file/line and click through to Xcode.
+top-right button to expand every frame before concluding nothing else is relevant.
+Default-colored frames are symbolicated from your own code; gray frames are unattributed
+system/library code, or your own code with its dSYMs not loaded, so load dSYMs before
+attributing cost to a caller. Hover a colored frame for file/line and click through to
+Xcode.
 
 Two more tools once you have a candidate frame: **Charge / Prune / Flatten**
 (Control-click a symbol) — Charge folds a function's cost into its callers while removing
@@ -474,28 +474,6 @@ overhead can leak into a profile if you attach to an app Xcode already launched;
 Diagnostics**, when you need a clean trace. Fixing what it reports (QoS mismatches,
 `dispatch_semaphore_wait` misuse) is `swift-concurrency` material — this is only the early
 warning telling you to go look.
-
-## Classic pitfalls
-
-- **Profiling a Debug build.** Optimizations off, extra runtime checks on — timings and
-  even which functions appear can differ from what ships. Always **Product > Profile**.
-- **Trusting the simulator for timing questions.** Fine for correctness, wrong for speed.
-- **No baseline.** One trace shows what happened once, not whether a change helped.
-- **Changing more than one variable between measurements** — a delta then tells you
-  nothing about which change mattered.
-- **Reading `xctrace record`'s exit status, or its completion lines, as the target's
-  result.** 0 and 54 report the target's exit, and a time-limit kill under Metal System
-  Trace also gave 54. A recording that failed exited 2 and still saved a bundle. Read the launched `<process>`
-  element in the toc (see "Capturing a trace").
-- **Assuming `--launch` profiled the exact binary you pointed at.** LaunchServices resolves
-  by bundle ID and can silently substitute another registered build — verify with `xctrace
-  export --toc` (see above).
-- **Reading the collapsed Heaviest Stack Trace as the whole story** — expand to all frames
-  before concluding nothing else is relevant.
-- **Ignoring gray, unsymbolicated frames** instead of loading dSYMs — you may be
-  attributing cost to the wrong caller entirely.
-- **Recording under thermal pressure or background CPU load** — the trace faithfully shows
-  a real bottleneck, just not the one users see under normal conditions.
 
 ## Where else to look
 

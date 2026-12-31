@@ -10,15 +10,13 @@ should start from "who legitimately owns this data and when is it read/written,"
 `@preconcurrency`, and `nonisolated(unsafe)` as documented last resorts for code you cannot
 redesign (usually a boundary with unmigrated/C code, or a type genuinely protected by external
 synchronization) — not as the first thing you reach for. Reaching for them first converts a
-compile-time proof into an unverified promise, and the promise is usually wrong (Modern
-Concurrency, ch. 8).
+compile-time proof into an unverified promise, and the promise is usually wrong.
 
 Also reframe the mental model itself: strict concurrency checking is a static proof over
 *isolation domains*, not a runtime property of *threads*. Two calls can be "on the same thread"
 by coincidence and still be a Sendable violation, and two calls can hop threads constantly while
-being fully safe, because they never share unprotected mutable state at the same time (Swift
-Concurrency by Example, ch. 1). Debug by asking "which isolation domain owns this," never
-"which thread is this running on."
+being fully safe, because they never share unprotected mutable state at the same time. Debug by
+asking "which isolation domain owns this," never "which thread is this running on."
 
 ## Isolation domains: the three buckets
 
@@ -30,19 +28,15 @@ Every declaration falls into exactly one of:
 - **Global-actor-isolated** — isolated to a singleton actor like `MainActor` or a custom
   `@globalActor`, identified by type rather than instance.
 
-This three-way split (non-isolated / actor-instance-isolated / global-actor-isolated) is exactly
-how the current Swift concurrency model itself describes isolation — it's not a simplification,
-it's the actual vocabulary the compiler's isolation checker uses (The Swift Programming Language,
-"Concurrency").
-
 **Non-isolated async functions are a special case worth knowing precisely.** Historically
 (SE-0338), a `nonisolated` **async** function unconditionally hopped off the caller's actor to run
 on a generic executor — unlike a `nonisolated` **synchronous** function, which just keeps running
 wherever it was called from. That asymmetry meant an innocuous `await someHelper()` from inside an
-actor was a real, silent isolation-boundary crossing. SE-0461 corrects this: a plain `nonisolated`
-async function now defaults to running on the *caller's* actor (`nonisolated(nonsending)`),
-matching non-isolated synchronous semantics; the old always-switch-off behavior is still available
-explicitly as `@concurrent`, for work that genuinely needs to guarantee off-actor execution
+actor was a real, silent isolation-boundary crossing. **That is still the default in Swift 6 mode.**
+SE-0461 changes it only where the `NonisolatedNonsendingByDefault` upcoming feature is on: there, a
+plain `nonisolated` async function runs on the *caller's* actor, matching non-isolated synchronous
+semantics. In either mode, `nonisolated(nonsending)` asks for the caller's actor explicitly, and
+`@concurrent` asks for the switch, for work that genuinely needs to guarantee off-actor execution
 (CPU-bound work you don't want serialized behind actor calls). When diagnosing an isolation error
 around a call into a `nonisolated` async function, check which of the two the target actually
 compiles under before assuming the old blanket hop-off.
@@ -52,25 +46,23 @@ compiles under before assuming the old blanket hop-off.
 An actor serializes access to its own stored state via a runtime-managed serial executor.
 Code *inside* an actor's own methods can read/write that state synchronously. Code from
 *outside* must `await`, because the call becomes an asynchronous message send that may need
-to wait its turn (Modern Concurrency, ch. 8; Swift Concurrency by Example, ch. 5).
+to wait its turn.
 
 Rule of thumb: if the code could legally say `self`, it doesn't need `await`; if it's calling in from
-outside the actor's own scope, it does — even for a synchronous method (Swift Concurrency by
-Example, ch. 5).
+outside the actor's own scope, it does — even for a synchronous method.
 
 Constants (`let` properties) are exempt from isolation — they're inherently race-free and
-readable without `await` from anywhere (Swift Concurrency by Example, ch. 5).
+readable without `await` from anywhere.
 
-Actors do not support inheritance, `final`, or `override` — design actor hierarchies around
-composition and protocols, not subclassing (Swift Concurrency by Example, ch. 5).
+Actors do not support inheritance or `override` (`final` compiles but adds nothing) — design actor hierarchies around
+composition and protocols, not subclassing.
 
 ## nonisolated and isolated parameters
 
 `nonisolated` opts a method (or computed property) *out* of actor isolation. Use it when a
 member provably touches no protected mutable state — a pure function, or one that only reads
 constants. This is a real, meaningful signal to the compiler and to future readers: "this code
-has nothing to protect," not "stop bothering me" (Modern Concurrency, ch. 8; Swift Concurrency
-by Example, ch. 5).
+has nothing to protect," not "stop bothering me".
 
 - `nonisolated` stored properties are allowed, not just methods and computed properties. An
   actor's own `nonisolated let` constant has been synchronously accessible from any module
@@ -89,15 +81,15 @@ by Example, ch. 5).
 The inverse tool is an `isolated` parameter: a free function that takes `isolated SomeActor`
 gets synchronous, `self`-like access to that actor's state for the duration of the call, at the cost
 of the whole function becoming a suspension point (call it with `await`) even though it isn't
-`async` (Swift Concurrency by Example, ch. 5). Use this pattern instead of scattering ad hoc
-`await MainActor.run { ... }`/`await someActor.doThing()` calls when a function's entire job is
-to operate on one actor's data.
+`async`. Use this pattern instead of scattering ad hoc
+`await MainActor.run { ... }`/`await someActor.doThing()` calls when a function's entire job is to
+operate on one actor's data.
 
 ## Reentrancy: the classic actor bug
 
 Actors are not naive mutexes. Every `await` inside an actor method is a suspension point where
 the actor can interleave and run a *different* call to itself before resuming the first — this is
-reentrancy, and it's intentional, not a bug (Swift Concurrency by Example, ch. 5).
+reentrancy, and it's intentional, not a bug.
 
 The failure mode: check an invariant, `await` something, then act on state assumed unchanged —
 but another call ran to completion in between and invalidated it (classic instance: checking a
@@ -110,7 +102,7 @@ same method — re-check invariants after resuming, or restructure so all mutati
 
 `Sendable` marks a type as safe to move into a different isolation domain. It's a marker
 protocol with no requirements — you're vouching, and the compiler enforces the vouch
-structurally wherever it can (Modern Concurrency, ch. 8).
+structurally wherever it can.
 
 Conformance rules that matter for design decisions:
 - A value type is **implicitly** Sendable when every stored property is Sendable — but that
@@ -129,28 +121,26 @@ Conformance rules that matter for design decisions:
 
 `@Sendable` (the closure attribute) is the same contract applied to a closure value — required
 wherever a closure might run in a different isolation domain than where it was formed, e.g. task
-group child closures and `Task.init`'s operation closure (Modern Concurrency, ch. 8).
+group child closures and `Task.init`'s operation closure.
 
 ## Global actors and @MainActor
 
 `@MainActor` is a `GlobalActor` — a singleton actor addressable by *type*, not instance, because
-there's only ever one (Modern Concurrency, ch. 9; Swift Concurrency by Example, ch. 5). Its
-isolation domain is "the UI," and it serializes onto the main thread.
+there's only ever one. Its isolation domain is "the UI," and it serializes onto the main thread.
 
 You can define your own with `@globalActor`: the type must satisfy `GlobalActor` by exposing a
 static `shared` instance, and any declaration or whole type annotated `@YourActor` runs on
-that actor's executor (Modern Concurrency, ch. 9). This is the right tool for app-wide singleton
-state that isn't the UI — a database layer, a persistent cache, an auth-status store — where you'd
-otherwise be threading a dependency through the whole app just to keep access serialized.
+that actor's executor. This is the right tool for app-wide singleton state that isn't the UI — a
+database layer, a persistent cache, an auth-status store — where you'd otherwise be threading a
+dependency through the whole app just to keep access serialized.
 
 Design guidance for choosing a global actor vs. a plain actor vs. `@MainActor`:
 - If it's UI state, it's `@MainActor` — don't invent a parallel actor for it (SwiftUI-observable
   models should generally be `@MainActor`-isolated even though `View` bodies already run on
-  the main actor, because your model's own async work still needs a home) (Swift Concurrency
-  by Example, ch. 5).
+  the main actor, because your model's own async work still needs a home).
 - If several otherwise-unrelated types need to share one synchronized silo and injecting an
   actor instance everywhere is impractical, a custom global actor groups them without an
-  explicit dependency graph (Modern Concurrency, ch. 9).
+  explicit dependency graph.
 - If it's local to one owner and doesn't need app-wide singleton access, prefer a plain actor
   instance — global actors are a bigger, harder-to-undo commitment.
 
@@ -248,8 +238,9 @@ before reaching for an escape hatch:
   `Sendable` properties stay accessible (SE-0327). Keep a synchronous actor init to straight-line
   property assignment; reach for an `async` init if it needs to call the actor's own isolated
   methods.
-- `deinit` is **always** non-isolated, regardless of the type's isolation — there is no way to
-  `await` inside a `deinit`. If cleanup needs actor-isolated work, spin an unstructured `Task`
+- `deinit` is non-isolated by default, whatever the type's isolation, and cannot `await`. To touch
+  isolated state synchronously, declare it `isolated deinit` (Swift 6.2). If cleanup needs `await`,
+  spin an unstructured `Task`
   from `deinit`, but never capture `self` in it — a deinitializing instance whose lifetime gets
   extended by a captured `self` will crash at runtime. Capture only the specific values you need
   (e.g. `Task { [store] in await store.cleanup() }`).
@@ -260,15 +251,14 @@ Strict concurrency checking is a compile-time proof; it has nothing to say about
 inside code you've told it to stop checking (`@unchecked Sendable`, `nonisolated(unsafe)`,
 `@preconcurrency`-bridged code, or any manual lock/queue synchronization). For that code, use
 Xcode's Thread Sanitizer (TSan) as a runtime check — it instruments builds to catch actual
-concurrent unsynchronized access to the same memory (Concurrency by Tutorials, ch. 12).
+concurrent unsynchronized access to the same memory.
 
 Two properties worth remembering when triaging: TSan is *runtime* analysis, so a race that never
 actually occurs during your test run won't be flagged even though it's still latent; and it
 carries a real slowdown (roughly 2–20x CPU, 5–10x memory), so it's a targeted diagnostic pass, not
-something left on for every debug build (Concurrency by Tutorials, ch. 12). It only works on a
-64-bit macOS build or Simulator run, not a physical iOS/iPadOS/tvOS/watchOS/visionOS device.
-Enable per-scheme (Edit Scheme → Diagnostics → Thread Sanitizer) or `-enableThreadSanitizer YES`
-for `xcodebuild`.
+something left on for every debug build. It only works on a 64-bit macOS build or Simulator run, not
+a physical iOS/iPadOS/tvOS/watchOS/visionOS device. Enable per-scheme (Edit Scheme → Diagnostics →
+Thread Sanitizer) or `-enableThreadSanitizer YES` for `xcodebuild`.
 
 Practical use in a strict-concurrency codebase: run TSan specifically against code paths that use
 an escape hatch. If the static checker has been told to trust a type or declaration, TSan is your

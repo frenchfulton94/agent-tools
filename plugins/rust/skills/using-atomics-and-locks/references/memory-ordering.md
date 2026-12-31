@@ -130,7 +130,7 @@ Rust has no `Ordering::Consume`. In C++ it orders only operations that depend on
 
 ## Measured litmus tests
 
-rustc 1.97.1, `--release`, Apple M4 Pro (aarch64-apple-darwin, whose baseline CPU is apple-m1 with LSE and RCPC). Source in the verification scratch directory, not shipped. These show that the wrong orderings fail on real hardware. A run with zero failures proves nothing.
+rustc 1.97.1, `--release`, Apple M4 Pro (aarch64-apple-darwin, whose baseline CPU is apple-m1 with LSE and RCPC). These show that the wrong orderings fail on real hardware. A run with zero failures proves nothing.
 
 | Test | Wrong ordering | Result | Correct ordering | Result |
 |---|---|---|---|---|

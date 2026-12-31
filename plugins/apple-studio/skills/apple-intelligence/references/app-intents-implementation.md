@@ -6,9 +6,8 @@
 Scope: the Siri / Spotlight / Apple Intelligence discovery path. Adoption judgment
 ("should this be an intent at all") lives in
 `apple-frameworks/references/primers/app-intents.md` — this file is implementation
-only. Widgets/Controls/Live Activities, App schema domains, visual intelligence,
-hardware interactions, and Focus are each their own live-docs child topic, deferred to
-a future phase; any mention below is a pointer, not coverage.
+only. The last section lists the App Intents topics this file does not cover, and where
+to read about them.
 
 ## The shape of a well-formed intent
 
@@ -34,13 +33,10 @@ struct OrderAlbum: AppIntent {
 
 `isDiscoverable` (default `true`) gates Siri/Spotlight/Shortcuts visibility; App
 Shortcuts require it `true`. `allowedExecutionTargets` restricts which process runs the
-intent (`.main`, `.appIntentsExtension`, `.widgetKitExtension`) — documented at the
-27.0-beta tier and confirmed present in the Xcode 27 beta SDK used to verify this file,
-alongside `EntityCollection`, `IndexedEntityQuery`, and `AppIntentsTesting` below; treat
-every "27.0 BETA" tag as a check-your-toolchain flag, not a guarantee — the live docs
-have independently been caught describing symbols the shipped SDK lacks. Keep
-`perform()` a thin adapter over logic you'd test independently; wire in app services
-with `@Dependency`, registered via `AppDependencyManager.shared.add(dependency:)`.
+intent (`.main`, `.appIntentsExtension`, `.widgetKitExtension`). It needs OS 27.0, as do
+`EntityCollection`, `IndexedEntityQuery`, and `AppIntentsTesting` below. Keep `perform()` a thin adapter over logic you'd test
+independently; wire in app services with `@Dependency`, registered via
+`AppDependencyManager.shared.add(dependency:)`.
 
 ## Parameters and results
 
@@ -69,8 +65,8 @@ what's spoken with no screen present (AirPods, CarPlay); write it to stand alone
   `ProgressReportingIntent.progress` regularly or the system ends the extension early.
 - **`CancellableIntent`** gives cleanup time on cancellation via
   `withIntentCancellationHandler(operation:onCancel:)`, whose `onCancel` receives a
-  reason (`.timeout`, `.userCancelled`) — see Classic Pitfalls below for a verified
-  type-checking trap inside this closure.
+  reason (`.timeout`, `.userCancelled`). `.result(...)` fails to type-check two closures
+  deep, as it is inside this handler; spell it `IntentResultContainer.result(...)`.
 - **`UndoableIntent`** adds `undo()`, reversing `perform()` with the same parameters —
   what offers a system Undo affordance.
 - **`PredictableIntent`** supplies `predictionConfiguration` so suggestion surfaces
@@ -87,9 +83,9 @@ typechecking a minimal entity without it). Properties get `@Property`
 want archived eagerly). Hard limit: **10 MB** per instance including child properties.
 
 `Identifiable` only guarantees uniqueness *on one device*; if a Siri conversation
-continues elsewhere and a locally-generated `id` won't resolve there. Adopt
-`SyncableEntity` (a stable `id`, or `SyncableEntityIdentifier<Local, Stable>` when
-local and stable IDs differ) to mark which form is safe cross-device.
+continues elsewhere, a locally generated `id` won't resolve there. Adopt
+`SyncableEntity` (a stable `id`, or `SyncableEntityIdentifier<Local, Stable>` when local
+and stable IDs differ) to mark which form is safe cross-device.
 
 ## Queries — where most implementations actually break
 
@@ -159,17 +155,14 @@ struct MyShortcuts: AppShortcutsProvider {
 
 `\(.applicationName)` is `AppShortcutPhraseToken.applicationName`, interpolated because
 `AppShortcutPhrase` conforms to `ExpressibleByStringInterpolation` — verified compiling
-against the current SDK. **Include it in every phrase**, but as a
-convention rather than a verified hard rule: no fetched page states it as a
-requirement, `AppShortcutPhraseToken`'s own abstract uses permissive wording
-("Dynamic values you can include"), and every documented example nonetheless has
-one. Treat a phrase without an app token as untested ground, not as a build error
-waiting to happen. The wrapped intent must have
+against the current SDK. **Include it in every phrase.** Every documented example has
+one, although no page states it as a requirement, so a phrase without it is untested
+ground rather than a known build error. The wrapped intent must have
 `isDiscoverable == true`; the primer covers the ML-training data-disclosure that comes
-with shipping any App Shortcut. Shortcuts appear, with no registration, in the
-Shortcuts app's Action Library, Spotlight suggestions as phrases are typed, Siri
-Suggestions, and the Action button; `SiriTipView`/`ShortcutsLink` surface them from your
-own UI too, but aren't required for the above.
+with shipping any App Shortcut. Shortcuts appear, with no registration, in the Shortcuts
+app's Action Library, Spotlight suggestions as phrases are typed, Siri Suggestions, and
+the Action button; `SiriTipView`/`ShortcutsLink` surface them from your own UI too, but
+aren't required for the above.
 
 ## Donations, Spotlight, and discovery: why nobody can find your intent
 
@@ -194,13 +187,13 @@ A correct intent with nothing telling the system it matters is the common
 
 Apple Intelligence/Siri AI consume exactly the `AppIntent`/`AppEntity`/`AppEnum`
 surface above — there's no separate "turn on Apple Intelligence" API. Three
-multipliers matter beyond basic conformance: an **app schema** (deferred here) tells
+multipliers matter beyond basic conformance: an **app schema** (not covered here) tells
 the model what an intent/entity structurally *means*; **`Transferable`** conformance
 (`FileRepresentation`/`DataRepresentation`/`ValueRepresentation`, the last via
 `IntentValueRepresentation` for file-less types like a `PlaceDescriptor`) lets a
-cross-app Shortcut or Siri request hand your entity to another app; onscreen
-annotation (above) resolves pronouns. None of this overlaps Foundation Models directly
-— `perform()` can call a `LanguageModelSession` (`foundation-models-sessions.md`) to
+cross-app Shortcut or Siri request hand your entity to another app; onscreen annotation
+(above) resolves pronouns. None of this overlaps Foundation Models directly —
+`perform()` can call a `LanguageModelSession` (`foundation-models-sessions.md`) to
 generate a response, but that's your code's choice, not something App Intents wires up.
 
 ## The App Intents extension target, and errors
@@ -242,7 +235,7 @@ summary *reads* naturally or that Siri maps varied phrasing to the right intent 
 those still need a manual Shortcuts-app pass and end-to-end Siri testing with filler
 words and a voice-only pass. Cumulative gates, not alternatives.
 
-## Classic pitfalls
+## Diagnosing an intent that doesn't show up or match
 
 - **Intent never appears anywhere.** Check in order: `isDiscoverable` flipped false; no
   `AppShortcutsProvider` entry; zero donations.
@@ -250,18 +243,11 @@ words and a voice-only pass. Cumulative gates, not alternatives.
   input shape (identifier vs. name vs. property filter — see Queries above).
 - **Phrases that don't match.** Missing an app-identifying token, or phrasing nobody
   would say — test with filler words and reordering, not the literal string.
-- **Summary/phrasing fine in code, wrong in Shortcuts/Siri.** Only a real Shortcuts-app
-  or end-to-end Siri pass catches this; no unit test substitutes.
-- **`AppEntity` compiles but isn't reachable.** Missing `typeDisplayRepresentation` is a
-  compile error; an identifier-only `defaultQuery` is not, and just makes the entity
-  unfindable by name. **`.result(...)` fails to type-check** two closures deep (e.g.
-  inside `withIntentCancellationHandler`) — spell it `IntentResultContainer.result(...)`.
-- **Donating intents Siri/Shortcuts itself triggered** distorts future predictions.
 
-## Deferred to a future phase (pointers only)
+## Not covered here
 
-Widgets/Live Activities/Controls (see the `widgetkit`/`activitykit` primers meanwhile),
-App schema domains (the `@AppIntent(schema:)`/`@AppEntity(schema:)` macro surface),
-visual intelligence (`IntentValueQuery` against `SemanticContentDescriptor`), hardware
-interactions/Action button, and Focus — each its own child page under `AppIntents` in
-the live docs.
+Widgets/Live Activities/Controls (see `apple-frameworks`'s `widgetkit`/`activitykit`
+primers), App schema domains (the `@AppIntent(schema:)`/`@AppEntity(schema:)` macro
+surface), visual intelligence (`IntentValueQuery` against `SemanticContentDescriptor`),
+hardware interactions/Action button, and Focus — each its own child page under
+`AppIntents` in the live docs.

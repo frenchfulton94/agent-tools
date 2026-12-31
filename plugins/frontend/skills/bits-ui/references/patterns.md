@@ -4,6 +4,13 @@ Distilled from `child-snippet`, `ref`, `state-management`, `styling`, and
 `transitions` at `https://bits-ui.com/docs/<page>/llms.txt`. Fetch the live
 page if you need something beyond what's here.
 
+## Contents
+
+- [Render delegation: the `child` snippet](#render-delegation-the-child-snippet)
+- [The `ref` prop](#the-ref-prop)
+- [State management](#state-management)
+- [Styling](#styling), including [Svelte transitions via `forceMount`](#svelte-transitions-via-forcemount)
+
 ## Render delegation: the `child` snippet
 
 By default, a part like `Accordion.Trigger` renders a plain element (a

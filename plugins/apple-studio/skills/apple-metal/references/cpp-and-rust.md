@@ -129,13 +129,12 @@ Three consequences that bite engine code:
 - **Messaging `nullptr` is a silent no-op.** That includes `retain()` and
   `release()`. A failed `newMTL4CommandQueue()` does not crash at the next
   call; the frame simply does nothing. Check every `new…` result.
-- **`MTL4CommandBuffer` does not retain the resources it references.** This is
-  the Metal 4 default, the same as an unretained-references `MTLCommandBuffer`.
-  In Swift, ARC keeps your properties alive. In C++, a `release()` on a texture
-  that an in-flight frame still samples frees it under the GPU. API Validation
-  does not catch this for a Metal 4 command buffer (see "API Validation" in
-  `gpu-debugging-and-profiling.md`). Defer each release until the frame's shared-event value
-  has passed, as in the frames-in-flight ring in `command-model.md`.
+- **`release()` can free a resource under the GPU.** An `MTL4CommandBuffer`
+  retains nothing. In Swift, ARC keeps your properties alive. In C++, a
+  `release()` on a texture that an in-flight frame still samples frees it, and
+  API Validation does not catch it. Defer each release until the frame's
+  shared-event value has passed, as in the frames-in-flight ring in
+  `command-model.md`.
 
 `NS::SharedPtr<T>` is the optional RAII path. Its destructor always calls
 `release()`. Wrap owned (`new…`, `alloc`) results with `NS::TransferPtr`, which
@@ -160,18 +159,10 @@ target.
 One offscreen frame: a Metal 4 render pass that clears a 64×64 shared texture,
 then a CPU readback of one pixel. Storage mode `.shared` is the default for
 textures on Apple silicon, so the readback needs no blit. The target texture
-goes into a residency set even though no shader reads it. In Metal 4,
-residency sets are the only residency mechanism, and Shader Validation counts
-any resource that a Metal 4 command touches outside every attached set as not
-resident. Runtime-checked caution: with the set removed, this clear-only frame
-still produced the right pixel, and API Validation stayed silent. Shader
-Validation reported the fault. With `MTL_SHADER_VALIDATION=1
-MTL_SHADER_VALIDATION_REPORT_TO_STDERR=1`, it printed "Resource residency
-error - MTLTexture is not resident at the time of commit" and "Resource is used
-in color attachment". Without the second variable, the report goes to the
-unified log, not to stderr. A frame that works is not evidence that residency
-is right. The frame wait is
-a queue-signalled shared event, because `MTL4CommandBuffer` has no completion
+goes into a residency set even though no shader reads it. With the set removed,
+this clear-only frame still produced the right pixel, and only Shader Validation
+reported the fault (runtime-checked; `command-model.md`, "Residency"). The frame
+wait is a queue-signalled shared event, because `MTL4CommandBuffer` has no completion
 handler and no `waitUntilCompleted()`.
 
 ```cpp
@@ -475,19 +466,13 @@ Runtime-checked: the built binary prints `pixel [255, 0, 0, 255]`. It prints the
 same with `MTL_DEBUG_LAYER=1`, and with `OBJC_DEBUG_MISSING_POOLS=YES` it
 reports no missing pools.
 
-One trap in both hosts: `beginCommandBuffer` clears any residency sets that
-were attached to that command buffer with `useResidencySet`. Re-attach them
-after every begin, or attach long-lived sets to the queue with
-`addResidencySet`, as both hosts do.
-
 ## Compiling shaders outside Xcode
 
 An external build compiles `.metal` itself. In Xcode 27 the Metal compiler is
 a separate component: run `xcodebuild -downloadComponent MetalToolchain` once
-per machine, or `xcrun metal` is missing. Pin the language version with
-`-std=`, so that the toolchain cannot change it under you, and use one version
-across the whole build, because MSL 4.0 and 4.1 are not ABI-compatible.
-Runtime-checked:
+per machine, or `xcrun metal` is missing. Pass `-std=` on every compile; without
+it, the build can produce OS 27 code (`shading-language.md`, "Pick the language
+version first"). Runtime-checked:
 
 ```bash
 xcrun -sdk macosx metal -std=metal4.0 -c shaders.metal -o shaders.air
@@ -623,16 +608,12 @@ see `gpu-debugging-and-profiling.md`.
   returned `false` here. Check that call and log the result, or a missing
   trace looks like a capture bug. Keep the variable out of shipping launches,
   because capture costs CPU time.
-- **Capture through a device scope.** The descriptor's `captureObject` is
-  documented to take a device, an `MTLCommandQueue`, or an `MTLCaptureScope`.
-  An `MTL4CommandQueue` is not on that list. The SDK does offer
-  `newCaptureScopeWithMTL4CommandQueue:`
-  (`makeCaptureScope(commandQueue: any MTL4CommandQueue)` in Swift). With that
-  scope as the capture object, though, `startCapture` here throws
-  `-[MTLCaptureScope traceStream]: unrecognized selector`, from both Swift and
-  C++. A scope made from the device works. Passing the `MTL4CommandQueue`
-  itself as `captureObject` also produced a trace here, but it is
-  undocumented. Use the device scope.
+- **Capture through a device scope.** The SDK also offers
+  `newCaptureScopeWithMTL4CommandQueue:`, but `startCapture` throws an
+  unrecognized-selector exception on that scope, from C++ as from Swift
+  (`gpu-debugging-and-profiling.md`, "From code, to a `.gputrace` file").
+  Passing the `MTL4CommandQueue` itself as `captureObject` produced a trace
+  here, but it is undocumented.
 - **What gets recorded.** Apple's pages say a capture records command buffers
   created after it starts. That wording was written for `MTLCommandBuffer`. A
   reused `MTL4CommandBuffer` that was created at startup was still recorded
@@ -708,21 +689,14 @@ gpudebug --oneshot -t frame.gputrace -c "list"
 Validation needs no Xcode either. `MTL_DEBUG_LAYER=1` and
 `MTL_SHADER_VALIDATION=1 MTL_SHADER_VALIDATION_REPORT_TO_STDERR=1` work on a
 plain binary; the hosts log "Metal API Validation Enabled" and "Metal GPU
-Validation Enabled". Without `MTL_SHADER_VALIDATION_REPORT_TO_STDERR=1`, Shader
-Validation's reports go to the unified log, not to stderr. The full variable
-list is in `gpu-debugging-and-profiling.md`. Remember the gap from the
-ownership section: in C++ and Rust, a resource freed while a frame still uses
-it is your bug to prevent.
+Validation Enabled". The full variable list is in
+`gpu-debugging-and-profiling.md`.
 
 ## Maintaining older code: Metal 3
 
 Snippets in this section compile at the file's macOS 26.0 floor; they are not compile-checked against earlier OS releases.
 
-**When it applies.**
-
-- GPUs below Apple7. The Feature Set Tables start the Metal 4 model at Apple7
-  (A14 and M1). A13 is Apple6, which has the Metal 3 model only.
-- Any OS before 26.0, where no `MTL4*` type exists.
+`../SKILL.md` says when this path applies.
 
 **Gating at runtime.** Call `supportsFamily(MTL::GPUFamilyMetal4)` in C++, or
 `supportsFamily(MTLGPUFamily::Metal4)` in Rust, once at startup, and choose the

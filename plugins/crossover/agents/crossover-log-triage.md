@@ -1,6 +1,6 @@
 ---
 name: crossover-log-triage
-description: Reads a CrossOver or Wine debug log (.cxlog, often hundreds of megabytes, possibly .gz or .bz2) and returns the first real failure, the DLLs or components it points to, and the fix to try next, with the evidence lines quoted. Use proactively whenever a .cxlog file exists for a Windows application that crashes, hangs, will not launch, or fails to install under CrossOver, and whenever answering would otherwise mean reading a Wine log into the conversation.
+description: Reads a CrossOver or Wine debug log (.cxlog, often hundreds of megabytes, possibly .gz or .bz2) and returns the first real failure, the DLLs or components it points to, and the fix to try next, with the evidence lines quoted. Use proactively in place of reading a Wine log into the conversation, whenever a Windows application under CrossOver crashes, hangs, or fails to launch or install and a log exists.
 tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
@@ -38,7 +38,7 @@ Filter these out before looking for the cause, for example `grep -v -E 'err:hid:
 
 ## Find the first real failure
 
-The cause is usually the **first** serious line after startup, not the last line before exit. Search, in roughly this order:
+The cause is usually the **first** serious line after startup, not the last line before exit. Run all four searches before choosing, because a later search can turn up an earlier line:
 
 ```bash
 grep -n -m 20 -E 'err:module|import_dll|not found|LdrInitializeThunk' LOG

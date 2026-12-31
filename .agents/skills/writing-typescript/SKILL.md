@@ -1,6 +1,6 @@
 ---
 name: writing-typescript
-description: Chooses TypeScript compiler settings and type-level designs for new code — tsconfig and module resolution, strictness flags, API surface shape, and `satisfies` over annotations to preserve literal inference. Use when starting a TypeScript file, package, or project, when writing or reviewing a tsconfig.json, when choosing between interface/type/enum/union or between overloads and unions, when picking module and target settings, and when a config object, route table, or lookup map must be checked against a constraint without losing its specific types. Also use when the user asks for "a TypeScript setup", a starter config, or best practices for a new TS codebase, even if they don't name a compiler option. Not for routine authoring of a single function where no config or design decision is at stake.
+description: Chooses TypeScript compiler settings and type-level designs for new code. Use when starting a TypeScript file, package, or project; when writing or reviewing a tsconfig.json; when choosing between interface and type, enum and union, or overloads and a union parameter; and when a config object, route table, or lookup map must be checked against a constraint without losing its specific types. Not for routine authoring of a single function where no config or design decision is at stake.
 license: MIT
 ---
 
@@ -8,9 +8,8 @@ license: MIT
 
 Sourced from the TypeScript documentation through **TypeScript 6.0** and the 7.0 and 7.1
 release announcements. TypeScript 7 is the native compiler that `npm install typescript` now
-installs; it keeps 6.0's type checking and defaults. Where the docs contain advice from
-different eras, the newest release notes win — several tutorial pages still recommend options
-that 6.0 deprecates.
+installs; it keeps 6.0's type checking and defaults. Where the docs disagree, the newest
+release notes win, because several tutorial pages still recommend options that 6.0 deprecates.
 
 **Which version to install:** TypeScript 7, except in a Svelte or SvelteKit project. There, use
 the latest 6.x (`npm install -D typescript@6`): svelte-check's support for 7 is still
@@ -21,8 +20,8 @@ typescript-eslint 8 accepts TypeScript only up to 6.0, so it needs the side-by-s
 
 ## Start from the prescriptive baseline, not a minimal config
 
-The docs ship an opinionated default config (`release-notes/TypeScript 5.9.md`, "Minimal and
-Updated `tsc --init`"). Write this, adjusting the module block per environment below:
+This is the opinionated config that `tsc --init` has written since 5.9. Write it, adjusting the
+module settings per environment below:
 
 ```json5
 {
@@ -48,20 +47,18 @@ Updated `tsc --init`"). Write this, adjusting the module block per environment b
 }
 ```
 
-`strict: true` is not the maximum strictness setting. `noUncheckedIndexedAccess`,
-`exactOptionalPropertyTypes`, `noImplicitOverride`, `noPropertyAccessFromIndexSignature`,
-`noUnusedLocals`, and `noImplicitReturns` all default to `false` and are unaffected by
-`strict` (`project-config/Compiler Options.md`). Turning on `strict` alone and calling the
-project strict is the most common config error.
+`strict: true` is not the maximum strictness setting. The two flags marked above stay off
+without their own line, and so do six more that this baseline leaves out. When the user wants
+the strictest checking, choose from the table in `references/compiler-options.md` →
+*Strictness flags outside `strict`*.
 
 `"types": []` matters for build speed, not just correctness: the docs report 20–50% build
 time improvements from setting it, because the old default enumerated every package in
-`node_modules/@types` (`release-notes/TypeScript 6.0.md`).
+`node_modules/@types`.
 
 ## Module settings depend on the environment
 
-There is no portable module config. Pick by where the code runs — full recipes and reasoning
-in `references/compiler-options.md`:
+There is no portable module config. Pick by where the code runs:
 
 | Environment                           | `module`   | `moduleResolution`  |
 | ------------------------------------- | ---------- | ------------------- |
@@ -74,10 +71,10 @@ Do not write `"moduleResolution": "node"`; it encodes Node 10's algorithm. The s
 `module: "amd" | "umd" | "systemjs" | "none"`. TypeScript 6.0 deprecates all of them, and 7.0
 rejects them with an error that `ignoreDeprecations` cannot silence.
 
-For libraries, set `target` to the _lowest_ ECMAScript version you support, and prefer
-`nodenext`-style resolution over `bundler`: `bundler` is infectious, accepting extensionless
-relative imports that break at runtime under Node
-(`modules-reference/guides/Choosing Compiler Options.md`).
+Read `references/compiler-options.md` → *Module recipes by environment* before writing the
+config for a bundler project or a library. A library in particular needs the _lowest_ `target`
+it supports, and must avoid `bundler` resolution, which accepts extensionless relative imports
+that break for consumers running Node.
 
 A single tsconfig describes a single environment. Server, DOM, worker, and test code each
 need their own tsconfig connected by project references — not one config with a union of
@@ -86,7 +83,7 @@ their settings.
 ## `satisfies` instead of a type annotation on config objects
 
 Annotating a value with its constraint discards the specific literal types. `satisfies`
-checks the constraint and keeps inference (`release-notes/TypeScript 4.9.md`):
+checks the constraint and keeps inference:
 
 ```ts
 // Loses per-key types: palette.green is string | RGB, so .toUpperCase() errors
@@ -101,7 +98,7 @@ config objects, route tables, lookup maps, const-like exports.
 
 ## Designing the API surface
 
-Four rules from `declaration-files/Do's and Don'ts.md` that contradict common defaults:
+Four rules that contradict common defaults:
 
 - **Order overloads specific-to-general.** TypeScript picks the _first_ matching overload, so
   a general signature placed first permanently hides the specific ones below it.
@@ -113,17 +110,13 @@ Four rules from `declaration-files/Do's and Don'ts.md` that contradict common de
 - **Type ignored callback returns as `void`, never `any`.** `void` stops callers from
   consuming a value that isn't meant to exist; `any` lets the mistake through silently.
 
-Never use the boxed types `Number`, `String`, `Boolean`, `Symbol`, or `Object`. When a value
-is genuinely unconstrained use `unknown`, not `any` — `any` disables checking for everything
-downstream of it.
-
 Read `references/api-design.md` when writing a `.d.ts`, a public API, or any signature with
 overloads or callbacks — it has the worked failure cases for each rule above.
 
 ## Make unions exhaustive at compile time
 
 Discriminated union plus a `never` assignment in the default branch turns "someone added a
-variant and forgot a case" into a compile error (`handbook-v2/Narrowing.md`):
+variant and forgot a case" into a compile error:
 
 ```ts
 function area(shape: Shape) {
@@ -144,7 +137,10 @@ narrow, so every access needs a non-null assertion.
 
 ## Verify
 
-Before finishing, confirm the config actually type-checks the code you wrote: run `tsc
---noEmit` and check that no option you used appears in the deprecation list above. If the
-project targets TypeScript 5.x, `strict` still defaults to `false` — set it explicitly rather
-than relying on the version's default.
+The work is done when `tsc --noEmit` passes on the code you wrote and no option you used
+appears in the deprecation list above. If the project is on TypeScript 5.x, `strict` still
+defaults to `false`, so set it explicitly.
+
+When moving an existing config to a newer compiler, or when a default surprises you, read
+`references/compiler-options.md`: it lists what 6.0 changed and deprecated with each
+replacement, what 7 changed again, and the options that speed up a slow build.

@@ -44,7 +44,7 @@ Zed can also read `.vscode/tasks.json`, where `label` is optional — it derives
 - `shell`: `"system"`, `{ "program": "sh" }`, or `{ "with_arguments": { "program": "/bin/bash", "args": ["--login"] } }`.
 - `show_summary` / `show_command` control the header lines printed above the output.
 
-Tasks run in a login shell, so shell rc files are sourced. When a command works in the terminal but not in a task, the cause is usually the environment Zed inherited at launch (Dock/launcher versus CLI), not the task definition.
+Tasks run in a login shell, so shell rc files are sourced. When a command works in the terminal but not in a task, the cause is usually the environment Zed inherited at launch (Dock/launcher versus CLI), not the task definition; the environment page above has the details.
 
 ## Variables
 

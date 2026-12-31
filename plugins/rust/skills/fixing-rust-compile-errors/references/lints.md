@@ -92,7 +92,6 @@ On 1.97.1 (`rustc -W help`):
 
 - Default levels (measured): `clippy::correctness` is deny (`eq_op` on `x == x` failed the build); `style`, `complexity`, `perf`, `suspicious` warn (`needless_return`, `ptr_arg`); `pedantic`, `nursery`, `cargo`, `restriction` are allow.
 - A misspelled tool name in a lint attribute (`#[allow(clipy::all)]`) is error E0710. A misspelled lint name is only the `unknown_lints` warning (measured).
-- `cargo clippy --fix` applies Clippy's machine-applicable suggestions plus rustc's. Its `--help` says `--fix` implies `--all-targets`. On 1.97.1 it did not: it fixed only the library, and tests needed `--all-targets` (measured).
 
 ## The lints most often hit
 

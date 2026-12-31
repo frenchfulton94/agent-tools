@@ -1,8 +1,8 @@
 # Component craft
 
-The component-level decisions, with the code. Each exists because its absence is
-felt rather than seen — which is the test for whether a detail is worth the
-effort.
+The component-level decisions. Each exists because its absence is felt rather
+than seen. Where a decision needs more than a line of code, the implementation is
+in `references/recipes.md` of the `animating-interfaces` skill.
 
 ## Contents
 
@@ -20,18 +20,9 @@ effort.
 
 ## Buttons have to feel pressed
 
-`transform: scale(0.97)` on `:active`. Instant feedback that the interface heard
-the user.
-
-```css
-.button {
-	transition: transform 160ms var(--ease-out);
-}
-
-.button:active {
-	transform: scale(0.97);
-}
-```
+`transform: scale(0.97)` on `:active`, with
+`transition: transform 160ms var(--ease-out)`. Instant feedback that the
+interface heard the user.
 
 Subtle — 0.95 to 0.98. `scale()` scales children too, so the label and any icon
 come along, which is what makes it read as physical rather than as a rectangle
@@ -81,36 +72,15 @@ instantly, with no delay and no animation. This feels faster without defeating
 the purpose of the initial delay, and it is what makes a whole toolbar feel
 quick.
 
-```svelte
-<Tooltip.Provider delayDuration={600} skipDelayDuration={300}>
-```
-
-`skipDelayDuration` is the grace window. Bits UI then marks the content
-`data-state="instant-open"` rather than `"delayed-open"`, so the animation can be
-switched off for exactly those:
-
-```css
-.tooltip[data-state='instant-open'] {
-	transition-duration: 0ms;
-}
-```
+On Bits UI, `skipDelayDuration` on `Tooltip.Provider` is the grace window. Content
+opened inside it is marked `data-state="instant-open"` rather than
+`"delayed-open"`, so a zero `transition-duration` on that state switches the
+animation off for exactly those. The *Tooltip* recipe has the code.
 
 ## Entry without a mount flag
 
-`@starting-style` animates an element's first rendered state in pure CSS.
-
-```css
-.toast {
-	opacity: 1;
-	transform: translateY(0);
-	transition: opacity 400ms ease, transform 400ms ease;
-
-	@starting-style {
-		opacity: 0;
-		transform: translateY(100%);
-	}
-}
-```
+`@starting-style` animates an element's first rendered state in pure CSS. The
+*Toast* recipe shows it.
 
 This replaces the pattern of setting a `mounted` flag in an effect and keying
 styles off it. In Svelte, `transition:` covers the same ground for anything
@@ -138,18 +108,8 @@ Without blur you see two distinct objects overlapping — the old state and the
 new one — which reads as unnatural. Blur bridges the gap, tricking the eye into
 perceiving a single smooth transformation instead of two objects swapping.
 
-```css
-.content {
-	transition: filter 200ms ease, opacity 200ms ease;
-}
-
-.content--transitioning {
-	filter: blur(2px);
-	opacity: 0.7;
-}
-```
-
-Keep it under 20px. Heavy blur is expensive, especially in Safari.
+Keep it under 20px. Heavy blur is expensive, especially in Safari. The recipe is
+*Masking a crossfade that will not settle*.
 
 ## The opacity-against-height problem
 
@@ -182,9 +142,7 @@ component.
 1. **Developer experience is the feature.** No hooks, no context, no setup.
    Mount `<Toaster />` once, call `toast()` from anywhere. The less friction to
    adopt, the more people use it.
-2. **Good defaults matter more than options.** Ship beautiful out of the box.
-   Most users never customise, so the default easing, timing, and visual design
-   have to be excellent.
+2. **Good defaults matter more than options**, as SKILL.md sets out.
 3. **Naming creates identity.** "Sonner" (French, "to ring") reads as more
    elegant than "svelte-toast". Trade discoverability for memorability when it
    is worth it.
@@ -192,8 +150,7 @@ component.
    the gaps between stacked toasts with pseudo-elements so hover state survives.
    Capture pointer events during a drag. Nobody notices any of it, which is
    exactly right.
-5. **Transitions, not keyframes, for dynamic UI.** Toasts arrive rapidly and
-   keyframes restart from zero.
+5. **Transitions, not keyframes, for dynamic UI**, as above.
 6. **Build a real documentation site.** Let people touch the thing and play with
    it before adopting it. Interactive examples with copyable code lower the bar
    more than prose does.
@@ -205,9 +162,6 @@ before it is one for the user, and the same taste applies.
 
 - **One obvious way in.** A component that can be used four ways will be used
   four ways in one codebase.
-- **Props resolve genuine conflicts, not indecision.** Every prop is a decision
-  moved onto the call site. Eleven spacing props means eleven chances to be
-  inconsistent.
 - **Expose state, not styling.** A `data-state` attribute lets the consumer style
   anything; a `variant` prop lets them style what you anticipated. This is why
   the headless-component pattern works.

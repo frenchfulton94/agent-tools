@@ -30,8 +30,8 @@ Versus the alternatives:
   for convenience methods OSLog already provides (levels, subsystem/category, signposts).
 
 OSLog is not a general telemetry/analytics pipeline and not a crash reporter — it's local, system-integrated
-logging. If you need remote aggregation, you still have to ship OSLog output (or a parallel event) to a
-backend yourself; the fetched docs describe no built-in network sink.
+logging. It has no built-in network sink, so debugging production from users' logs requires sysdiagnose/Console
+access to the device, or your own pipeline that ships OSLog output (or a parallel event) to a backend.
 
 ## Architecture integration
 
@@ -46,15 +46,13 @@ define the two strings as:
 Pick a subsystem-per-app (or per-module in a multi-target app) and category-per-feature convention up front.
 Retrofitting subsystem/category onto scattered `Logger()` default-init call sites later is annoying, because
 nothing forces you to pass them. If you don't need filtering, the docs say the default log (no
-subsystem/category) is acceptable — but for anything beyond a small app, unlabeled log lines are a cost you're
-pushing onto whoever triages Console/`log` output later.
+subsystem/category) is acceptable — but for anything beyond a small app, unlabeled log lines make Console/`log`
+filtering useless at scale.
 
 Keep logging out of business logic the same way you'd keep any I/O out of pure functions: pass a `Logger` in
 (or resolve one from a small logging facade) rather than reaching for a global singleton inside domain types.
 That keeps domain logic testable without a live logging subsystem, and lets you swap in a no-op logger for
-unit tests without conditionals in the code under test. This is ordinary dependency-injection hygiene, not
-something specific to OSLog — the docs don't prescribe an architecture, so treat it as judgment, not a
-documented requirement.
+unit tests without conditionals in the code under test.
 
 Consumption is a separate concern from emission. The docs list four distinct tools: the Console app (GUI,
 correlation and filtering), the `log` command-line tool (`log show` / `log stream`), Xcode's debug console
@@ -70,11 +68,9 @@ Don't reach for `Logger` calls to hand-roll performance measurement when signpos
 
 ## Privacy, entitlements, review
 
-No entitlement or capability is required to use OSLog for standard logging — nothing in the fetched docs
-(overview, message-generation, or Logger pages) mentions an Info.plist key or capability toggle for basic use.
-Treat that as "not required by anything these pages describe," not as a guarantee for every edge case — e.g.
-remote/streaming log access from another device may have its own story worth checking separately before you
-rely on it.
+No entitlement or capability is required to use OSLog for standard logging — the docs mention no Info.plist key
+or capability toggle for basic use. Check separately before relying on remote or streaming log access from
+another device.
 
 The privacy behavior that actually matters for App Review and for your own data-handling posture is built into
 the string-interpolation formatter itself, not a separate mechanism you opt into:
@@ -103,12 +99,10 @@ anything dynamically generated that's sensitive.
 - The unified logging system overall (the Objective-C `os_log` API): iOS 10.0+, macOS 10.12+, tvOS 10.0+,
   watchOS 3.0+, per the top-level Logging overview page. It explicitly supersedes ASL and syslog.
 - The Swift `Logger` struct specifically has a higher floor: iOS 14.0, iPadOS 14.0, macOS 11.0, Mac Catalyst
-  14.0, tvOS 14.0, watchOS 7.0 (plus visionOS, unversioned in the fetched data), per the Logger reference
-  page.
+  14.0, tvOS 14.0, watchOS 7.0 (plus visionOS), per the Logger reference page.
 
-If you need to support iOS/macOS versions below Logger's floor, the docs point you at the C `os_log()`
-functions taking an `os_log_t` instead. Check the current Logger page yourself before committing to a
-deployment floor — this file only reflects what was fetched this session.
+If you need to support iOS/macOS versions below Logger's floor, the docs point you at the C `os_log()` functions
+taking an `os_log_t` instead. Check the current Logger page before committing to a deployment floor.
 
 ## Classic pitfalls
 
@@ -126,15 +120,6 @@ deployment floor — this file only reflects what was fetched this session.
   information and writes all of that information to disk." Logging routine, high-frequency events at `.error`
   or `.fault` pollutes the persisted log, making real faults hard to find, and burns overhead you didn't need
   to pay.
-- **Treating log messages as parseable data.** The docs are explicit that you "can't read and parse the log
-  files directly" — they're binary and require Console, `log`, Xcode, or the OSLog framework itself to decode.
-  Don't build tooling that greps a log file on disk.
-- **No subsystem/category discipline.** Defaulting every `Logger()` call site to the unlabeled default log
-  makes Console/`log` filtering useless at scale — you end up scrolling an undifferentiated stream instead of
-  filtering by feature. Decide the scheme before logging calls proliferate.
-- **Forgetting logging is local-first.** OSLog has no built-in remote sink. If the plan is "we'll debug
-  production issues by reading users' logs," that requires sysdiagnose/Console access to the device, or your
-  own pipeline to ship log data off-device — don't assume OSLog alone gives you remote observability.
 
 ## Current docs
 

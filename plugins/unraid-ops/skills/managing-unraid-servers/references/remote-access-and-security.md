@@ -146,7 +146,6 @@ Three options, in ***Settings***:
 - Set sensitive shares to **Private**. Unraid shares default to publicly readable and writable, which means any compromised device on the LAN — including IoT devices — can read, delete, or encrypt them.
 - Set the boot device's SMB export to **No**. If it must be shared, make it **Private** with a strong password, and disable it when not in use. It holds configuration and licensing.
 - Keep the OS, plugins, and containers updated; enable update notifications in ***Settings → Notifications***.
-- Files on the boot device cannot be executable. Run scripts through an interpreter, or copy them to `/usr/local/bin` from `config/go` and set the execute bit there.
 - Review installed plugins periodically — they run with full filesystem access.
 
 ## Docs links

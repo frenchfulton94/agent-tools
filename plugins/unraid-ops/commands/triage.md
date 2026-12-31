@@ -5,6 +5,8 @@ argument-hint: [what is wrong, e.g. "disk 5 unmountable after power cut"]
 
 Triage this Unraid problem: **$ARGUMENTS**
 
+Load the `managing-unraid-servers` skill first, and take device paths and version-specific procedures from it and its references rather than from memory.
+
 Work in this order. The ordering is the point — `/var/log` is a RAM disk, so a reboot destroys the evidence, and several Unraid recovery paths become unavailable once the wrong button has been pressed.
 
 1. **Preserve evidence first.** Before suggesting any reboot, array stop, or repair, tell the user to capture ***Tools → Diagnostics*** (or run `diagnostics`, which writes to `/boot/logs`). Capture with the array started in normal mode where possible. If they have already rebooted, say what was lost and check for `/boot/logs/syslog-previous`.
@@ -17,10 +19,8 @@ Work in this order. The ordering is the point — `/var/log` is a RAM disk, so a
    - more failures than parity covers → stop all writes, do not rebuild, escalate
    - not a disk problem at all → boot, network, Docker, VM, or licensing
 
-4. **Check drive health** before recommending anything that stresses the array. SMART attributes 5, 187, 197, 198 and the UDMA CRC count (199), plus `smartctl -t long` on the drives involved in a rebuild.
+4. **Check drive health** before recommending anything that stresses the array: the SMART attributes in `references/system-administration.md` → *SMART monitoring*, plus `smartctl -t long` on the drives involved in a rebuild.
 
-5. **Then give the procedure**, following the skill's output contract: name the Unraid version it applies to, name the array state each step needs, and flag the irreversible step and what it destroys.
+5. **Then give the procedure**, following the skill's output contract. Above all, flag the irreversible step and what it destroys.
 
 6. **Escalate honestly.** If the situation is ambiguous, or if more disks are affected than parity can cover, say so and point at the Unraid forums with the diagnostics ZIP attached rather than guessing.
-
-Load `skills/managing-unraid-servers` references as needed — do not work from memory on device paths or version-specific procedures.

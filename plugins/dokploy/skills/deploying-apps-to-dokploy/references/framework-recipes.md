@@ -10,11 +10,7 @@ Contents:
 
 ## How to read this table
 
-Dokploy publishes one short guide per framework — seventeen of them as of the retrieval
-date above. They are near-identical Nixpacks configurations, so they are collapsed here
-into one table rather than restated one section at a time.
-
-Every guide deploys from the same example repository, `https://github.com/Dokploy/examples.git`
+Dokploy publishes one short guide per framework. Every guide deploys from the same example repository, `https://github.com/Dokploy/examples.git`
 on branch `main`, and differs only in the build path. Read the row for the framework at
 hand, then treat the build path as the directory inside your own repository.
 
@@ -54,10 +50,8 @@ NIXPACKS_START_CMD="turbo run start --filter=web"
 
 ## The three shapes behind it
 
-All seventeen rows are one of three configurations — nine, seven, and one — and
-recognising which one a framework needs matters more than the row itself. Each shape
-carries its own gotcha, which is why they are grouped here rather than repeated
-seventeen times in a table column.
+All seventeen rows are one of three configurations. Recognising which one a framework needs
+matters more than the row itself, because each carries its own gotcha.
 
 **Static files served by NGINX** — nine rows. 11ty, Astro, Lit, Preact, Solid.js,
 Svelte, Vite React, and Vue.js name a `Publish Directory` on a Nixpacks build; HTML uses

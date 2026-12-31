@@ -1,21 +1,14 @@
 ---
 name: bits-ui
-description: Build, style, and wrap accessible UI components with Bits UI (bits-ui.com), the headless Svelte 5 component library. Use whenever a user writes Svelte/SvelteKit code involving an accordion, dialog, alert dialog, dropdown/context menu, menubar, navigation menu, command palette, select, combobox, popover, tooltip, calendar, date/time field or picker, slider, switch, toggle, checkbox, radio group, rating group, pin input, tabs, pagination, avatar, or progress/meter — even if they never say "bits-ui" or "headless." Also use for the `child` snippet / render delegation, the `ref` prop, `bind:value` vs function binding, styling via data attributes or CSS variables, `forceMount` + Svelte transitions, wrapping a primitive into a reusable design-system component, or `@internationalized/date`. Not for other libraries (shadcn-svelte, Melt UI, Skeleton) unless Bits UI is also involved, and not needed for plain native form elements with no accessibility/state complexity.
+description: 'Builds, styles, and wraps accessible components with Bits UI, the headless Svelte 5 library. Use when writing Svelte or SvelteKit code for an interactive component such as an accordion, dialog, menu, navigation menu, command palette, select, combobox, popover, tooltip, calendar, date or time picker, slider, switch, checkbox, radio group, pin input, tabs, pagination, or progress bar, even if the user never says "bits-ui" or "headless". Also use for the `child` snippet, the `ref` prop, function bindings, `forceMount` with Svelte transitions, or wrapping a primitive into a design-system component. Not for shadcn-svelte, Melt UI, or Skeleton unless Bits UI is also involved, or for plain native form elements.'
 ---
 
 # Bits UI (Svelte 5)
 
-Bits UI is a headless, unstyled component library for Svelte 5. It ships the
-behavior — state, keyboard navigation, focus management, ARIA wiring — and
-almost none of the visual styling, via a set of compound components (`Root`,
-`Trigger`, `Content`, etc. under one namespace import). That division of
-labor is the whole point: don't reach for custom `role`/`tabindex`/keydown
-handling or hand-rolled focus traps on top of it, and don't expect any
-visuals until you add `class`/`style` yourself.
-
-This skill covers the patterns that apply across (almost) every component.
-Component-specific prop names and data attributes are not duplicated here —
-see **"Get the exact API before coding"** below.
+Bits UI is a headless component library for Svelte 5. It ships the behavior —
+state, keyboard navigation, focus management, ARIA wiring — through compound
+components (`Root`, `Trigger`, `Content`, etc. under one namespace import), and
+almost none of the visual styling, which you add through `class`/`style`.
 
 ## Get the exact API before coding
 
@@ -57,7 +50,9 @@ have to come from the same namespace object:
 
 ## The patterns you'll use on almost every component
 
-Full detail and examples for all four are in `references/patterns.md`.
+Read `references/patterns.md` before using `child`, a function binding, or
+`forceMount`, or when choosing how to style a part. It has the rules and a worked
+example for each of the four.
 
 1. **Render delegation (`child` snippet)** — swap the element/component a
    part renders, e.g. to use your own `<Button>` instead of `<button>` for
@@ -139,13 +134,10 @@ make every time.
 - **`{...props}` is not optional inside `child`.** Skipping the spread (or
   putting it after your own conflicting props) silently drops the ARIA
   attributes and event handlers the part needs to function.
-- **Floating content needs a two-level wrapper.** `Popover.Content`,
-  `Select.Content`, `Combobox.Content`, `DropdownMenu.Content`,
-  `Menubar.Content`, `Tooltip.Content`, `LinkPreview.Content`,
-  `DatePicker.Content`, and `DateRangePicker.Content` position themselves
-  via an outer element. When using `child` on these, spread `wrapperProps`
-  on an outer (unstyled) element and `props` on an inner (styled) one —
-  styling the wrapper breaks positioning. See `references/patterns.md`.
+- **Floating content needs a two-level wrapper.** Popovers, tooltips, menus,
+  selects, and the like position themselves via an outer element. When using
+  `child` on their `Content`, spread `wrapperProps` on an outer (unstyled) element
+  and `props` on an inner (styled) one — styling the wrapper breaks positioning.
 - **`value`'s type can depend on another prop.** `Accordion.Root`'s `value`
   is `string` when `type="single"` and `string[]` when `type="multiple"` —
   match them or TypeScript will (correctly) complain.
@@ -173,23 +165,9 @@ make every time.
 
 ## Where this skill stops
 
-Getting a component's wiring right — state, ARIA, structure, keyboard
-behavior — is a different concern from whether the result looks and reads
-well once it's on screen. This skill covers the former. For the latter
-(typography, color, motion quality, hierarchy, "AI slop" pattern detection,
-i18n/edge-case hardening), don't freelance an opinion from here — if the
-Impeccable skill is installed in this project, hand off to
-`/impeccable polish`, `/impeccable critique`, or `/impeccable audit` once
-a component is behaviorally correct. Impeccable reads its own project-level
-`PRODUCT.md`/`DESIGN.md` for brand/visual context; that's where design-token
-and voice decisions belong, not duplicated here.
-
-## Reference files
-
-- `references/components.md` — every component, grouped by category, with
-  a one-line description and its doc slug.
-- `references/patterns.md` — render delegation, `ref`, state management,
-  and styling (data attributes, CSS variables, `forceMount` + Svelte
-  transitions), each with a worked example.
-- `references/dates.md` — `@internationalized/date` value types, the
-  `placeholder` prop, formatting/parsing, and range handling.
+This skill covers a component's wiring: state, ARIA, structure, keyboard behavior.
+How the result looks and reads (typography, color, motion quality, hierarchy) is a
+separate concern. Once a component is behaviorally correct, hand that off to the
+`design-engineering` plugin's skills, or to `/impeccable polish`,
+`/impeccable critique`, or `/impeccable audit`, whichever the project has
+installed.

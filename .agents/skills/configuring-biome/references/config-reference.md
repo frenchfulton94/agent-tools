@@ -46,12 +46,7 @@ Biome calls every JavaScript variant `javascript` — that includes TypeScript, 
 - `files.ignoreUnknown` — default `false`. When `true`, Biome stays quiet about file types it can't handle.
 - `files.maxSize` — default `1048576` (1 MB). Larger files are skipped.
 
-Two levels of exclusion:
-
-- `!pattern` — not formatted or linted, but still **indexed** (kept in the module graph, types still inferred from it). Use for generated source you still import from.
-- `!!pattern` — force-ignore, not even indexed. Use for `dist/`, `build/`, vendored folders, and nested `biome.json` or `.gitignore` files you want Biome to skip entirely.
-
-Negated patterns must come after a `**` entry. Exceptions apply in order, so you can except an exception:
+SKILL.md covers the two levels of exclusion, `!` and `!!`. Also use `!!` for nested `biome.json` or `.gitignore` files you want Biome to skip entirely. Exceptions apply in order, so you can except an exception:
 
 ```json
 { "files": { "includes": ["**", "!**/*.test.js", "**/special.test.js", "!test"] } }
@@ -155,13 +150,15 @@ This is where v1's top-level `organizeImports` went. `assist.includes` behaves l
 
 **json** — `parser.allowComments`, `parser.allowTrailingCommas`, `formatter.trailingCommas: "none"`.
 
-**css** — `parser.cssModules: false`, `parser.tailwindDirectives: false` (enable for `@theme`, `@utility`, `@apply`), `formatter.quoteStyle: "double"`. Note `css.formatter.enabled` defaults to `false`.
+**css** — `parser.cssModules: false`, `parser.tailwindDirectives: false` (enable for `@theme`, `@utility`, `@apply`), `formatter.quoteStyle: "double"`. CSS formatting is on by default.
 
-**html** — experimental. `html.formatter.enabled` and `graphql.formatter.enabled` and `grit.formatter.enabled` all default to `false`. `html.experimentalFullSupportEnabled` extends parsing, formatting, and linting into Vue, Svelte, and Astro files rather than extracting only their script blocks. `html.formatter.whitespaceSensitivity` defaults to `"css"`.
+**graphql** — formatting is on by default.
+
+**html** — experimental. `html.formatter.enabled` defaults to `false`, as does `grit.formatter.enabled`. `html.experimentalFullSupportEnabled` extends parsing, formatting, and linting into Vue, Svelte, and Astro files rather than extracting only their script blocks. `html.formatter.whitespaceSensitivity` defaults to `"css"`.
 
 ## overrides
 
-An ordered list of `{ includes, ...settings }`. The **first** matching pattern wins; later ones are not merged in.
+An ordered list of `{ includes, ...settings }`. **Every** matching entry applies, in order, and where two set the same option the **last** one wins (checked on 2.6.12). Put general entries first and exceptions after them.
 
 ```json
 {
@@ -179,7 +176,7 @@ Each entry accepts the tool sections (`formatter`, `linter`, `assist`) and the l
 
 - `*` matches within one path segment; `**` recurses and must be a whole segment (`**a` is an error).
 - `[abc]` and `[!abc]` for character classes and their negation.
-- A leading `!` makes a negated pattern, only valid as an exception to a preceding regular pattern.
+
 - Include a folder's contents with `dir/**`; exclude a folder with bare `!dir` (avoids traversing it at all, and avoids Biome picking up a `biome.json` or `.gitignore` inside).
 - Globs written on the command line are expanded by the shell, not by Biome.
 

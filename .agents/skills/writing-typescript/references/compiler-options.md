@@ -11,8 +11,8 @@ Contents:
 
 ## Module recipes by environment
 
-From `modules-reference/guides/Choosing Compiler Options.md`. Each recipe shows only
-module-related settings — combine with the baseline in SKILL.md.
+From the handbook's "Choosing Compiler Options" guide. Each recipe shows only module-related
+settings, so combine it with the baseline in SKILL.md.
 
 ### Bundler (Vite, webpack, esbuild, Parcel, tsx)
 
@@ -90,7 +90,7 @@ infect the referencing types with `any`.
 
 ## Strictness flags outside `strict`
 
-Defaults confirmed from the table in `project-config/Compiler Options.md`.
+Defaults confirmed from the TSConfig compiler options table.
 
 | Flag                                    | Default | Effect                                        |
 | --------------------------------------- | ------- | --------------------------------------------- |
@@ -110,7 +110,7 @@ Implied by `strict`: `noImplicitAny`, `strictNullChecks`, `strictFunctionTypes`,
 
 ## TypeScript 6.0 default changes
 
-From `release-notes/TypeScript 6.0.md`. These change behavior with no code edit.
+From the 6.0 release notes. These change behavior with no code edit.
 
 | Option                         | Old default                  | 6.0 default                              |
 | ------------------------------ | ---------------------------- | ---------------------------------------- |
@@ -179,7 +179,7 @@ Claims marked *measured* were run on 7.1.2.
 - `incremental: true` — writes `.tsbuildinfo` so rebuilds only recheck what changed.
 - `assumeChangesOnlyAffectDirectDependencies` — with `incremental` and watch mode, limits
   recheck propagation to direct dependents.
-- `types: []` plus an explicit list — the largest single win the docs quantify (20–50%).
+- `types: []` plus an explicit list — the largest single win the docs quantify (see SKILL.md).
 - `libReplacement: false` — avoids failed module resolutions on every run (6.0 default).
 - `isolatedDeclarations` (5.5) — allows declaration emit per-file without whole-program
   analysis, enabling parallel builds.

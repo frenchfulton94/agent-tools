@@ -71,7 +71,7 @@ Where this differs from C or from intuition:
 ## Literals
 
 - An unsuffixed integer defaults to `i32` and a float to `f64` when inference cannot decide. An out-of-range literal (`256u8`) is the deny-by-default `overflowing_literals`; `-128i8` is fine.
-- `0x01_f32` is the **integer** 7986: `f32` is hex digits here. `2.f64` is a method call on `2`; write `2.0f64` or `2_f64`. `1.` is a float unless followed by `.`, `_` or an identifier, so `1..2` is a range.
+- `0x01_f32` is the **integer** 7986: `f32` is hex digits here. `2.f64` is a field access on `2` (E0610); write `2.0f64` or `2_f64`. `1.` is a float unless followed by `.`, `_` or an identifier, so `1..2` is a range.
 - `-1i8` is two tokens: unary minus applied to `1i8`.
 - `b"abc"` is `&'static [u8; 3]`, an array reference, not a slice. `c"abc"` is `&'static CStr` (edition 2021+), with no interior NUL allowed.
 - `"\x41"` escapes go up to `\x7F` in `str` literals; byte literals allow any `\xHH`. A trailing `\` at the end of a line in a string skips the newline and all following whitespace.

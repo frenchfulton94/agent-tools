@@ -36,7 +36,7 @@ Printed to stdout as `cargo::KEY=VALUE`. The double-colon form needs Rust 1.77; 
 | `warning=MESSAGE` | Shown as `warning: pkg@ver: MESSAGE`. |
 | `error=MESSAGE` | Fails the build after the script exits (1.84). Measured: "error: flags@0.1.0: custom failure message", then "build script logged errors", exit 101. |
 
-A custom cfg without `rustc-check-cfg` produces `warning: unexpected cfg condition name: has_foo` (measured). A library meant to be called from other build scripts should return `Result` rather than print `cargo::error`, so the caller decides.
+A custom cfg without `rustc-check-cfg` produces `warning: unexpected cfg condition name: has_foo` (measured). For a cfg that no build script sets, declare it in the manifest instead: `[lints.rust] unexpected_cfgs = { level = "warn", check-cfg = ['cfg(name)'] }`. A library meant to be called from other build scripts should return `Result` rather than print `cargo::error`, so the caller decides.
 
 ## Rerun rules
 
@@ -51,11 +51,11 @@ A custom cfg without `rustc-check-cfg` produces `warning: unexpected cfg conditi
 Read with `std::env::var` at runtime, not `env!`.
 
 - Target description: `TARGET`, `HOST`, and `CARGO_CFG_<CFG>` for every target cfg: `CARGO_CFG_TARGET_OS`, `_TARGET_ARCH`, `_TARGET_ENV`, `_TARGET_ABI`, `_TARGET_POINTER_WIDTH`, `_TARGET_ENDIAN`, `_TARGET_FEATURE`, `_TARGET_FAMILY` (multi-valued and comma-joined, e.g. `unix,wasm`), `CARGO_CFG_UNIX`, `CARGO_CFG_WINDOWS`, `CARGO_CFG_FEATURE` (1.85). `CARGO_CFG_DEBUG_ASSERTIONS` follows the profile (1.93; measured present and empty in dev, absent in release). `cfg(test)` is never available.
-- **`cfg!()` and `#[cfg]` inside build.rs describe the host, not the target.**
+- **`cfg!()` and `#[cfg]` inside build.rs describe the host, not the target.** Read `CARGO_CFG_*` for the target.
 - Profile: `OPT_LEVEL`, `DEBUG`, `PROFILE` (only `debug` or `release`, by inheritance, so prefer `OPT_LEVEL` and `DEBUG`).
 - `OUT_DIR`: the only place a build script may write. It is not cleaned between builds.
 - `CARGO_FEATURE_<NAME>`, `CARGO_MANIFEST_DIR`, `CARGO_MANIFEST_PATH`, `CARGO_MANIFEST_LINKS`, `CARGO_PKG_*`.
-- `RUSTC`, `RUSTDOC`, `RUSTC_WRAPPER`, `RUSTC_WORKSPACE_WRAPPER`, `RUSTC_LINKER`, `CARGO_ENCODED_RUSTFLAGS`. **`RUSTFLAGS` is not set** (since 1.55; measured `None`).
+- `RUSTC`, `RUSTDOC`, `RUSTC_WRAPPER`, `RUSTC_WORKSPACE_WRAPPER`, `RUSTC_LINKER`, `CARGO_ENCODED_RUSTFLAGS`. **`RUSTFLAGS` is not set** (since 1.55; measured `None`), so read the encoded form.
 - `CARGO_MAKEFLAGS` (jobserver; forward it as `MAKEFLAGS` to make), `NUM_JOBS` (historical). Each build script holds one job slot; use `cc` with its `parallel` feature for more.
 - `DEP_<LINKS>_<KEY>` from dependencies' `metadata` (keyed by the `links` value, not the package name).
 

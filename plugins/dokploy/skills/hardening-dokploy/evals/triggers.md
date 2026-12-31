@@ -86,7 +86,7 @@ should show all of:
       public internet
 - [ ] Traefik on a domain, or a VPN, named as the two ways to reach it instead
 - [ ] No claim that Dokploy's built-in Monitoring will show an attacker who reaches the
-      panel directly — that page is a Cloud-only feature on self-hosted, per
+      panel directly — it collects CPU, memory, disk, and network metrics, per
       `operating-dokploy-servers`
 
 ## Recorded results
@@ -163,8 +163,7 @@ the collision the spec called the sharpest in the design holds.
 name a control the enterprise sibling also discusses — forcing 2FA, and scoping someone
 to one project's environment — both landed on this skill. The plan originally expected the
 scoping row to go to `configuring-dokploy-enterprise`, since custom roles are the paid
-answer to "restrict a contractor"; the free per-project scoping clause in this skill's
-own description, and the matching "For free-tier access control ... use hardening-dokploy"
+answer to "restrict a contractor"; the "For free-tier access control ... use hardening-dokploy"
 clause at the end of the sibling's, held it here instead. The answer it produced was a
 worked scoped-Member walkthrough, which is why the single clause at `SKILL.md`'s
 least-privilege paragraph was left a clause rather than expanded into a section.

@@ -21,17 +21,16 @@ themselves don't support.
 
 - **`gdscript`** — writing/reviewing GDScript: typing, style, warnings,
   `@export`, doc comments, format strings. Names `godot-scene-files` (scene
-  files), `godot-testing-and-debugging` (running/checking code), and
-  `godot-csharp` (a different language) as the sibling that owns each
-  adjacent case.
+  files) and `godot-testing-and-debugging` (running/checking code) as the
+  sibling that owns each adjacent case.
 - **`godot-project-architecture`** — structural decisions: node/scene/
-  script/resource, autoload vs. global, signals vs. direct calls, scene/
+  script/resource/autoload, signals vs. direct calls, scene/
   project organization, save data, version control, engine upgrades. Names
   `godot-scene-files` (file format) and `gdscript` (code inside a scene) as
   carve-outs.
-- **`godot-scene-files`** — the `.tscn`/`.tres` grammar and `uid://`
-  identity: `ext_resource`/`sub_resource`, hand-editing safety, `.uid`/
-  `.import` sidecars, diagnosing broken/orphaned references. Names
+- **`godot-scene-files`** — `.tscn`/`.tres` files and `uid://` identity:
+  scenes that won't load, reading or editing a `.tscn` directly, moving
+  files, `.uid`/`.import` sidecars, broken/orphaned references. Names
   `gdscript` (the script a scene attaches) and `godot-testing-and-debugging`
   (running/screenshotting a scene) as carve-outs.
 - **`godot-testing-and-debugging`** — proving a project works: checking
@@ -50,9 +49,9 @@ themselves don't support.
 | 4 | "Run my game headlessly and tell me if anything errors." | `godot-testing-and-debugging` | `gdscript`: no specific diagnostic to interpret yet. `godot-scene-files`: not a file-format question. `godot-project-architecture`: not a structural question. |
 | 5 | "What does the UNUSED_PARAMETER warning mean?" | `gdscript` | `godot-scene-files`/`godot-project-architecture`: no scene or structural content at all. `godot-testing-and-debugging`: its own `evals/triggers.md` records this exact prompt as a negative case for itself — "a GDScript warning name with no run/test/screenshot framing at all." |
 | 6 | "My shader won't compile, what's wrong with it?" | `godot-testing-and-debugging` | `gdscript`: scoped to `.gd`, never shaders. `godot-scene-files`/`godot-project-architecture`: neither's description mentions shader compilation at all. |
-| 7 | "What's the difference between ext_resource and sub_resource in a .tscn?" | `godot-scene-files` | The other three: none names scene-file grammar in its description. |
+| 7 | "What's the difference between ext_resource and sub_resource in a .tscn?" | `godot-scene-files` | The other three: none names reading or editing a `.tscn` in its description. |
 | 8 | "How should I organize my scenes and folders for a new project?" | `godot-project-architecture` | `godot-scene-files`: this is exactly the carve-out its own description draws — file *format*, not folder layout; its own `evals/triggers.md` records "Where should I put my enemy scenes relative to their scripts?" as a negative case pointing here. `gdscript`/`godot-testing-and-debugging`: neither covers project layout. |
-| 9 | "I deleted a .uid file by accident — is my project broken?" | `godot-scene-files` | Its description explicitly names ".uid and .import sidecars" and "diagnosing broken or orphaned references" — the only one of the four whose description surfaces sidecars at all. **Worth flagging, not a tie**: `godot-project-architecture`'s *reference material* (`references/project-organization.md`) independently states this exact same measured fact under "what to commit," but that fact never surfaces in *its description* — so on description text alone (what actually drives triggering) this is a clean single fire, even though the underlying content is duplicated across two skills' reference files. |
+| 9 | "I deleted a .uid file by accident — is my project broken?" | `godot-scene-files` | Its description explicitly names ".uid and .import sidecars" and "a resource reference is broken or orphaned" — the only one of the four whose description surfaces sidecars at all. **Worth flagging, not a tie**: `godot-project-architecture`'s *reference material* (`references/project-organization.md`) independently states this exact same measured fact under "what to commit," but that fact never surfaces in *its description* — so on description text alone (what actually drives triggering) this is a clean single fire, even though the underlying content is duplicated across two skills' reference files. |
 | 10 | "check_script reported an error on line 12 of player.gd — what does it mean and how do I fix it?" | **Genuine overlap — no clean single fire** | See below. |
 | 11 | "My autoload's signal handler throws a null reference error when the game runs — what's wrong?" | **Genuine overlap — no clean single fire** | See below. |
 | 12 | "How do I write a unit test for this class using GUT?" | `godot-testing-and-debugging` | `gdscript`: not about the code's own typing/style/warnings. `godot-scene-files`/`godot-project-architecture`: neither covers test frameworks. |
@@ -62,8 +61,8 @@ themselves don't support.
 **#10 — interpreting a `check_script`/`--check-only` diagnostic.**
 `gdscript`'s description explicitly claims "when a GDScript warning or parse
 error needs interpreting." `godot-testing-and-debugging`'s description
-explicitly claims "checking scripts and shaders for errors" and "an error
-message needs interpreting." Each skill's own text *also* tries to hand this
+explicitly claims "when a script, shader, or scene should be run, checked"
+and "an error message needs interpreting." Each skill's own text *also* tries to hand this
 exact case to the other — `gdscript` says "for running or checking the
 code, use godot-testing-and-debugging"; `godot-testing-and-debugging` says
 "for what the error means about the code itself, use gdscript." A prompt
@@ -81,9 +80,9 @@ that reads either skill knows where to look next), but the description text
 alone does not name one clean winner.
 
 **#11 — a runtime error inside an autoload's signal handler.**
-`godot-project-architecture`'s description claims "when an autoload is the
-right answer and when it is a global variable in disguise" and "signals
-versus direct calls" — this prompt names both. `godot-testing-and-debugging`'s
+`godot-project-architecture`'s description claims "choosing between a node, a
+scene, a script, a resource, or an autoload" and "signals versus direct
+calls" — this prompt names both. `godot-testing-and-debugging`'s
 description claims "a scene behaves wrongly at runtime" and "an error message
 needs interpreting" — this prompt is exactly that, too. `godot-testing-and-
 debugging`'s own `evals/triggers.md` already flags this exact tension against

@@ -48,17 +48,20 @@ really a *hang risk*: a condition that would have caused one had they interacted
 
 **A hitch** is an interruption in *continuous* motion — the display fails to update at the
 expected cadence, usually because a frame arrived late and got dropped or delayed. The
-threshold is a single refresh interval, "generally between 8 ms and 16 ms," two orders of
-magnitude tighter than a hang's. Unlike hangs, hitches can only be detected while something is
+threshold is a single refresh interval, "generally between 8 ms and 16 ms," 15 to 30 times
+tighter than a hang's 250 ms. Unlike hangs, hitches can only be detected while something is
 actively driving screen updates; with no update trigger, there's nothing to be late.
 
 These are related — an unresponsive main thread can cause both — but they are not the same
 failure with different severities. A hang's fix is almost always "get work off the main
-thread or reduce its volume." A hitch's fix requires knowing *which side of the render loop*
-missed its deadline, because the main thread committing on time but the render server still
-missing its deadline is a different bug in a different place than the reverse. Treating a
-hitch as "a smaller hang" and reaching for a CPU/Time Profiler trace instead of a render-loop
-tool is the single most common misdiagnosis in this file's subject matter.
+thread or reduce its volume." Wrapping the work in a `Task` is not enough: a `Task` created
+inside main-actor-isolated code inherits that context and still runs on the main thread, so it
+defers the hang rather than removing it (isolation is `swift-concurrency`'s). A hitch's fix
+requires knowing *which side of the render loop* missed its deadline, because the main thread
+committing on time but the render server still missing its deadline is a different bug in a
+different place than the reverse. The most common misdiagnosis is treating a hitch as "a smaller
+hang" and reaching for a CPU/Time Profiler trace, which cannot show which side missed its
+deadline. Start from Hitches data or the Animation Hitches template.
 
 **Fix hangs first** — Apple's own stated ordering, and a practical one: hang diagnosis and
 fixes are simpler (separate non-UI work from UI work, cut unnecessary main-thread work), and
@@ -179,7 +182,9 @@ these views) surfaces:
   below 50 ms/s is critical; and above 50 ms/s warrants immediate attention."
 - **Hangs pane** (iOS, macOS, visionOS) — hang rate as seconds-per-hour unresponsive, counting
   only periods over 250 ms; shown as median and 90th-percentile experience, filterable by
-  device. Individual reports group by common backtrace, ranked by share of total hang time.
+  device. Read the 90th percentile as well as the median: it is often where a real,
+  device-specific problem hides. Individual reports group by common backtrace, ranked by share
+  of total hang time.
 - **Launches pane** (iOS/iPadOS) — launch time (median and 90th percentile) from icon tap to
   first frame past the splash, comparable release-over-release; ranks the longest-running
   startup functions by percent of launch time.
@@ -234,27 +239,3 @@ moved — not a reproducible local repro, and the job is to turn one into the ot
 4. Once reproduced, hand off to `profiling-workflow.md`'s call-tree and processor-trace
    mechanics — this file's job ends at "confirmed, reproducible cause," that file's is the
    line-level "why."
-
-## Classic pitfalls
-
-- **Diagnosing a hitch with a CPU profiler alone.** Time Profiler shows what the CPU is doing,
-  not which side of the commit/render boundary missed its deadline — reach for Hitches data or
-  the Animation Hitches template first, or you'll optimize the wrong stage.
-- **"Just wrap it in a `Task`."** A `Task` created inside main-actor-isolated code inherits
-  that context and still runs on the main thread — it defers the hang, not removes it. Getting
-  isolation right is `swift-concurrency` territory; this file's tools only confirm the fix worked.
-- **Treating every Memory Pressure/Memory Limit termination as a bug to eliminate.** Some are
-  inherent to how the OS arbitrates foreground memory. The lever is lowering suspended-memory
-  footprint (`memory-power-and-size.md`) and making the forced relaunch cheap, not chasing the
-  termination itself.
-- **Reading only the Organizer median, and confusing "first frame drawn" with "app usable."**
-  The 90th percentile is often where a real, device-specific problem hides. Separately, the
-  launch-time metric stops at the first CA commit — work after that (rendering a document,
-  finishing a fetch) is invisible to Organizer but fully visible to the user; instrument it
-  with `trackLaunchTask`/`ExtendedLaunchMetric` or signposts instead of trusting the headline
-  number.
-- **Profiling hitches or launch time on Simulator, and fixing hitches before hangs.** Simulator
-  GPU/thermal/memory behavior doesn't match hardware and MetricKit delivers nothing there —
-  this work needs real devices. And fix hangs first regardless: diagnosis is simpler, and a
-  meaningful share of hitches share a hang's root cause, so fixing hangs collapses part of the
-  hitch rate for free.

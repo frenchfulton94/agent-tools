@@ -2,10 +2,6 @@
 
 Verified: from docs.dokploy.com, retrieved 2026-09-09, not observed against a running instance.
 
-Condensed from the docs' six troubleshooting pages (an overview plus five categories),
-reorganized here by symptom rather than by page, since a report never arrives labeled
-with the page it belongs to.
-
 Contents:
 - [The panel is unreachable](#the-panel-is-unreachable)
 - [Deployments queue and never start](#deployments-queue-and-never-start)
@@ -77,10 +73,8 @@ service. See `remote-servers-and-cluster.md` for the full queue model.
 
 ## Domains and Traefik
 
-The routing asymmetry between Applications and Compose services, the four domain traps,
-and the fixes for them belong to `deploying-apps-to-dokploy` — this skill doesn't
-re-derive that material. One fact belongs here instead, because it's about the Traefik
-container's own lifecycle rather than any application's configuration:
+A domain that returns 404 or Bad Gateway, or never gets a certificate, belongs to
+`deploying-apps-to-dokploy`. One fact about the Traefik container itself belongs here:
 
 **`use of closed network connection` during a Traefik restart is expected, not a
 failure.** Log lines like these appear whenever Traefik restarts and mean nothing beyond
@@ -102,9 +96,9 @@ worker the UI isn't running on, that node's logs and metrics aren't reachable fr
 
 **On a remote server specifically** — two documented causes: the server is too slow to
 keep up with concurrent requests, surfacing as SSL handshake errors, or it's low on disk
-space. Remote server monitoring is also a feature gap, not a bug: it's the one
-documented capability remote servers don't have, for performance reasons, regardless of
-server health.
+space. Missing metrics have their own cause: remote server monitoring needs the monitoring
+agent (v0.31.13 and later), deployed from **Infrastructure → the server → Monitoring**. If it is
+deployed and still silent, check that Dokploy can reach the server over SSH, then redeploy it.
 
 ## Networking and DNS
 
@@ -139,7 +133,8 @@ recursively from inside a container: Nixpacks says `Could not resolve host: gith
 Railpack says `server misbehaving`, a Dockerfile build hangs on `npm ci`/`apt-get`, and
 domain validation in the UI fails with `queryA ENOTFOUND` even though `nslookup` from the
 host resolves fine. Fix by adding a `dns` key to `/etc/docker/daemon.json` (merge into
-the existing file if one exists — don't overwrite it) and restarting Docker:
+the existing file if one exists — don't overwrite it) and restarting Docker. The command
+below replaces the whole file, so use it only on a host that has no `daemon.json` yet:
 
 ```bash
 echo '{"dns": ["1.1.1.1", "8.8.8.8"]}' | sudo tee /etc/docker/daemon.json
@@ -162,12 +157,9 @@ overwrite):
 }
 ```
 
-The docs' own verification example, further down the same page, shows `docker info`
-reporting the first pool back as `172.16.0.0/12` rather than the `172.17.0.0/12` given in
-the config snippet above. Both are the base the docs actually show — this looks like an
-inconsistency in the docs themselves rather than a typo safe to silently correct, so
-don't be surprised if the value you configure and the value `docker info` echoes back
-don't match digit-for-digit.
+In the docs' own example, `docker info` reports the first pool back as `172.16.0.0/12`
+rather than the `172.17.0.0/12` configured above, so the two values may not match
+digit for digit.
 
 Pick `base` ranges that don't overlap the VPS's own private network or any VPN in use —
 `192.168.0.0/16` is a common LAN range and worth avoiding for that reason. Restarting
@@ -193,9 +185,9 @@ volumes:
   - "../files/my-database:/var/lib/mysql"
 ```
 
-**A file or directory from the repository is empty or missing after a redeploy** — the
-trigger symptom for this whole entry. AutoDeploy performs a fresh `git clone` on every
-deployment, which clears the repository directory; anything mounted straight from a
+**A file or directory from the repository is empty or missing after a redeploy.**
+AutoDeploy performs a fresh `git clone` on every deployment, which clears the repository
+directory; anything mounted straight from a
 repository path (`./config/app.conf`) is gone the moment the second deploy re-clones.
 The fix is to stop mounting from the repository at all: copy the file's content into a
 File Mount (Advanced → Mounts), then reference it from `compose.yaml` under `../files/`:

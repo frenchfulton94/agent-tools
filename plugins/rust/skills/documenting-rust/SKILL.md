@@ -1,6 +1,6 @@
 ---
 name: documenting-rust
-description: Writes and fixes Rust API documentation — `///` and `//!` doc comments, crate-level docs, intra-doc links and disambiguators, doctest syntax and code-block attributes, edition-2024 merged doctests, `#[doc]` attributes (hidden, inline, alias, include_str), re-export inlining, `doc(cfg)` and `auto_cfg` badges for docs.rs, rustdoc lints, and `cargo doc` and rustdoc flags. Use when the user is writing or reviewing doc comments, adding examples to a public API, setting up docs.rs builds, or wants docs to build without warnings. Also use for symptoms that never say rustdoc - an "unresolved link" or "both a struct and a function" warning, a doctest failing with mismatched types on `?`, a doctest that is silently skipped, `line!()` or a panic pointing at `doctest_bundle_2024.rs`, a `compile_fail` example passing for the wrong reason, `feature(doc_auto_cfg)` breaking a docs.rs build, "`#[doc(cfg)]` is experimental", or a re-export rendered as a bare `pub use` line.
+description: Writes and fixes Rust API documentation — doc comments, intra-doc links, doctest syntax and attributes, `#[doc]` attributes, re-export rendering, rustdoc lints, and docs.rs builds. Use when the user writes or reviews `///` or `//!` comments, adds examples to an API or runs README examples as doctests, sets up docs.rs feature badges, or wants CI to fail on missing or broken docs. Also use for symptoms that never say rustdoc - an "unresolved link" or "both a struct and a function" warning, a doctest that fails on `?`, is silently skipped, or reports `doctest_bundle_2024.rs`, a `compile_fail` example that passes for the wrong reason, `doc_auto_cfg` breaking a docs.rs build, or a re-export rendered as a bare `pub use` line.
 license: MIT
 ---
 
@@ -16,9 +16,10 @@ This skill covers writing docs and the syntax of doctests. *Running* tests, `car
 
 When the **crate's** edition is 2024, rustdoc compiles compatible doctests into one binary. Each test still runs in its own process. `cargo test --doc` prints several `running N tests` groups and ends with `all doctests ran in Xs; merged doctests compilation took Ys`. A 2021 crate never merges, even for blocks tagged `edition2024`.
 
-- **What is merged:** blocks with `should_panic`, `no_run`, `?`, `fn main`, a single `#[macro_export]`, or inner `#![allow]` attributes. Blocks tagged with another edition (`edition2021`) form a separate merged group. **What compiles standalone:** `compile_fail`, `test_harness`, and `standalone_crate` blocks.
 - **Position-dependent code breaks.** In a merged doctest, `line!()`, `file!()`, `Location::caller()`, and panic locations point into a temporary `doctest_bundle_2024.rs`, not `src/lib.rs`. An assertion on `line!()` fails. Tag such blocks `standalone_crate`.
 - **A failed merged compile falls back silently.** Two doctests that both `#[macro_export]` a macro of the same name fail the merged compile. rustdoc then compiles every doctest standalone, with no error and no `merged doctests compilation` line. If a 2024 crate's doctests are slow and that line is missing, look for a doctest that cannot share a crate with the others.
+
+Which attributes merge and which compile standalone is in `references/doctests.md`.
 
 ### 2. `compile_fail,E0308` does not check the error code on stable (measured)
 
@@ -58,8 +59,6 @@ rustdoc detects the trailer textually. `Ok::<(), io::Error>( () )`, with spaces,
 - `#![feature(doc_auto_cfg)]` is **E0557 "feature has been removed … removed in 1.92.0 … merged into `doc_cfg`"**. `#[doc(cfg_hide(...))]` is now an unknown `doc` attribute. The many crates that still write `#![cfg_attr(docsrs, feature(doc_auto_cfg))]` fail on docs.rs, which builds with nightly.
 - The current form is one line in `lib.rs`: `#![cfg_attr(docsrs, feature(doc_cfg))]`. With the feature on, `auto_cfg` is **on by default**: every `#[cfg(feature = "x")]` item gets its badge with no per-item attribute (measured). Add `#[cfg_attr(docsrs, doc(cfg(...)))]` only to override the automatic text. Hide noise with `#![cfg_attr(docsrs, doc(auto_cfg(hide(...))))]`, and turn badges off with `doc(auto_cfg = false)`.
 - docs.rs sets `cfg(docsrs)` itself, for the crate being documented only, so `rustdoc-args = ["--cfg", "docsrs"]` in metadata is redundant. Cargo's check-cfg knows `docsrs`, so `#[cfg(docsrs)]` raises no `unexpected_cfgs` warning (measured). Put `all-features = true` (or `features = [...]`) under `[package.metadata.docs.rs]` so that feature-gated items exist when docs.rs builds.
-
-Full `auto_cfg` syntax: `references/rustdoc-reference.md` → *doc(cfg) and auto_cfg*.
 
 ### 8. Intra-doc links (measured)
 
@@ -102,7 +101,7 @@ To gate CI, use `RUSTDOCFLAGS="-D warnings" cargo doc --no-deps`, or `[lints.rus
 | `pub use dep::Item;` or `pub use dep::module;` (from another crate) | inlined |
 | `pub use dep;` (the whole crate) | a "Re-exports" line, unless `#[doc(inline)]` |
 
-`#[doc(no_inline)]` forces a "Re-exports" line. Inlined items concatenate the doc comments along the chain and inherit cfgs. They do not inherit `doc(alias)`, `doc(hidden)`, `doc(inline)`, or `doc(no_inline)`.
+`#[doc(no_inline)]` forces a "Re-exports" line. What an inlined item inherits is in `references/rustdoc-reference.md`.
 
 ## Commands
 

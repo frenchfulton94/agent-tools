@@ -20,9 +20,9 @@ design details and the rules for combining motion with sound and haptics.
 <script>
 	import { Spring, prefersReducedMotion } from 'svelte/motion';
 
-	let { onDismiss } = $props();
+	let { onDismiss, children } = $props();
 
-	const y = new Spring(0, { stiffness: 0.2, damping: 0.6 });
+	const y = new Spring(0, { stiffness: 0.2, damping: 0.55 });
 
 	let dragging = $state(false);
 	let pointerId = null;
@@ -104,7 +104,7 @@ design details and the rules for combining motion with sound and haptics.
 </script>
 
 <div {@attach drag} style:transform="translateY({y.current}px)" style:touch-action="none">
-	<slot />
+	{@render children()}
 </div>
 ```
 
@@ -140,16 +140,10 @@ spring.set(target, { preserveMomentum: 150 });
 ```
 
 `decelerationRate` of `0.998` gives a normal scroll feel; `0.99` is snappier.
-Use the velocity **sign**, not the position, to decide reverse-or-commit: a user
-who drags a sheet three-quarters closed and then flicks it back up has told you
-what they want, whatever the position says.
 
 ## Tuning a Svelte spring
 
-`stiffness` and `damping` are both clamped to 0–1 and default to `0.15` and
-`0.8`. They are per-frame coefficients, so they translate to neither Apple's
-damping-ratio-and-response pair nor Motion's `stiffness: 100, damping: 10`. A
-config pasted from a React example silently clamps to `1` and feels wrong.
+Svelte's scale is its own (SKILL.md section 4). Start from these and tune by feel:
 
 | Intent | Config |
 | --- | --- |

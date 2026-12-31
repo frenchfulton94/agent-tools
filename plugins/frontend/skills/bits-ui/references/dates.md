@@ -11,6 +11,10 @@ JavaScript's native `Date`. Install it alongside `bits-ui`:
 bun add @internationalized/date
 ```
 
+For what these components do not cover (daylight saving, non-Gregorian calendars,
+storing a value without losing its zone), use the `internationalized-date-time`
+skill.
+
 ## Why not native `Date`
 
 Native `Date` conflates "a date," "a date and time," and "a moment in a
@@ -133,13 +137,3 @@ import {
 	parseAbsoluteToLocal // UTC ISO string -> ZonedDateTime in the user's local zone
 } from '@internationalized/date';
 ```
-
-## Quick checklist
-
-- Reach for `CalendarDate` unless you specifically need time-of-day or a
-  timezone-anchored moment.
-- Never mutate a `DateValue` in place — always reassign the result of
-  `set`/`add`/`subtract`/`cycle`.
-- Months are 1-indexed everywhere in this package.
-- Create `DateFormatter` instances once, outside render-triggered code.
-- For a range component, keep `start`/`end` the same `DateValue` subtype.

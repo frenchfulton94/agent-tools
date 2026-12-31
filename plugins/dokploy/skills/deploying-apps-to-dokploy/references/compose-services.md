@@ -30,11 +30,8 @@ The two differ in where Traefik labels go and in how ports behave, so decide fir
 ## The redeploy requirement
 
 Compose services and template-created services route through Traefik **labels**, read
-from Docker container metadata at deployment. Applications route through Traefik's file
-provider and hot-reload.
-
-The consequence: every domain add, edit, or removal on a Compose service needs a
-redeploy before it takes effect. Configure the domain, redeploy, wait for the
+from Docker container metadata at deployment, so every domain add, edit, or removal needs
+a redeploy before it takes effect. Configure the domain, redeploy, wait for the
 deployment to finish, then test. A 404 on a Compose domain that was just changed is
 this, not a Traefik fault.
 
@@ -45,7 +42,7 @@ path. At deployment Dokploy injects the Traefik labels and network configuration
 the compose file for you. The **Preview Compose** button renders the final file that
 will run, which is the way to check what was injected before deploying.
 
-Two limits worth knowing:
+Two limits:
 
 - With no domains and no Isolated Deployments, the file is deployed exactly as written —
   no labels and no network changes.
@@ -134,9 +131,6 @@ domain: my-app.com
 serviceName: app
 port: 3000
 ```
-
-A healthcheck that never passes keeps the domain from ever working, with no symptom at
-the domain level. Either make it pass or remove it.
 
 ## Environment variables are not injected
 

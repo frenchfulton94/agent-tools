@@ -156,9 +156,9 @@ For a custom image, add the user via a Feature:
 - `containerUser` changes who every process runs as, including the entrypoint.
 - `updateRemoteUserUID` (default `true`) remaps the container user's UID to the host
   user's on Linux, which is what keeps bind-mounted files from becoming root-owned.
-  It does not apply under Compose — there, set `user:` on the service.
+  It applies under Compose too, and is skipped when the user is root or a numeric ID.
 
-Under Compose, add to the service:
+Under Compose, the service's own `user:` can set the container user instead of `containerUser`:
 
 ```yaml
 services:

@@ -9,7 +9,6 @@ Contents:
 - Pick the mechanism first
 - Compute passes in Metal 4
 - Sizing dispatches
-- Kernel rules that bite on Apple GPUs
 - Indirect arguments: let the GPU size the next command
 - Indirect command buffers
 - Object and mesh shaders
@@ -17,19 +16,17 @@ Contents:
 - MPS and MPSGraph: when not to write the kernel
 - Machine-learning passes: what exists and when
 - Maintaining older code: Metal 3
-- Classic pitfalls
-- Where else to look
 
 Scope: *the GPU decides what runs*. That covers compute passes and how to size them, indirect
 arguments and indirect command buffers (ICBs), object and mesh shaders, acceleration structures
 and ray tracing, and when Metal Performance Shaders (MPS), MPSGraph, or a machine-learning pass
 saves you writing a kernel. The frame, the queue, and the full barrier rules belong to
-`command-model.md`. Pipeline compilation belongs to `pipelines-and-render-passes.md`. MSL
-semantics (address spaces, atomics, SIMD-group functions) belong to `shading-language.md`, and
-tile shaders belong to `apple-gpu-tbdr.md`.
+`command-model.md`. Pipeline compilation belongs to `pipelines-and-render-passes.md`, and tile
+shaders belong to `apple-gpu-tbdr.md`. MSL semantics (address spaces, barriers, atomics and
+their family gates, SIMD-group functions) belong to `shading-language.md`: read it before you
+write a kernel whose threads share threadgroup or device memory.
 
-Family names below are the *Metal Feature Set Tables* (May 21, 2026) rows. The Metal 4 model
-starts at Apple7 (A14, M1). M3 and M4 are Apple9, and A19 and M5 are Apple10. Where a doc page
+Family names below are the *Metal Feature Set Tables* (May 21, 2026) rows. Where a doc page
 and the tables disagree on a gate, this file follows the tables and says so.
 
 ## Pick the mechanism first
@@ -46,10 +43,10 @@ and the tables disagree on a gate, this file follows the tables and says so.
 | Running a Core ML model inside the frame | `MTL4MachineLearningCommandEncoder` | Metal 4 model, Apple7 |
 | A small network fused into your own shader | Metal Performance Primitives tensor ops in MSL | Metal 4 model, Apple7 |
 
-Escalate only as far as profiling demands. The *Metal by Tutorials* ladder holds: plain draws,
-then instancing, then a CPU ICB, then a GPU ICB, then mesh shaders. Each step costs setup and
-debugging time and gains nothing without the matching workload. The book warns that GPU encoding
-without real culling or LOD can run *slower* than CPU encoding.
+Escalate only as far as profiling demands: plain draws, then instancing, then a CPU ICB, then a
+GPU ICB, then mesh shaders. Each step costs setup and debugging time and gains nothing without
+the matching workload. GPU encoding without real culling or LOD can run *slower* than CPU
+encoding.
 
 ## Compute passes in Metal 4
 
@@ -66,12 +63,9 @@ in one pass, or a copy and a dispatch, overlap unless you put an intrapass barri
 (`barrier(afterEncoderStages:beforeEncoderStages:visibilityOptions:)`) between them. Code ported
 from Metal 3 that relied on serial order corrupts data silently. Apple's porting guide is
 explicit that Apple GPUs exploit missing synchronization aggressively, so code that looked fine
-on an Intel or AMD Mac breaks on Apple silicon.
-
-**Resources are untracked.** Metal 4 ignores `hazardTrackingMode` for work on an
-`MTL4CommandQueue`. Every write-then-read between passes needs a barrier, a fence, or an event.
-`command-model.md` owns the scope ladder; in this file, the rule is simply that the GPU-driven
-patterns below always need one more barrier than the Metal 3 sample you are porting.
+on an Intel or AMD Mac breaks on Apple silicon. Between passes, `command-model.md` has the
+barriers, fences, and events. The GPU-driven patterns below always need one more barrier than
+the Metal 3 sample you are porting.
 
 **Binding goes through an argument table.** There is no `setBuffer` and no `setBytes`. Bind
 buffers by `gpuAddress` with `setAddress(_:index:)`, and textures, acceleration structures, and
@@ -79,18 +73,12 @@ ICBs by `gpuResourceID`. Small constants live in a per-frame buffer slice, not i
 `setThreadgroupMemoryLength(_:index:)` takes a multiple of 16 bytes (the tables' threadgroup
 memory length alignment is 16 B on every family).
 
-**Residency is yours, and so is lifetime.** Anything a dispatch reaches must sit in a residency
-set attached to the command buffer or the queue. That includes indirect-argument buffers, the
-ICB, every buffer its commands reference, the scratch buffer of an acceleration-structure build,
-and the acceleration structures themselves. The SDK makes `MTLComputePipelineState` and
+**The residency set must hold everything a dispatch reaches,** not only what it binds. That
+includes indirect-argument buffers, the ICB, every buffer its commands reference, the scratch
+buffer of an acceleration-structure build, and the acceleration structures themselves. The SDK makes `MTLComputePipelineState` and
 `MTLRenderPipelineState` conform to `MTLAllocation`, and the SDK header for `executeCommands`
-requires you to add any pipeline state an ICB references to a residency set. A Metal 4 command buffer does
-not retain what it references, so free nothing until the GPU signals completion. API Validation
-does not catch a violation (`command-model.md`).
-
-**An out-of-bounds device or threadgroup access can fault an Apple GPU** and end the command
-buffer. A discrete GPU may have tolerated it. Run Shader Validation before blaming the driver
-(`gpu-debugging-and-profiling.md`).
+requires you to add any pipeline state an ICB references to a residency set. An omission shows
+up as missing geometry, pink textures, or a GPU fault, not as an API Validation error.
 
 ```swift
 /// One compute pass: upload parameters with a copy, then run a kernel that reads them.
@@ -133,15 +121,14 @@ SIMD-group width, and it varies across GPUs, Mac GPUs especially, so never hardc
 threadgroup-memory use. It is fixed once the pipeline exists, but two pipelines on one device
 can report different values. The tables' 1,024 threads per threadgroup (Apple4 and later) is a
 theoretical ceiling. The largest 2D group is `w × (max / w) × 1`. Make the total a multiple of
-the SIMD width. In MSL, take `[[threads_per_simdgroup]]` rather than assuming a width; the spec
-marks `thread_execution_width` deprecated since Metal 3.
+the SIMD width.
 
 **`dispatchThreads(threadsPerGrid:threadsPerThreadgroup:)` is the default on the Metal 4
 path.** It takes a total thread count, and Metal builds smaller edge threadgroups, so the kernel
 needs no bounds check for the grid edge. Nonuniform threadgroups are an Apple4 feature, so every
 Metal 4 device has them. Use `dispatchThreadgroups(threadgroupsPerGrid:threadsPerThreadgroup:)`
 only when the kernel needs uniform groups (shared-memory tiling). Then round up with
-`(n + w - 1) / w` and exit early past the data. The book adds that Simulator lacks nonuniform
+`(n + w - 1) / w` and exit early past the data. The Simulator lacks nonuniform
 threadgroups.
 
 **Fix the threadgroup size at compile time when the kernel depends on it.** Three places can
@@ -150,8 +137,9 @@ pin it, and they must agree or pipeline creation fails:
 - `[[required_threads_per_threadgroup(x, y, z)]]` on the kernel (MSL 4.0);
 - `MTL4ComputePipelineDescriptor.requiredThreadsPerThreadgroup` (also on
   `MTLComputePipelineDescriptor` and the tile pipeline descriptors);
-- `MTLCompileOptions.requiredThreadsPerThreadgroup`, for source you compile at runtime (macOS
-  and iOS 26).
+- `MTLCompileOptions.requiredThreadsPerThreadgroup`, for source you compile at runtime.
+
+All of the host properties need macOS 26 or iOS 26.
 
 Once it is set, every dispatch's `threadsPerThreadgroup` must equal it. The descriptor property
 is optional except for pipelines that use cooperative tensors, where it is required. The MSL 4.1
@@ -168,7 +156,8 @@ nor Shader Validation reports the mismatch (measured).
 
 `[[max_total_threads_per_threadgroup(n)]]`, `MTL4ComputePipelineDescriptor.maxTotalThreadsPerThreadgroup`,
 and `MTLCompileOptions.maxTotalThreadsPerThreadgroup` cap the size instead. An attribute value
-above `MTLDevice.maxThreadsPerThreadgroup` fails pipeline creation. For functions compiled into
+above `MTLDevice.maxThreadsPerThreadgroup` fails pipeline creation. That device value describes
+a trivial shader only, so size from the pipeline state instead. For functions compiled into
 a dynamic library,
 `-fmax-total-threads-per-threadgroup` keeps the library compatible with the pipeline that links
 it. `threadGroupSizeIsMultipleOfThreadExecutionWidth` is a promise you make so the compiler can
@@ -216,26 +205,6 @@ void filterTile(texture2d<half, access::read>  src [[texture(0)]],
 }
 ```
 
-## Kernel rules that bite on Apple GPUs
-
-- **Threadgroup barriers are mandatory even when the group is one SIMD-group wide.** Apple GPUs
-  reorder memory operations, so a missing barrier corrupts data. Apple's porting page writes
-  `simd_barrier(mem_threadgroup)` and cites MSL §6.8.1. In MSL 4.1 the function is
-  `simdgroup_barrier`, the flag is `mem_flags::mem_threadgroup`, and synchronization is §6.10.1.
-- **Divergence inside a SIMD group costs both paths.** Branch on values that are uniform per
-  SIMD group where you can.
-- **Device memory is only threadgroup-coherent by default.** Work queues or single-pass
-  reductions that hand data across threadgroups within one dispatch need `coherent(device)`
-  buffers and real synchronization (MSL 3.2, Apple silicon). `shading-language.md` has the
-  memory-order rules.
-- **Atomic gates come from the tables, not the language version.** Floating-point atomics are
-  Apple7. 64-bit atomics are Apple9; Apple8 has `ulong` min and max only, and only on macOS.
-  On `device atomic_ulong` the language offers only `atomic_min_explicit` and
-  `atomic_max_explicit`, which is enough for a packed depth-and-ID visibility buffer. MSL 4.1
-  adds threadgroup `atomic_float` add and subtract, and acquire and release ordering (Apple7).
-- **Threadgroup memory is 32 KB on Apple4 and later**, shared with imageblock memory when a
-  compute pass reserves tile memory.
-
 ## Indirect arguments: let the GPU size the next command
 
 When a GPU pass computes how much work the next pass does, keep the number on the GPU. Reading it
@@ -272,13 +241,13 @@ is illegal.
 - Set `inheritBuffers` explicitly. With `inheritPipelineState = true` the commands take the
   pipeline set on the parent encoder.
 - Size `maxCommandCount` by draws (submeshes), not by models.
-- The book calls 25 bind slots per stage far too many for shipping. Tighten the
-  `max*BufferBindCount` values once your indices settle.
+- Tighten the `max*BufferBindCount` values once your indices settle. For example, 25 slots per
+  stage is far too many to ship.
 
 **Pipelines must opt in.** `supportIndirectCommandBuffers` on `MTL4RenderPipelineDescriptor`,
 `MTL4ComputePipelineDescriptor`, and `MTL4MeshRenderPipelineDescriptor` is an
 `MTL4IndirectCommandBufferSupportState` (`.enabled`, `.disabled`), not the `Bool` the Metal 3
-descriptors and the book use. A pipeline that runs inside an ICB without it fails validation.
+descriptors use. A pipeline that runs inside an ICB without it fails validation.
 
 **Maintenance runs in the `.blit` stage of a compute pass.** `resetCommands(buffer:range:)`,
 `optimizeCommands(buffer:range:)` (strips empty commands and redundant state), and
@@ -411,14 +380,14 @@ MSL rules for that kernel (spec §6.17):
 - `cmdB = cmdA` makes both names point at one slot. Use `copy_command`, which works only between
   ICBs built from matching descriptors.
 - Pipeline states reach a shader only through argument buffers.
-- Cast indices to the submesh's real index type. The book traced a garbage-geometry bug to a
-  16-bit buffer read as 32-bit.
+- Cast indices to the submesh's real index type. A 16-bit buffer read as 32-bit draws garbage
+  geometry.
 
 ## Object and mesh shaders
 
 Mesh shading replaces both tessellation and most compute-then-draw geometry pipelines. Metal 4
-removes tessellation from the render encoder and names mesh shaders as its replacement. The book
-names the case for them: generation, culling, and drawing stay in one render encoder, with no
+removes tessellation from the render encoder and names mesh shaders as its replacement. The
+case for them: generation, culling, and drawing stay in one render encoder, with no
 compute-to-render switch and no intermediate vertex buffers in memory.
 
 **Gates.** Mesh shading is Apple7 in the tables. Apple's LOD sample pairs `.apple7` with "A15 or
@@ -430,7 +399,7 @@ tracing, and Metal IR linking there works only through `MTLLinkedFunctions.priva
 **Limits (tables).**
 
 - Mesh threadgroups per mesh grid: 1,024 on Apple7–8, 1,048,575 on Apple9, and 4,194,303 on
-  Apple10. The book's "1,024" is the Apple7–8 figure only.
+  Apple10.
 - Object grid size: unlimited.
 - Payload: 16,384 B. It drops by 16 B when the mesh function takes `[[threadgroups_per_grid]]`
   or `[[threads_per_grid]]`, and by another 16 B while the Metal debugger shows that mesh's
@@ -451,8 +420,7 @@ field.
 
 - `payloadMemoryLength` at 0 (the default) sizes the payload from the object function's declared
   `[[payload]]` type. If that type is a pointer, Metal reserves one element, so set the length
-  when the payload is an array behind a pointer. The book says to set it whenever an object
-  function writes a payload; the symbol page's default covers the by-reference case.
+  when the payload is an array behind a pointer.
 - `requiredThreadsPerObjectThreadgroup` and `requiredThreadsPerMeshThreadgroup` pin the group
   sizes, like the compute case above.
 - Draw with `drawMeshThreadgroups(threadgroupsPerGrid:threadsPerObjectThreadgroup:threadsPerMeshThreadgroup:)`,
@@ -568,8 +536,8 @@ void meshletEmit(MeshletMesh out,
 Meshlets of roughly 64 to 256 vertices, with precomputed bounds, let the object stage cull or
 pick LOD for parts of a dense model. Hash a deterministic seed from the coordinates for
 procedural placement such as grass. MSL has no random function, and a stable hash keeps blades
-in place between frames. Porting the book's tessellated terrain means regenerating its LOD grid
-in an object and mesh pipeline. Its edge-factor technique (factor from camera distance to each
+in place between frames. Porting a tessellated terrain means regenerating its LOD grid
+in an object and mesh pipeline. The edge-factor technique (factor from camera distance to each
 edge's midpoint, so neighbours agree and no cracks open) carries over.
 
 ## Ray tracing
@@ -703,8 +671,8 @@ A Metal 4 renderer that wants MPS bloom has two choices:
 
 - keep an `MTLCommandQueue` beside the `MTL4CommandQueue`, and order the two with an `MTLEvent`,
   which works across both queue kinds; or
-- write the filter as your own kernel. The book's profile found its MPS bloom encoders among the
-  longest items on the frame timeline, so measure either way.
+- write the filter as your own kernel. MPS bloom encoders can be among the longest items on the
+  frame timeline, so measure either way.
 
 ```swift
 /// MPS on a Metal 3 side queue, fenced against the Metal 4 queue with one event.
@@ -800,18 +768,7 @@ func encodeNetwork(commandBuffer: any MTL4CommandBuffer,
 
 ## Maintaining older code: Metal 3
 
-**When this path applies.** Use it on GPUs below Apple7 (A13 and earlier; Apple6 is the
-Metal 3 model only), and on OS releases before macOS 26 and iOS 26. Gate once, at queue
-creation, and let that choice pick the code family. `command-model.md` owns the full gate.
-
-```swift
-func usesMetal4ComputePath(_ device: any MTLDevice) -> Bool {
-    if #available(macOS 26.0, iOS 26.0, *) {
-        return device.supportsFamily(.metal4)
-    }
-    return false
-}
-```
+`../SKILL.md` says when this path applies, and `command-model.md` has the gate in code.
 
 Snippets in this section compile at the file's macOS 26.0 floor; they are not compile-checked against earlier OS releases.
 
@@ -833,8 +790,6 @@ Snippets in this section compile at the file's macOS 26.0 floor; they are not co
 | `MTL4MachineLearningCommandEncoder`, tensors | None; use MPSGraph or Core ML | — |
 | MPS image kernels on a side `MTLCommandQueue` | MPS encodes straight into your command buffer | No event bridge |
 
-The book's tessellation chapter gates factor 64 at Apple5. The tables say Apple4.
-
 ```swift
 /// Metal 3: two dependent dispatches in one concurrent pass.
 func encodeTwoStepsMetal3(queue: any MTLCommandQueue, pipeline: any MTLComputePipelineState,
@@ -852,41 +807,3 @@ func encodeTwoStepsMetal3(queue: any MTLCommandQueue, pipeline: any MTLComputePi
     commandBuffer.commit()
 }
 ```
-
-## Classic pitfalls
-
-- **Porting a serial Metal 3 compute pass without adding intrapass barriers.** Metal 4
-  dispatches overlap by default.
-- **Hardcoding a SIMD width of 32**, or a threadgroup size that a heavier kernel's
-  `maxTotalThreadsPerThreadgroup` no longer allows.
-- **Setting `requiredThreadsPerThreadgroup` in one place and dispatching another size**, or
-  pinning it in MSL and on the descriptor with different values.
-- **Forgetting that an ICB execute belongs to no stage.** Barrier on the stages its commands
-  use, not on the execute.
-- **Leaving the ICB, its referenced buffers, or its pipelines out of the residency set.** The
-  failures are missing geometry, pink textures, or a GPU fault, not a validation message.
-- **Moving cull mode or depth state into an ICB on pre-Apple10 hardware**, trusting the MSL
-  spec's plain "Metal 4" label.
-- **Assuming mesh shaders need A15 because a sample says so.** The tables put mesh shading at
-  Apple7 (A14). The Simulator has none.
-- **Building an instance acceleration structure before its primitive builds finish**, or
-  tracing before the build has completed.
-- **Calling an MPS image filter on an `MTL4CommandBuffer`.** It does not take one. Bridge with
-  an event, or write the kernel.
-- **Trusting a doc spelling**: `executeIndirectCommandBuffer`, `simd_barrier`,
-  `MTLDevice.requiredThreadsPerThreadgroup`, and `matmuld2d` do not exist.
-
-## Where else to look
-
-- `command-model.md` — barriers, fences, events, residency sets, and the frame structure these
-  passes slot into.
-- `pipelines-and-render-passes.md` — `MTL4Compiler`, function specialization, binary archives,
-  and avoiding compile hitches for the pipelines above.
-- `apple-gpu-tbdr.md` — tile shaders, imageblocks, and compute that stays in tile memory.
-- `resources-and-memory.md` — heaps, placement heaps, buffer sizing, and storage modes for
-  scratch and argument buffers.
-- `shading-language.md` — MSL address spaces, atomics and memory order, SIMD-group functions,
-  and the ray-tracing and tensor types.
-- `gpu-debugging-and-profiling.md` — Shader Validation, the acceleration-structure viewer, and
-  the per-dispatch heatmaps on A17 Pro and M3 and later.
-- `cpp-and-rust.md` — the same passes through metal-cpp and objc2-metal.

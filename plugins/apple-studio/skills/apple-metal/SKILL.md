@@ -1,6 +1,6 @@
 ---
 name: apple-metal
-description: Writing and debugging a game or engine renderer on Metal for Apple silicon - the Metal 4 command model (command allocators, argument tables, residency sets, barriers), pipeline compilation without hitches, render and compute passes, TBDR tile memory, MSL versions and precision, heaps and memory budgets, indirect command buffers, mesh shaders and ray tracing, drawables and CAMetalDisplayLink, HDR, MetalFX upscaling and frame interpolation, GPU capture, the Metal debugger, gpudebug, API and Shader Validation, Metal System Trace, and Metal from C++ through metal-cpp or from Rust through objc2-metal. Use when GPU frame time is too high, a frame renders wrong, a Metal resource or shader faults, a pipeline compile hitches, or when writing, porting, or reviewing Metal host or shader code. Not for SwiftUI shader modifiers (apple-animations), CPU-side and app-level slowness (apple-performance), or frame pacing, input, audio, and Game Center (apple-games).
+description: Metal rendering and GPU work for a game or engine on Apple silicon - Metal 4 frames (command allocators, argument tables, residency sets, barriers), pipelines and binary archives, render and compute passes, tile memory (TBDR), MSL versions and precision, heaps and memory budgets, indirect command buffers, mesh shaders, ray tracing, drawables and CAMetalDisplayLink, HDR, MetalFX, GPU capture and gpudebug, and Metal from C++ through metal-cpp or from Rust through objc2-metal. Use when writing, porting, or reviewing Metal host or shader code, or when GPU frame time is too high, a frame renders wrong, a resource or shader faults, or a pipeline compile hitches. Not for SwiftUI shader modifiers (apple-animations), CPU-side and app-level slowness (apple-performance), or frame pacing, input, audio, and Game Center (apple-games).
 ---
 
 # Metal (rendering and GPU work)
@@ -57,18 +57,18 @@ Name the symptom before you pick the skill:
 
 Metal 4 or Metal 3:
 - **Metal 4 is the default.** It needs an Apple7 or later GPU and macOS 26.0
-  or iOS 26.0. Apple7 starts at A14 and M1. Every Apple silicon Mac is Apple7
-  or later.
+  or iOS 26.0. Every Apple silicon Mac is Apple7 or later.
+- **GPU families,** from the Metal Feature Set Tables of May 2026: A13 is
+  Apple6. A14 and M1 are Apple7. A15, A16, and M2 are Apple8. A17 Pro, A18, M3,
+  and M4 are Apple9. A19 and M5 are Apple10. The SDK also defines
+  `MTLGPUFamily.apple11`, which the tables do not describe yet, so assume
+  nothing about it.
 - **Use the Metal 3 path for older hardware or OS releases:** an iPhone or iPad
   with A13 or earlier, or any device before OS 26. Each reference has a
   `## Maintaining older code: Metal 3` section.
 - **Gate once, at launch, and build one renderer per path.** Check both
   conditions: `#available(macOS 26.0, iOS 26.0, *)` for the OS, and
-  `device.supportsFamily(.metal4)` for the GPU. The `MTL4` types are separate
-  protocols, not subclasses of the Metal 3 types.
-- MPS image kernels and `MPSMatrixMultiplication` encode only onto a Metal 3
-  command buffer. A Metal 4 renderer that needs them keeps a Metal 3 queue
-  beside its `MTL4CommandQueue`.
+  `device.supportsFamily(.metal4)` for the GPU.
 
 Rules that always apply:
 - **Metal 4 moves duties onto the engine.** A command buffer does not retain
@@ -92,10 +92,8 @@ Rules that always apply:
   Validation, for GPU-side faults. Shader Validation reports to the unified log
   unless `MTL_SHADER_VALIDATION_REPORT_TO_STDERR=1` is also set, so set both.
   Set the variables at launch, because Metal reads them when it makes the first
-  device. Shader Validation catches what API
-  Validation does not. API Validation did not report a Metal 4 render target
-  that was missing from every residency set. Its unretained-resource check
-  covers only the Metal 3 command buffer.
+  device. On Metal 4, API Validation alone stays silent about a resource that is
+  missing from every residency set, and about one released too early.
 - **On an Apple GPU, the render pass is the unit of cost.** Merge passes that
   share render targets, choose each load and store action on purpose, and keep
   attachments that a pass makes and uses itself memoryless.
@@ -104,12 +102,11 @@ Rules that always apply:
   `-std=` can produce 4.1 code. Use one version across every library.
 - **Label every queue, resource, pipeline descriptor, and encoder, and push
   debug groups.** A trace of an unlabelled engine shows only numbered objects.
-- **Where a workflow is GUI-only, it is GUI-only.** The shader debugger, the
-  shader cost graph, and per-line costs have no command-line form. Neither do
-  the Metal debugger's views or the analysis of an Instruments trace.
-  `gpudebug` reads a captured trace; `xctrace` records and exports. Do not invent a flag. Give
-  the user the exact menu path.
-- **Measured claims come from one machine.** The references label each one
-  as measured or runtime-checked. The machine was an M4 Pro (Apple9) with
-  macOS 27.0.1 installed. Measure again on a new OS or GPU family before you depend on
-  such a claim.
+- **Give the user the exact menu path for a GUI-only step.** The shader
+  debugger, the shader cost graph, per-line costs, the Metal debugger's other
+  views, and the analysis of an Instruments trace have no command-line form, so
+  there is no flag to look for. `gpudebug` reads a captured trace, and `xctrace`
+  records and exports.
+- **Measured claims come from one machine,** an M4 Pro (Apple9) on macOS
+  27.0.1. The references label each one as measured or runtime-checked. Measure
+  again on a new OS or GPU family before you depend on such a claim.

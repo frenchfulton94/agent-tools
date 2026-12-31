@@ -58,11 +58,12 @@ Reach for SwiftData when:
   most exotic Core Data features (custom migration policies, fetched properties, expression-based
   derived attributes).
 - You want less boilerplate: model definitions live in the model file itself via `@Model`,
-  `@Attribute`, `@Relationship`, `@Transient`, `@Unique` (uniqueness constraints on a key path), and
-  `@Index` (binary or R-tree indexes on a key path), rather than a separate visual model editor
+  `@Attribute`, `@Relationship`, `@Transient`, `#Unique` (uniqueness constraints on a key path), and
+  `#Index` (binary or R-tree indexes on a key path), rather than a separate visual model editor
   artifact.
 - You're fine being on a framework with a much shorter production track record than Core Data
-  (SwiftData shipped in 2023; Core Data has been in production since 2005).
+  (SwiftData shipped in 2023; Core Data has been in production since 2005). Check that it handles
+  your specific schema first.
 
 Reach for (or stay on) Core Data when:
 
@@ -87,9 +88,6 @@ Reach for (or stay on) Core Data when:
   `DataStore` protocol (iOS 18+/macOS 15+) lets you plug in a non-Core-Data backend, but it's newer
   and narrower than Core Data's incremental-store machinery, and its default `DefaultStore`
   implementation is still Core Data underneath.
-
-Be honest that SwiftData is still the newer framework, with far less production history than Core
-Data — don't treat "modern" as a substitute for checking it handles your specific schema.
 
 ## CloudKit sync: on top of either, or roll your own
 
@@ -189,11 +187,8 @@ is where "pick the modern-sounding option" can bite hardest.
   non-trivial changes it uses `VersionedSchema` (a protocol you conform to, declaring a
   `versionIdentifier` and the `models` that make up that schema version) and `SchemaMigrationPlan`
   (a protocol declaring the ordered `schemas` and the `MigrationStage` values — lightweight or
-  custom — that migrate between them). The mechanism is real and documented, but it's a
-  meaningfully younger tool than Core Data's mapping-model system, with far fewer years of
-  production edge cases behind it — treat it as something to prototype against your actual schema
-  changes before betting a long-lived app's migration story on it, not as an automatic substitute
-  for that verification.
+  custom — that migrate between them). Prototype it
+  against your actual schema changes before betting a long-lived app's migration story on it.
 - **Core Data**: lightweight migration handles common cases (added/removed attributes, renamed
   elements with a rename identifier) automatically; more complex changes require a mapping model
   and, for the hardest cases, custom migration policies with manual entity/attribute mapping logic.
@@ -256,5 +251,5 @@ iOS App Architecture, ch. 2). Concretely, that means: define the repository/data
 first, ship an intentionally simple implementation behind it (a plist file, `Codable` + file
 storage, or an in-memory store) as a stated stopgap, and let real usage data — actual object counts,
 actual query patterns, actual sync requirements — tell you whether you ever need to swap in
-SwiftData, Core Data, or CloudKit sync at all. Sometimes, as in the book's own example, you don't
-(Advanced iOS App Architecture, ch. 2).
+SwiftData, Core Data, or CloudKit sync at all. Sometimes you don't (the shipped example in § Files
+and UserDefaults).

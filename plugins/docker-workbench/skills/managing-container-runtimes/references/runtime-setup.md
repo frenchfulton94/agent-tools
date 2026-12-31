@@ -44,7 +44,7 @@ colima start --arch x86_64          # an amd64 VM on Apple Silicon
 colima start --vm-type vz --mount-type virtiofs   # faster file sharing on macOS 13+
 ```
 
-CPU and memory changes need a stop and start. Disk can only grow, never shrink, and `colima delete` is the only way back.
+CPU and memory changes need a stop and start. Disk can only grow. The only way to shrink it is `colima delete`, which takes every volume with it.
 
 Colima also runs Kubernetes with `colima start --kubernetes`.
 
@@ -121,6 +121,8 @@ Two of these solve recurring problems. Log rotation is off by default, so a chat
 Apply with `sudo systemctl reload docker`. A malformed file stops the daemon from starting; `dockerd --validate` checks it first.
 
 ## Uninstalling cleanly
+
+**Removing a runtime can remove its VM disk, and every volume on it.** Before uninstalling, list the volumes with `docker volume ls` against that runtime's context, migrate or export the ones that matter, and get the user's go-ahead.
 
 Leftover CLI plugins and config from a previous runtime cause "command not found" and context confusion later.
 

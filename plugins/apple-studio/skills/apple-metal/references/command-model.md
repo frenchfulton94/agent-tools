@@ -15,7 +15,6 @@ Contents:
 - Errors and GPU time
 - Device and family facts that matter here
 - Maintaining older code: Metal 3
-- Where else to look
 
 Scope: how work gets from the CPU to an Apple GPU under Metal 4. That covers the
 device, the queue, command buffers and their allocators, argument tables,
@@ -25,10 +24,8 @@ Building pipelines is `pipelines-and-render-passes.md`. Drawables, `MTKView`,
 Frame pacing policy (fixed or variable step, frame budgets) is
 `apple-games/references/game-loop-and-threading.md`. Heaps, storage modes,
 and memory budgets are `resources-and-memory.md`. What a compute pass contains is
-`compute-and-gpu-driven.md`.
-
-Metal 4 is the default here. It needs an Apple7-or-later GPU (A14, M1, and later)
-and OS 26. The runtime gate and the older path are in the last section,
+`compute-and-gpu-driven.md`. The same frame in metal-cpp and objc2-metal is
+`cpp-and-rust.md`. The runtime gate and the older path are in the last section,
 `## Maintaining older code: Metal 3`.
 
 ## What a Metal 4 frame holds, and how long each piece lives
@@ -81,13 +78,12 @@ A command buffer can go to any `MTL4CommandQueue` of the same device. It has no
 ## Frame structure
 
 This is the Metal 4 frame of Apple's *Drawing a triangle with Metal 4* sample,
-rewritten in Swift. One defect in the sample is fixed (see the notes after the
+rewritten in Swift, with its frame wait corrected (see the notes after the
 code). The frame is split into encode and submit, and it renders to any
 `MTLTexture`, so the same code drives an offscreen target and a drawable. The first block is setup: a pipeline that fills the target with a
 colour read from a per-frame buffer. A frame that renders the expected colour
 proves that the argument table binding and the buffer rotation work. Run it
-with `MTL_SHADER_VALIDATION=1 MTL_SHADER_VALIDATION_REPORT_TO_STDERR=1` to
-prove residency as well (see "Residency").
+under Shader Validation to prove residency as well (see "Residency").
 Pipeline compilation choices belong to `pipelines-and-render-passes.md`.
 
 ```swift
@@ -304,13 +300,8 @@ final class FrameLoop {
 ```
 
 An offscreen driver is three calls per frame. Make the target resident once.
-`CAMetalLayer`'s header says that whatever you render into must be resident.
-On this M4 Pro (macOS 27.0.1), an offscreen attachment left out of every set
-still rendered the right pixel. Shader Validation reported the fault: with
-`MTL_SHADER_VALIDATION=1 MTL_SHADER_VALIDATION_REPORT_TO_STDERR=1`, every
-commit printed "Resource residency error - MTLTexture is not resident at the
-time of commit". API Validation reported nothing. A correct image does not make
-skipping residency safe.
+`CAMetalLayer`'s header says that whatever you render into must be resident,
+and a correct image does not prove that it is (see "Residency").
 
 ```swift
 func renderOffscreen(device: any MTLDevice, target: any MTLTexture, frames: Int) throws {
@@ -399,13 +390,9 @@ Why the code differs from Apple's sample, and the gotchas behind each step:
 - **Submit early, present late.** Put shadow, G-buffer, and compute work in a
   command buffer that you commit as soon as it is encoded. Call
   `waitForDrawable(_:)` only before the last commit, the one that touches the
-  drawable. A held drawable is a scarce swap-chain image. `signalDrawable(_:)`
-  fails if you call it twice or after `present()`.
-- **`MTKView` depth and MSAA textures.** From macOS 26.4 and iOS 26.4,
-  `metalView.residencySet` holds the textures the view creates. Add it beside
-  the layer's set. On 26.0 to 26.3 that property does not exist, so create
-  those textures yourself and put them in your own set.
-  `currentMTL4RenderPassDescriptor` is compiled out of Simulator builds.
+  drawable. A held drawable is a scarce swap-chain image.
+- **`MTKView`'s own depth and MSAA textures** need a second residency set. See
+  `display-and-upscaling.md`, "The Metal 4 present sequence".
 
 ## Command buffers, allocators, and threads
 
@@ -414,12 +401,10 @@ Why the code differs from Apple's sample, and the gotchas behind each step:
   its own set of `maxFramesInFlight` allocators. Commit the workers' buffers
   together in one `commit(_:options:)` array. That replaces
   `MTLParallelRenderCommandEncoder`, and it works for any pass kind.
-- **One render pass across several command buffers.** Use
-  `MTL4RenderEncoderOptions.suspending` and `.resuming`. Inside the commit
-  array, the first buffer's pass only suspends, the last only resumes, and
-  every buffer between does both. No compute or machine-learning pass may sit
-  between them in submission order. A buffer must not open a suspending pass
-  if it already holds a resuming one.
+- **One render pass can span several command buffers** with
+  `MTL4RenderEncoderOptions.suspending` and `.resuming`. The rules and the code
+  are in `pipelines-and-render-passes.md`, "Encoding one pass from several
+  threads".
 - **`endCommandBuffer()` frees the allocator for another command buffer. It
   does not free its memory.** You can encode several command buffers in turn
   through one allocator. `reset()` still waits until the GPU has finished all
@@ -444,7 +429,7 @@ Why the code differs from Apple's sample, and the gotchas behind each step:
   debug a shader that reads a slot you forgot to fill.
 - **There is no `setBytes`.** Per-frame constants live in a buffer, or a range
   of one, per frame in flight, bound with `setAddress(buffer.gpuAddress + offset,
-  index:)`. The book's `setVertexBytes` habit has no port.
+  index:)`. The `setVertexBytes` habit has no port.
 - **Textures and samplers bind by `gpuResourceID`.** Use
   `setTexture(texture.gpuResourceID, index:)` and
   `setSamplerState(sampler.gpuResourceID, index:)`. `setResource(_:bufferIndex:)`
@@ -470,18 +455,15 @@ set. Without validation, skipping residency often compiles and may even render
 for a while. Then it shows up as pink or missing textures, GPU memory faults, or
 a hang.
 
-Shader Validation reports to the unified log unless
-`MTL_SHADER_VALIDATION_REPORT_TO_STDERR=1` is set. In the log, the reports sit
-under subsystem `com.apple.Metal`, category `GPUDebug`, and `log stream` shows
-their text as `<private>`. Set both variables to read the report.
-
 Runtime check, on this M4 Pro under macOS 27.0.1: the frame structure above
 ran with its uniform buffers left out of the residency set. Without
 validation, it rendered the right colour. With `MTL_SHADER_VALIDATION=1`, the
 target stayed all zeros and stderr stayed empty. With
 `MTL_SHADER_VALIDATION_REPORT_TO_STDERR=1` added, it printed "Invalid load in
 'device' or 'constant' address space" for the fragment function and named the
-buffer as `resident:No`. Treat "renders fine" as no evidence of correct
+buffer as `resident:No`. An offscreen attachment left out of every set also
+rendered the right pixel. Shader Validation reported it at every commit, and
+API Validation reported nothing. Treat "renders fine" as no evidence of correct
 residency. Treat a frame that goes blank only under validation as a residency
 bug until you rule it out.
 
@@ -539,9 +521,10 @@ What a port from Metal 3, or from another API, gets wrong:
   the next render pass reads it in the vertex stage. Barrier `.dispatch`
   before `.vertex` and nothing more. Over-broad masks cost GPU time.
 - **On Apple GPUs, an intrapass barrier cannot wait on `.fragment` or
-  `.tile`.** A draw that needs another pixel's result from an earlier draw in
-  the same pass must start a new pass. Synchronize the two passes with a queue
-  barrier or a fence. A draw that reads only its own pixel needs no barrier.
+  `.tile`** (`apple-gpu-tbdr.md` explains why). A draw that needs another
+  pixel's result from an earlier draw in the same pass must start a new pass.
+  Synchronize the two passes with a queue barrier or a fence. A draw that reads
+  only its own pixel needs no barrier.
 - **Fences:** encode the update and the wait as close to the conflicting
   commands as you can. Submit the producer before the consumer. To reuse a fence
   in one pass, encode the wait first and the update second. Encoding the update
@@ -645,10 +628,6 @@ func commitWithFeedback(queue: any MTL4CommandQueue,
   deprecates `MTLGPUFamily.mac2` in macOS and iOS 27 and names `.apple7` as
   its replacement (`MTLDevice.h`). Where a feature has its own device property,
   query the property. Never infer anything from `device.name`.
-- Family map, from the Feature Set Tables (May 2026): A13 is Apple6 (Metal 3
-  model only); A14 and M1 are Apple7; A15, A16, and M2 are Apple8; A17 Pro, A18,
-  M3, and M4 are Apple9; A19 and M5 are Apple10. The tables now list Apple
-  families only. Where the `MTLGPUFamily` doc comments disagree, the tables win.
 - Metal-4-only capabilities in the tables (all Apple7+): argument tables,
   command allocators, decoupled queues and command buffers, command barriers,
   compilation contexts, pipeline dataset serialization, flexible render pipeline
@@ -658,22 +637,15 @@ func commitWithFeedback(queue: any MTL4CommandQueue,
 
 Snippets in this section compile at the file's macOS 26.0 floor; they are not compile-checked against earlier OS releases.
 
-**When the Metal 3 path applies.** Two cases:
+**When the Metal 3 path applies.** `../SKILL.md` gives the two cases: a GPU below
+Apple7, or an OS before 26.0. A third case reaches Metal 4 apps too. MPS image
+kernels and `MPSMatrixMultiplication` encode only onto a Metal 3
+`MTLCommandBuffer`. A Metal 4 renderer that needs them keeps a Metal 3 queue
+beside its `MTL4CommandQueue`. Events order work across any mix of the two queue
+kinds.
 
-- The GPU is below Apple7, so it fails `supportsFamily(.metal4)` whatever the
-  OS. On iPhone and iPad that means A13 and earlier. Every Apple silicon Mac is
-  Apple7 or later.
-- The OS is before 26.0 on any device: the `MTL4` types do not exist there.
-
-A third case reaches Metal 4 apps too. MPS image kernels and
-`MPSMatrixMultiplication` encode only onto a Metal 3 `MTLCommandBuffer`. A
-Metal 4 renderer that needs them keeps a Metal 3 queue beside its
-`MTL4CommandQueue`. Events order work across any mix of the two queue kinds.
-
-**How to gate.** Decide once, at launch, and build one renderer per path.
-Apple's own triangle sample ships two complete renderers and picks one with
-the family check. Both conditions are needed: `#available` for the OS, and the
-family for the GPU.
+**How to gate.** Apple's own triangle sample ships two complete renderers and
+picks one with the family check. Add the `#available` check for the OS:
 
 ```swift
 enum CommandModel {
@@ -752,23 +724,3 @@ final class Metal3FrameLoop {
 | fence across queues on one device | fence on one queue only | an event where a fence crossed queues |
 | GPU wait timeout ends the command buffer | GPU wait timeout lets the queue continue | signals placed close to their waits |
 | `MTLStoreActionOptions`, tessellation | removed | mesh shaders in place of tessellation (`compute-and-gpu-driven.md`) |
-
-The *Metal by Tutorials* book (5th edition) teaches the Metal 3 column
-throughout: per-frame command buffers, `setVertexBytes` for anything under
-4 KB, and `useResource` for argument buffers. Its techniques port, but its API
-spellings do not.
-
-## Where else to look
-
-- `pipelines-and-render-passes.md`: compiling pipelines without hitches, render
-  pass load and store choices, and attachments.
-- `display-and-upscaling.md`: `MTKView` against `CAMetalLayer` against
-  `CAMetalDisplayLink`, drawable acquisition, and present.
-- `resources-and-memory.md`: heaps, storage modes, placement and sparse
-  resources, and the memory budget behind residency.
-- `compute-and-gpu-driven.md`: what goes in a compute pass, indirect command
-  buffers, and GPU-driven submission.
-- `apple-gpu-tbdr.md`: why fragment-stage barriers are restricted on Apple GPUs.
-- `gpu-debugging-and-profiling.md`: API and Shader Validation, capture scoped to
-  an `MTL4CommandQueue`, and counter heaps.
-- `cpp-and-rust.md`: the same frame in metal-cpp and objc2-metal.

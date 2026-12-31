@@ -1,9 +1,8 @@
 # The verify loop, rung by rung
 
-All output below is quoted from real runs against Godot 4.7.2 — not hypothetical
-examples. Use the MCP tool where the harness offers it; the CLI equivalent
-is here for the case where it doesn't, or where you want to see raw stderr
-yourself (see the `run_scene` caveat under rung 2).
+All output below is quoted from real runs against Godot 4.7.2. Use the MCP tool
+where the harness offers it, and the CLI equivalent where it doesn't or where
+you want to see raw stderr.
 
 ## Contents
 
@@ -44,17 +43,7 @@ $ echo $?
 0
 ```
 
-Exit code `0`. Identical to what a clean script returns. The fourth
-diagnostic's `at:` frame — `modules/gdscript/gdscript_resource_format.cpp:46`
-— is a line inside Godot's own C++ source, not `broken.gd`; it is correctly
-left with no file/line by anything that classifies this output (see rung 1).
-Timing on this machine: three consecutive runs came in at 0.150s, 0.152s,
-and 0.145s wall-clock — call it "~130–150 ms," not a precise constant, but
-consistently well under the time it takes to reason about whether you even
-need to run it.
-
-Whatever you do with Godot's exit status elsewhere, never use it to answer
-"did this work." The rest of this document reads stderr instead, every time.
+Exit code `0`, identical to what a clean script returns.
 
 ## Rung 1: `check_script`
 
@@ -100,9 +89,6 @@ engine C++, not a `res://` path, so it isn't reported as a location in the
 project. A clean script returns an empty list (the human-readable CLI wraps
 this as "No diagnostics. The script parses and type-checks.").
 
-This is the cheapest rung by a wide margin and catches the most common class
-of "did I break something" — always run it first on a script you just edited.
-
 ## Rung 2: `run_scene`
 
 **Needs:** the binary, no display.
@@ -145,16 +131,9 @@ SCRIPT ERROR: Out of bounds get index '5' (on base: 'Array')
               [2] _ready (res://crasher.gd:11)
 ```
 
-Compare the two: `run_scene`'s `diagnostics` carries the crash site
-(`level_two`, line 20) as `file`/`line`, exactly as before, and now also a
-`backtrace` list matching the engine's own `GDScript backtrace (most recent
-call first):` block frame for frame — `level_one` and `_ready` arrive
-alongside the crash site rather than only existing in raw stderr. Verified
-end to end: the real MCP server, not just the underlying Python, returns
-this shape (confirmed over its actual JSON-RPC stdio protocol against a
-three-deep crash). A frame whose location isn't a `res://` path (engine
-C++, same rule as everywhere else in this skill) gets `file`/`line: null`
-instead of a fabricated location, and the list is capped at 40 frames — a
+The diagnostic's `file`/`line` name the crash site, and its `backtrace` list
+matches the engine's own block frame for frame. A frame whose location isn't
+a `res://` path gets `file`/`line: null`. The list is capped at 40 frames — a
 deep or infinite recursion can print far more — with a
 `backtrace_truncated` count on the diagnostic when frames were left out.
 
@@ -192,21 +171,15 @@ Real output, screenshotting a two-node scene:
 }
 ```
 
-`pixel` is the rendered center pixel's `(r, g, b)` as actually captured —
-check it against what you expect the scene to show. A blank/failed capture
-and a genuine one can compress to nearly the same file size, so file size
-alone never tells you the render worked; `pixel` is the tool's answer to
-that specific gap. `diagnostics` here is whatever `check_script`/`run_scene`
+`pixel` is the rendered center pixel's `(r, g, b)` as actually captured.
+`diagnostics` here is whatever `check_script`/`run_scene`
 would also report for the same scene load — a screenshot doesn't skip
 script errors, it just also gives you pixels.
 
 ## Rung 4: `check_shader`
 
-**Needs:** the binary and a real display, for the same reason as rung 3 —
-shader compilation happens in the rendering server, and headless installs a
-dummy one that performs none of it. See SKILL.md's second section for the
-measured proof (a two-error shader that loads clean, with zero output, under
-`--headless`).
+**Needs:** the binary and a real display, because shader compilation happens
+in the rendering server, and headless installs a dummy one.
 **MCP call:** `check_shader(project_path, shader_path)`.
 **CLI equivalent:** none direct, for the same reason as rung 3 (a bundled
 driver script, not a flag combination).
@@ -225,20 +198,15 @@ independent invalid `vec2` call on line 5:
 ]
 ```
 
-One entry. The line-5 error is real (confirmed separately: removing line 4's
-bug and re-running reports line 5 instead) but never appears in the same
-compile attempt — compilation stops at the first error. Treat a clean
-`check_shader` result as "no error found *yet*," not "shader has no more
-errors," whenever you already know the file changed non-trivially. A
-timed-out compile raises `ShaderCheckTimedOut` rather than returning an
-empty list — an empty list already means "compiled with no errors," so a
-timeout has to surface as a distinguishable failure, not silently read as
-success.
+One entry. The line-5 error is real (removing line 4's bug and re-running
+reports line 5 instead) but never appears in the same compile attempt,
+because compilation stops at the first error. Re-run after every fix until
+the list is empty. A timed-out compile raises `ShaderCheckTimedOut` rather
+than returning an empty list.
 
 ## If the MCP server isn't available at all
 
-Every rung above has a CLI form except 3 and 4, which need the bundled
-driver scripts to get a real render without touching the project. Rungs 1
-and 2 (`check_script`/`run_scene`) are fully reproducible by hand with the
-`--check-only` and `--quit-after` invocations shown above — just remember to
-read stderr, never the exit code.
+Run rungs 1 and 2 by hand with the `--check-only` and `--quit-after`
+invocations shown above, and read stderr. Rungs 3 and 4 have no CLI form: they
+need the bundled driver scripts to get a real render without touching the
+project.

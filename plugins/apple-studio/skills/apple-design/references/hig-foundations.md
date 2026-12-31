@@ -26,7 +26,7 @@ and hand-rolled insets rot the moment Apple ships new hardware dimensions.
 - When display context changes (aspect ratio, external display, z-axis movement in visionOS), scale
   artwork rather than changing its aspect ratio — cropping/letterboxing beats distortion.
 
-(HIG: Layout, https://developer.apple.com/design/human-interface-guidelines/layout)
+(HIG: Layout)
 
 ## Typography and Dynamic Type
 
@@ -54,7 +54,7 @@ Dynamic Type support that's "on" but naïve still breaks layouts. The real work 
   compensate with larger sizes than the platform minimums — thin weights are a legibility tax that
   worsens as point size drops.
 
-(HIG: Typography, https://developer.apple.com/design/human-interface-guidelines/typography)
+(HIG: Typography)
 
 Use `Font.Design` constants (`.default`, `.serif`, etc.) to reach system fonts rather than embedding
 San Francisco or New York as bundled files — the system-font route keeps you on the variable-font
@@ -67,8 +67,7 @@ Text("Balance").font(.system(.title, design: .serif))  // New York, not an embed
 Custom fonts are a commitment, not a drop-in: they don't get Dynamic Type or Bold Text accessibility
 support automatically the way system fonts do — you must explicitly wire both up yourself, and verify
 legibility at your custom font's minimum recommended sizes per weight/style before shipping it
-anywhere body text appears. (HIG: Typography,
-https://developer.apple.com/design/human-interface-guidelines/typography)
+anywhere body text appears. (HIG: Typography)
 
 ## Color
 
@@ -86,14 +85,12 @@ silently break.
   combinations, target 7:1, especially at small text sizes — system colors already clear this bar,
   which is the practical argument for using them. Dark Mode has a trap: turning on Increase Contrast
   *in* Dark Mode can sometimes *reduce* effective contrast between dark text and a dark background —
-  verify empirically, don't assume the setting always helps. (HIG: Dark Mode,
-  https://developer.apple.com/design/human-interface-guidelines/dark-mode)
+  verify empirically, don't assume the setting always helps. (HIG: Dark Mode)
 - Dark Mode colors are not simple photographic negatives of light-mode colors — some invert, some
   don't — so don't derive dark variants programmatically from light ones; author them intentionally
   per the semantic color's purpose. iOS/iPadOS also layer base vs. elevated background colors to
   signal depth (elevated = popovers/sheets/foreground window in multitasking); prefer system
-  background colors specifically to keep that distinction legible. (HIG: Dark Mode,
-  https://developer.apple.com/design/human-interface-guidelines/dark-mode)
+  background colors specifically to keep that distinction legible. (HIG: Dark Mode)
 - Liquid Glass color is a scarce resource: apply color to the glass background (not to symbols/text
   on it) to mark a primary action, the way the system tints the Done button — restrict that treatment
   to one control at a time. If your app already has a colorful background or rich content, prefer a
@@ -115,7 +112,7 @@ silently break.
   instead of building a custom one — one of the few places a hand-rolled control is strictly worse
   than the default, since people already have saved colors there shared across apps.
 
-(HIG: Color, https://developer.apple.com/design/human-interface-guidelines/color)
+(HIG: Color)
 
 ## Materials and Liquid Glass
 
@@ -149,8 +146,7 @@ Liquid Glass, for content-layer differentiation.
   desktop tinting (window backgrounds picking up the desktop picture's color under the graphite
   accent setting) without the component's own color fluctuating unpredictably as the window moves.
 
-(HIG: Materials, https://developer.apple.com/design/human-interface-guidelines/materials; HIG: Dark
-Mode, https://developer.apple.com/design/human-interface-guidelines/dark-mode)
+(HIG: Materials; HIG: Dark Mode)
 
 ## Icons and SF Symbols
 
@@ -188,8 +184,7 @@ Mode, https://developer.apple.com/design/human-interface-guidelines/dark-mode)
   time. Every custom icon still needs an accessibility label wired up (VoiceOver has nothing to read
   otherwise), independent of whether the icon communicates its meaning visually.
 
-(HIG: Icons, https://developer.apple.com/design/human-interface-guidelines/icons; HIG: SF Symbols,
-https://developer.apple.com/design/human-interface-guidelines/sf-symbols)
+(HIG: Icons; HIG: SF Symbols)
 
 ## Images and asset variants
 
@@ -198,6 +193,6 @@ https://developer.apple.com/design/human-interface-guidelines/sf-symbols)
   the pixel grid at 2x/3x (both are exact multiples of 1x — non-integer 1x values won't be).
 - Embed a color profile with every image asset — without it, the same file can render with visibly
   different color on different displays, since the display has nothing telling it how to interpret
-  the numbers. (HIG: Color, https://developer.apple.com/design/human-interface-guidelines/color)
+  the numbers. (HIG: Color)
 
-(HIG: Images, https://developer.apple.com/design/human-interface-guidelines/images)
+(HIG: Images)

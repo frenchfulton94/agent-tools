@@ -132,7 +132,8 @@ Caveats from the KB:
 1. **CrossOver > About CrossOver** for the version; compare with [your Downloads page](https://www.codeweavers.com/account/downloads).
 2. Downloads lists an older version → the licence does not cover this one; a new licence is needed.
 3. Downloads lists this version → the bottle has most likely lost its `Z:` link. Create any new bottle → **Open C: Drive** → **Column View** → `dosdevices` → copy `z/`. Paste it into the expired bottle's `dosdevices`. Delete the temporary bottle afterwards.
-4. *Measured equivalent:* `z:` is a symlink to `/`, so `ln -s / "<bottle>/dosdevices/z:"` recreates it. Check with `ls -la "<bottle>/dosdevices"` first.
+
+*Command line, in place of step 3 (measured):* `z:` is a symlink to `/`, so `ln -s / "<bottle>/dosdevices/z:"` recreates it. Check with `ls -la "<bottle>/dosdevices"` first.
 
 ## Icons not created after install
 

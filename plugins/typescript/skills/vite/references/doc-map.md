@@ -12,26 +12,15 @@
 
 ## How to fetch these docs
 
-Every page below has two forms:
+Append `.md` to any page path to get Markdown instead of HTML, in far fewer tokens; the
+URLs below already do. `https://vite.dev/guide/` becomes `https://vite.dev/guide.md`, and
+`https://vite.dev/config/` becomes `https://vite.dev/config.md`.
 
-- HTML: `https://vite.dev/<path>` — what humans browse.
-- Markdown: `https://vite.dev/<path>.md` — same content, clean markdown, far fewer
-  tokens. **Prefer the `.md` form.** (For `https://vite.dev/guide/` the markdown form
-  is `https://vite.dev/guide.md`; for `https://vite.dev/config/` it is
-  `https://vite.dev/config.md`.)
-
-The machine-readable index of all pages is `https://vite.dev/llms.txt` — fetch it if
-you need a page not listed here (the site may have grown since this map was written;
-the llms.txt is always current).
-
-Fetch a page when the user's question depends on exact option names, defaults, CLI
-flags, or behavior that varies by version. Don't fetch for conceptual questions this
-skill's SKILL.md already answers.
+For a page not listed here, fetch the current index at `https://vite.dev/llms.txt`.
 
 ## Version-pinned doc sites
 
-If the project is on an older major (check `package.json`), swap the host — paths are
-the same:
+If the project is on an older major, swap the host. Paths are the same:
 
 | Vite major      | Docs host             |
 | --------------- | --------------------- |

@@ -9,8 +9,6 @@ Contents:
 - [Alternate registries and credentials](#alternate-registries-and-credentials)
 - [SemVer: what is a breaking change](#semver-what-is-a-breaking-change)
 
-This plugin's hook asks the user before `cargo publish` without `--dry-run`, `cargo yank`, and `cargo owner --add/--remove`. `--dry-run`, `cargo package`, and `cargo owner --list` run without a prompt.
-
 ## Before publishing
 
 - crates.io requires `description` and `license` or `license-file`. It also wants `repository`, `readme`, `keywords` (at most 5), and `categories` (at most 5, valid slugs). `documentation` defaults to the docs.rs page.

@@ -1,6 +1,6 @@
 ---
 name: styling-with-tailwind
-description: 'Writes and reviews Tailwind CSS v4 markup, themes, and configuration — utility classes, variants, container queries, @theme design tokens, and custom utilities. Use when building, styling, or restyling any component in a codebase that uses utility classes, even when the request never names Tailwind, and when setting up, configuring, or migrating it from v3 to v4. Also use on symptoms where Tailwind is never named as the cause: shadows or corners render smaller than expected, a gradient or focus ring stopped working, borders show up the wrong color, tailwind.config.js appears to be ignored, @apply fails inside a Vue or Svelte style block, or class names built by string interpolation produce no CSS. Not for visual or typographic direction that produces no utility-class markup.'
+description: 'Writes and reviews Tailwind CSS v4 markup, themes, and configuration. Use when building or styling any component in a codebase that uses utility classes, even when the request never names Tailwind; when adding design tokens, variants, or a dark mode toggle; and when setting up Tailwind or migrating it from v3 to v4. Also use on symptoms where Tailwind is never named as the cause: shadows or corners smaller than expected, a gradient or focus ring that stopped working, borders in the wrong color, an ignored tailwind.config.js, @apply failing in a Vue or Svelte style block, or interpolated class names that produce no CSS. Not for visual or typographic direction that produces no utility-class markup.'
 license: MIT
 ---
 
@@ -40,9 +40,11 @@ Vite, `@tailwindcss/webpack` for webpack, `@tailwindcss/cli` for the CLI. Drop
 is no longer auto-detected — load it with `@config "../tailwind.config.js"` only
 when migrating an existing one.
 
-When setting Tailwind up in a repo that also contains documentation, add
-`@source not` for those directories at the same time — see `INSTALL.md` for why
-and how. This includes the directory holding this skill.
+Tailwind scans every file in the project as plain text, markdown and MDX
+included, so any README, Storybook page, or agent-instruction file that documents
+class names adds all of them to the bundle. During setup, exclude those
+directories with `@source not "../docs";`. When this skill is installed inside the
+project, read `INSTALL.md` for how to exclude it and confirm the exclusion works.
 
 ## Renames that change appearance silently
 
@@ -128,10 +130,6 @@ cannot execute code, walk the renames table and the Rules list above instead.
 
 ## Gotchas
 
-- Every file in the project is scanned, not just components — markdown, MDX, and
-  plain text included. A README, Storybook page, or agent-instruction file that
-  documents class names contributes all of them to the bundle. Exclude non-source
-  directories with `@source not "../docs";`.
 - The palette includes `mauve`, `olive`, `mist`, and `taupe` alongside the
   familiar 22 — all 11 shades, 50 through 950.
 - `hover:` only applies where the device actually supports hover, so it cannot

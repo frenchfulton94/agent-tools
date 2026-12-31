@@ -41,14 +41,11 @@ Each of these three providers' own doc page carries a warning callout stating Do
 your repository" — and is immediately followed by a "Setup Automatic Deployments" section
 that walks through registering a push-triggered webhook, plus a "Clarification on
 Automatic Deployments" section describing exactly how that automatic behavior works
-(branch-scoped, per application). The two statements contradict each other, and the
-corpus does not resolve which is authoritative.
+(branch-scoped, per application). The docs do not resolve the contradiction.
 
-Treat the walkthrough as the operative instruction: it is followed by a working procedure
-and a description of resulting behavior, while the warning callout is not followed by
-anything that supports it. In practice, this means GitLab, Bitbucket, and Gitea reach
-auto-deploy the same way — a manually registered webhook — while GitHub's App connection
-does it without one.
+Follow the walkthrough: it has a working procedure and describes the resulting behavior,
+and nothing supports the warning. GitLab, Bitbucket, and Gitea reach auto-deploy through a
+manually registered webhook, while GitHub's App connection does it without one.
 
 ## DockerHub: Applications only, and the tag must match
 
@@ -64,8 +61,7 @@ DockerHub auto-deploy is available for Applications only, not Compose services. 
 
 For every Git-based provider, the branch configured on the Dokploy application must equal
 the branch actually pushed to. A mismatch does not fail silently — the docs name the
-specific error: **"Branch Not Match."** This is the single most direct explanation for "my
-webhook fires but nothing deploys": the webhook delivery succeeded, and Dokploy rejected
+specific error: **"Branch Not Match."** The webhook delivery succeeded, and Dokploy rejected
 the push because the branch didn't match, not because the webhook itself is broken.
 
 One repository can back multiple Dokploy applications — for example development, staging,

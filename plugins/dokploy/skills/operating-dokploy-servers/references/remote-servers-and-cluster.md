@@ -45,8 +45,8 @@ Two types:
 
 Setup, for either type: create an SSH key under `/dashboard/settings/ssh-keys`, add the
 server with its IP, SSH port, username, and that key, confirm connectivity with
-**Enter Terminal**, then run **Setup Server**. Root access is required — Dokploy does not
-currently support non-root deployments — and the default shell has to be bash, since
+**Enter Terminal**, then run **Setup Server**. The username is root, or a user with
+passwordless sudo from v0.29.0 on. The default shell has to be bash, since
 Dokploy is developed and tested against it; a server with a different default shell needs
 to be switched to bash first. Setup runs once; a later Dokploy update only needs it
 rerun if the release notes say so.
@@ -54,16 +54,13 @@ rerun if the release notes say so.
 **Validation.** Dokploy checks each server against a checklist and shows a green check
 per item once satisfied. For a deployment server, that list is Docker, RClone, Nixpacks,
 Railpack, and Buildpacks installed, Docker Swarm initialized, the Dokploy network
-created, and a main directory for applications created. The docs' own prose and list
-disagree on the count here — it says "the following 7 components" and then enumerates
-eight — so take the enumerated list as the checklist, not the number in the sentence
-introducing it. A build server skips the Swarm-and-network items, since it never runs a
-container: Docker, RClone, Nixpacks, Railpack, Buildpacks, and the main directory — six
-items, and here the docs' count and list agree.
+created, and a main directory for applications created: eight items, although the docs'
+introduction says seven. A build server skips the Swarm and network items, since it never
+runs a container, which leaves six.
 
-**Remote server monitoring is not supported**, for performance reasons — the only
-documented feature gap between a remote server and the local Dokploy server. Everything
-else works the same. See `troubleshooting.md` for what "logs not loading" on a remote
+**Remote server monitoring needs v0.31.13 or later**, where a monitoring agent reports from
+each remote deploy server; before that it was not supported. Everything else works the same
+as on the local Dokploy server. See `troubleshooting.md` for what "logs not loading" on a remote
 server usually means instead of a missing feature.
 
 Adding a node to a Swarm cluster is a separate path from adding a remote server — see
@@ -124,9 +121,7 @@ Two rules govern what runs inside one server's queue:
   the same source directory or container name.
 
 So raising concurrency lets *different* applications on one server build at once; it does
-not parallelize repeated builds of the same service. This is the reason a report like
-"deployments queue and never start" is not necessarily a stuck queue — check whether the
-queued builds are all the same service before assuming something is broken.
+not parallelize repeated builds of the same service.
 
 Default concurrency is **1** per server. It is configurable from **1** to **100**,
 independently per server, under **Dashboard → Settings → Deployments** — a self-hosted
@@ -142,5 +137,5 @@ It validates these automatically and surfaces recommendations in the panel, rath
 bare pass/fail. Docker bypasses UFW by rewriting `iptables` directly, so a container
 published with `-p` stays reachable from the internet even behind a UFW deny-all —
 `ufw-docker` or the cloud provider's own firewall in front of Docker are the two fixes
-the docs name. The full hardening checklist, including how these map to SOC 2 and
-ISO/IEC 27001:2022, belongs to `hardening-dokploy`.
+the docs name. The `ufw-docker` commands and the full hardening checklist are in
+`hardening-dokploy`.

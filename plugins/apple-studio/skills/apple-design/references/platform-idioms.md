@@ -1,30 +1,30 @@
 > verified: 2026-08 against https://developer.apple.com/design/human-interface-guidelines/designing-for-ios, https://developer.apple.com/design/human-interface-guidelines/designing-for-ipados, https://developer.apple.com/design/human-interface-guidelines/designing-for-macos, https://developer.apple.com/design/human-interface-guidelines/windows, https://developer.apple.com/design/human-interface-guidelines/multitasking, https://developer.apple.com/design/human-interface-guidelines/pointing-devices, https://developer.apple.com/design/human-interface-guidelines/keyboards; re-checked 2026-09 (Phase 9: layout-shape content moved to adaptive-layout.md)
 > sources: live HIG (DocC JSON)
-> note: organized by cross-platform decision, not per-platform encyclopedia — see the file body's opening paragraph. Scope is iOS/iPadOS/macOS; visionOS and watchOS idioms are out of scope. No book chapters feed this file (the SwiftUI book's macOS-adaptation chapters route to `swiftui-design-implementation.md` instead). All SwiftUI API symbols named below were individually confirmed against live Apple documentation JSON (exact name, signature, and platform availability) before this file was committed.
+> note: Scope is iOS/iPadOS/macOS; visionOS and watchOS idioms are not covered. Implementation details for macOS layout are in `swiftui-design-implementation.md`.
 
 # Platform Idioms
 
-This file is organized by decision, not by platform: for one SwiftUI codebase running on iPhone, iPad, and Mac, each section below covers a question that genuinely resolves differently per platform, and why. Skip anything here that SwiftUI already handles for you — layout shape (containers that adapt, size classes, fluid widths) is in `adaptive-layout.md`; this file keeps the capabilities that genuinely differ by platform. Scope is iOS/iPadOS/macOS; visionOS and watchOS idioms aren't covered.
+For one SwiftUI codebase running on iPhone, iPad, and Mac, each section covers a question whose answer genuinely differs by platform. Layout shape (containers that adapt, size classes, fluid widths) is in `adaptive-layout.md`.
 
 ## Navigation structure: sidebar, tab bar, and the menu bar
 
-Mechanics of choosing sidebar vs. tab bar vs. split view, sizing tab bars, and search placement are covered in `hig-patterns.md § Navigation: Sidebar vs. Tab Bar vs. Split View` and `§ Search` — don't re-derive that here. What's platform-idiom-specific is *where commands live at all*:
+Mechanics of choosing sidebar vs. tab bar vs. split view, sizing tab bars, and search placement are in `hig-patterns.md` § Navigation: Sidebar vs. Tab Bar vs. Split View and § Search. What differs by platform is *where commands live at all*:
 
 - iOS has no menu bar and no command-palette equivalent. Every action must be discoverable directly in the view hierarchy — inline, in a toolbar, or via a context menu (long-press). There's no fallback surface to stash a rarely-used command in.
-- iPadOS shares iOS's on-screen navigation idioms, but layers a shortcuts panel on top (hold Command with a keyboard attached) that groups an app's keyboard shortcuts into File/Edit/View-style categories. This is a keyboard-discovery aid, not a substitute for real menus — an iPad app has no menu bar of its own.
-- macOS makes the menu bar mandatory, not optional chrome: every command your app exposes must be reachable from it, even if you've also surfaced it as a toolbar button or a context-menu item. Toolbar and context menu are conveniences layered on the menu bar, never a replacement for it. `.commands { }` in your `App` scene is the one navigation-adjacent surface with no iOS/iPadOS equivalent at all — this is a genuine, required platform branch, not something adaptivity covers.
-(HIG: Designing for macOS, https://developer.apple.com/design/human-interface-guidelines/designing-for-macos; Designing for iPadOS, https://developer.apple.com/design/human-interface-guidelines/designing-for-ipados)
+- iPadOS shares iOS's on-screen navigation idioms, but layers a shortcuts panel on top (hold Command with a keyboard attached) that groups an app's keyboard shortcuts into File/Edit/View-style categories. Since iPadOS 26, an iPad app also has a menu bar, hidden until the person moves the pointer to the top edge or swipes down from it. Because it is hidden, every function must also be reachable in the app's own UI, and there are no menu bar extras.
+- macOS makes the menu bar mandatory, not optional chrome: every command your app exposes must be reachable from it, even if you've also surfaced it as a toolbar button or a context-menu item. Toolbar and context menu are conveniences layered on the menu bar, never a replacement for it. On iPhone, `.commands { }` gives only key commands.
+(HIG: Designing for macOS; Designing for iPadOS; The menu bar)
 
-Decision rule: build your primary navigation once — it already adapts by size class (see `adaptive-layout.md` § What layout reads) — and write menu-bar commands as a strictly additive macOS-only layer that calls into the same actions your UI already exposes, rather than a parallel command system.
+Decision rule: build your primary navigation once — it already adapts by size class (see `adaptive-layout.md` § What layout reads) — and write `.commands { }` once, for macOS and iPadOS, as a layer that calls into the same actions your UI already exposes, rather than a parallel command system. Branch only for items that make sense on one platform.
 
 ## Input assumptions: touch-only, touch+pointer, pointer+keyboard-primary
 
 - iOS: Multi-Touch, the virtual keyboard, and Siri are the entire input surface. Design every control for a finger, never assume a hardware keyboard is attached, and don't design anything around hover — there is no pointer.
 - iPadOS: touch is primary and mandatory; a physical keyboard or pointing device is additive, not a replacement for it. The practical consequence is that you can never shrink a touch target because a pointer might be connected — your view code can't reliably know whether one is, and even when one is, the same person can switch back to a finger mid-session, so touch has to keep working regardless.
 - macOS: pointer and keyboard are primary and always present; touch does not exist on any Mac running your app. This is what licenses denser controls, hover-revealed UI, secondary-click as a first-class (not just "extra") discovery path, and pixel-precise drag/resize interactions that iPadOS and iOS can't assume.
-(HIG: Designing for iOS, https://developer.apple.com/design/human-interface-guidelines/designing-for-ios; Designing for iPadOS; Designing for macOS)
+(HIG: Designing for iOS; Designing for iPadOS; Designing for macOS)
 
-The pointer itself is a different interaction system on the two platforms that have one. macOS uses a small, fixed set of system cursor shapes (arrow, I-beam, resize handles) people don't expect to be reinvented per app — style it with `.pointerStyle(_:)` (macOS 15+) or the older `.onHover(perform:)` plus `NSCursor` for finer control. iPadOS layers a distinct content-effect system on top — highlight, lift, and hover — where both the cursor and the element beneath it change shape and appear to attract the pointer as it approaches, via `.hoverEffect(_:)`. Don't port one platform's pointer language to the other; use macOS's plain cursor conventions on Mac and iPadOS's content-effect system on iPad. (HIG: Pointing Devices, https://developer.apple.com/design/human-interface-guidelines/pointing-devices)
+The pointer itself is a different interaction system on the two platforms that have one. macOS uses a small, fixed set of system cursor shapes (arrow, I-beam, resize handles) people don't expect to be reinvented per app — style it with `.pointerStyle(_:)` (macOS 15+) or the older `.onHover(perform:)` plus `NSCursor` for finer control. iPadOS layers a distinct content-effect system on top — highlight, lift, and hover — where both the cursor and the element beneath it change shape and appear to attract the pointer as it approaches, via `.hoverEffect(_:)`. Don't port one platform's pointer language to the other; use macOS's plain cursor conventions on Mac and iPadOS's content-effect system on iPad. (HIG: Pointing Devices)
 
 Treat hover itself as having different reliability per platform: on Mac, hover is a constant signal you can lean on, since a pointer is effectively guaranteed. On iPad, hover only fires when a pointer happens to be attached, so anything you reveal on hover needs an equally-discoverable touch path — never make hover the *only* way to find an action on iPad. `.onHover(perform:)` is available and behaves consistently across both platforms; it's the underlying signal both `.hoverEffect()` (iPadOS-flavored) and `.pointerStyle()` (macOS-flavored) build on.
 
@@ -32,7 +32,7 @@ On iPadOS specifically, `.hoverEffect()` isn't a single visual style — pick am
 
 ## Keyboard depth and focus navigation
 
-Standard shortcuts (Cmd-Z, Cmd-C, etc.) and the Control–Option–Shift–Command ordering rule for custom shortcuts apply identically on iPadOS and macOS — write that code once with `.keyboardShortcut(_:modifiers:)`, don't branch it, and let the system localize and mirror shortcuts for RTL layouts automatically. (HIG: Keyboards, https://developer.apple.com/design/human-interface-guidelines/keyboards)
+Standard shortcuts (Cmd-Z, Cmd-C, etc.) and the Control–Option–Shift–Command ordering rule for custom shortcuts apply identically on iPadOS and macOS — write that code once with `.keyboardShortcut(_:modifiers:)`, don't branch it, and let the system localize and mirror shortcuts for RTL layouts automatically. (HIG: Keyboards)
 
 Where platforms genuinely diverge is whether *you* build keyboard focus/tab-navigation among ordinary controls:
 
@@ -45,10 +45,10 @@ Decision rule: implement standard shortcuts once via `.keyboardShortcut()`; impl
 
 ## Windows and multitasking behavior
 
-- iOS has no window concept at all — one scene fills the screen at a time (aside from Picture in Picture). "Multitasking" on iOS means your app gets backgrounded or suspended without warning, not that it shares screen space with itself. Design for clean pause/resume, not for simultaneous views of your own content.
+- iOS has no freely resizable windows — one scene fills the screen at a time (aside from Picture in Picture). An iPhone Duo can change the size of that scene while it runs; see `adaptive-layout.md`. "Multitasking" on iOS means your app gets backgrounded or suspended without warning, not that it shares screen space with itself. Design for clean pause/resume, not for simultaneous views of your own content.
 - iPadOS has real windows, but your app doesn't choose or detect whether the person is running full screen or in freely resizable windowed mode — that's a system-level preference outside your control, and the API gives you no signal to branch on. For the layout consequence, see `adaptive-layout.md` § What layout reads. Windowed iPad also draws system window controls at the toolbar's leading edge, so leading-edge toolbar buttons need to be inset rather than pinned flush, or the window controls will sit on top of them.
 - macOS treats multitasking as the platform's default assumption, not an opt-in mode — many windows across many apps open at once is normal, not exceptional. Windows carry main/key/inactive state with distinct system-drawn appearance (colored vs. gray traffic-light controls, presence or absence of translucency) that people rely on to tell which window is listening for input. Never build custom window chrome that reimplements this by hand — use system window components and this comes for free; a custom chrome that gets it even slightly wrong reads as a broken app, not a stylistic choice.
-(HIG: Windows, https://developer.apple.com/design/human-interface-guidelines/windows; Multitasking, https://developer.apple.com/design/human-interface-guidelines/multitasking)
+(HIG: Windows; Multitasking)
 
 macOS's three window states are a real semantic distinction, not just a color scheme, and they only matter because macOS is the one platform where several of an app's own windows — or windows from different apps entirely — are routinely visible at once:
 
@@ -57,8 +57,6 @@ macOS's three window states are a real semantic distinction, not just a color sc
 - **Inactive** — everything else currently visible.
 
 Two consequences follow directly: never put critical information or controls in a bottom bar on a custom panel or auxiliary window — people routinely drag windows until the bottom edge runs off-screen, so a bottom bar is only safe for small, non-essential supplementary status (item counts, disk space), never for something someone must see or reach. And refer to windows as "windows" in user-facing copy, never "scene" — scene is your implementation's term, and using it in the UI reads as an internal leak.
-
-Apps genuinely don't get to know or influence which multitasking configuration (full-screen vs. windowed on iPad; how many other windows are open on Mac) a person has chosen — there's no API signal for it. This is precisely why the earlier "build fluid layout, not fixed breakpoints" rule matters: since you can't detect the configuration, you can't special-case it, so the layout has to hold up at any width regardless.
 
 Opening a new window (`WindowGroup` plus `@Environment(\.openWindow)`) is meaningful on macOS and iPadOS but has no equivalent on iOS — a flow that assumes "open this in a new window" must degrade to an in-place push or a sheet on iOS; it can't simply be omitted from that build. Reserve new windows for content that genuinely benefits from staying visible alongside what's already open (a compose pane next to an inbox); don't make a new window the default way of drilling into content, or windows accumulate into clutter. Separately, decide primary vs. auxiliary per window regardless of platform: a primary window carries your app's own navigation, an auxiliary window is one dedicated task with an explicit close action and no further drill-in — use that distinction, not platform, to decide whether new content belongs in a new window, a sheet, or in-place. (HIG: Windows)
 
@@ -86,7 +84,7 @@ Layout shape — containers that adapt, size classes over platform checks, fluid
 
 Genuine reasons to branch with `#if os(macOS)` or an equivalent platform check:
 
-- Whether menu-bar commands exist at all (no iOS/iPadOS equivalent).
+- Whether a menu bar exists (macOS always, iPadOS 26 and later on demand, iPhone never), and menu bar extras, which are macOS-only.
 - Whether windows exist as a concept (absent on iOS).
 - Hover-driven disclosure and pointer/cursor styling (absent on iOS, a different system on iPadOS vs. macOS).
 - Full Keyboard Access vs. hand-built control focus order (see Keyboard section).
@@ -100,5 +98,3 @@ Everywhere else — layout shape, text scaling, appearance, standard control ren
 - iPadOS specifically treats drag-and-drop between apps and multiple-window-per-app support as base expectations for anything productivity-flavored, not nice-to-haves — people expect to drag content out of your app into whatever's open alongside it.
 - macOS specifically: the Dock menu (secondary-click your app's Dock icon) is where people expect quick access to common actions or recent items without opening a window first. File-menu conventions (New/Open/Save/Close) are a fixed, already-known vocabulary — put your app's document-like actions under those exact names rather than inventing new ones. Native full-screen mode is a distinct, expected state (not just a maximized window) worth supporting deliberately as a distraction-free context.
 (HIG: Designing for iOS; Designing for iPadOS; Designing for macOS)
-
-None of this is required for a minimal cross-platform SwiftUI app to feel structurally correct on each platform — but each item you skip is a specific, named gap on that platform, not a neutral omission. Decide with intent rather than by default.

@@ -13,8 +13,6 @@ Contents:
 - HDR and EDR
 - MetalFX: choose the effect by the inputs you can produce
 - Maintaining older code: Metal 3
-- Classic pitfalls
-- Where else to look
 
 Scope: *how a rendered frame reaches the glass, and how to render fewer pixels
 than you show*. The frame itself (allocator, command buffer, argument table,
@@ -216,7 +214,8 @@ automatically: add the layer's `residencySet` to the queue. The layer keeps that
 set current, and you must not modify it. It does not exist while the layer's
 `device` is `nil`, and changing the device invalidates it, so fetch it again
 afterwards. `MTKView.residencySet` holds the view's own depth and multisample
-textures, but it is **macOS 26.4 / iOS 26.4**, not 26.0: gate it.
+textures, but it is **macOS 26.4 / iOS 26.4**, not 26.0: gate it. On 26.0 to
+26.3, create those textures yourself and put them in your own set.
 
 ```swift
 @MainActor
@@ -249,9 +248,6 @@ drawable; on iOS it defaults to the system device.
   display hardware composites the drawable straight to the panel, scaling it at
   almost no cost. The drawable need not match the panel resolution. Confirm it
   in the Metal HUD or Instruments rather than assuming it.
-- Apple silicon Macs have one GPU, so `preferredDevice` and
-  `CGDirectDisplayCopyCurrentMetalDevice(_:)` matter only on Intel Macs, which
-  this skill does not cover.
 
 ## HDR and EDR
 
@@ -465,7 +461,8 @@ The inputs, and where they go wrong:
   pixel in this frame to where that pixel was at the previous encode. So an
   object moving 10 pixels down and right has vector `(-10, -10)`, in Metal's
   top-left-origin pixel space. Vectors are at input resolution, and by default
-  they must not include the jitter.
+  they must not include the jitter. A wrong sign, a wrong scale, or baked-in
+  jitter ghosts or smears.
 - **Jitter.** Jitter the projection by a sub-pixel offset each frame, and report
   it in `jitterOffsetX/Y` in input pixels. The docs do not state the sign
   convention. Verify on a static scene: a wrong sign shows as shimmer or blur
@@ -579,15 +576,7 @@ Set Tables, so ship the temporal scaler as the fallback path.
 
 ## Maintaining older code: Metal 3
 
-The Metal 3 path applies to GPU families below Apple7 (A13 and earlier; A14 and
-M1 are Apple7) and to OS releases before 26.0. Gate on both:
-
-```swift
-func presentsWithMetal4(_ device: any MTLDevice) -> Bool {
-    guard #available(macOS 26.0, iOS 26.0, *) else { return false }
-    return device.supportsFamily(.metal4)
-}
-```
+`../SKILL.md` says when this path applies, and `command-model.md` has the gate in code.
 
 Snippets in this section compile at the file's macOS 26.0 floor; they are not compile-checked against earlier OS releases.
 
@@ -618,44 +607,3 @@ The frame interpolator and denoised scaler also have Metal 3 types
 OS 26 in practice. The interpolator is macOS 26 / iOS 26 outright. The
 denoiser's iOS 18 marking rests on a base protocol marked iOS 26. So a pre-26
 fallback has only the spatial and temporal scalers.
-
-## Classic pitfalls
-
-- **Shipping on `MTKView` defaults.** It renders on the main actor and runs at
-  60 fps on a 120 Hz panel.
-- **Calling `present(at:)` with a `CAMetalDisplayLink`.** It asserts.
-- **Letting the display link's delegate deallocate.** The reference is weak.
-- **Calling `signalDrawable` twice, or after `present()`.** It fails, and work
-  committed after the signal may land after presentation.
-- **Forgetting the layer's residency set** in Metal 4, or reaching for
-  `MTKView.residencySet` at a 26.0 floor (it is 26.4).
-- **Acquiring the drawable early.** That includes reading
-  `currentMTL4RenderPassDescriptor` before the offscreen passes, which stalls
-  on a pool of three.
-- **`allowsNextDrawableTimeout = false`.** A lost drawable becomes a hang.
-- **Tone-mapping to 1.0 on an EDR display**, or to a headroom read once at
-  launch.
-- **Leaving `colorspace` nil.**
-- **Building `CAEDRMetadata` with an initializer**, or setting it after
-  `nextDrawable()`.
-- **Pointing a MetalFX effect at a shared or `framebufferOnly` texture.** Outputs
-  must be private.
-- **Motion vectors with the wrong sign or units, or with jitter baked in.** All
-  three ghost or smear. Leaving `reset` set after a cut does the same.
-- **Gating MetalFX by GPU family.** Ask the effect: `supportsMetal4FX(_:)`.
-- **Using `isJitteredMotionVectorsEnabled`, the content offsets, or
-  `requiresPrevColorTexture` at a 26.0 floor without `#available`.** They are 27.0.
-
-## Where else to look
-
-- `command-model.md`: the frame the on-screen tail above attaches to; residency
-  sets; shared-event throttling.
-- `apple-games/references/game-loop-and-threading.md`: the game loop, frame
-  rates, `targetTimestamp` pacing, ProMotion, render-thread QoS, window
-  resizing on iPad and Mac.
-- `gpu-debugging-and-profiling.md`: Metal HUD (present delay, frame interval,
-  MetalFX modes), attachment viewer EDR overlays, dependency viewer.
-- `pipelines-and-render-passes.md`: store actions for the drawable (always
-  `.store`), MSAA resolve into the drawable.
-- `resources-and-memory.md`: storage modes for the private effect targets.
-- `compute-and-gpu-driven.md`: ray tracing that feeds the denoised scaler.

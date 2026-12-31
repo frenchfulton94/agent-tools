@@ -83,14 +83,15 @@ and are much harder to unit test; expect manual/on-device verification instead.
   on macOS) to select development vs. production APNs.
 - For APNs ops — keys, environments, entitlements, delivery debugging — see the app-release
   skill's references/push-notifications.md.
-- Always re-check `notificationSettings().authorizationStatus` and per-setting flags
-  (e.g. `alertSetting`) before scheduling — the docs' own example guards on this because
-  "people can change settings at any time."
-- App Review implication: because the permission prompt is a one-shot, an app that
-  requests notification authorization on cold launch with no explanatory context is a
-  common friction point in review and in practice trains users to deny outright.
-  Provisional authorization sidesteps this review/UX tension for apps that don't need
-  up-front modal consent.
+- Always re-check `notificationSettings().authorizationStatus` and per-setting flags (e.g.
+  `alertSetting`) before scheduling — "people can change settings at any time," and code that
+  cached the check from launch schedules notifications that silently never show.
+- App Review implication: because the permission prompt is a one-shot, an app that requests
+  notification authorization on cold launch with no explanatory context is a common friction
+  point in review and in practice trains users to deny outright. A denial is effectively
+  permanent, so ask in response to a user action that explains why notifications help.
+  Provisional authorization sidesteps this review/UX tension for apps that don't need up-front
+  modal consent.
 
 ## Availability
 
@@ -111,18 +112,11 @@ using rather than assuming the umbrella floor applies everywhere, and re-verify 
 
 ## Classic pitfalls
 
-- **Requesting authorization too early, with no context.** The docs explicitly recommend
-  requesting in response to a user action that explains why notifications help, not on
-  first launch. First-launch prompts get reflexively denied, and denial is effectively
-  permanent friction — a "day one, unrecoverable" mistake, not one fixed quietly later.
 - **Treating provisional and full authorization as the same state.** Provisional
   notifications are delivered silently into Notification Center only; a feature that
   assumes alerts, sounds, and badges will fire silently underdelivers for provisional
   users until they choose "Deliver Immediately." Branch UX on `authorizationStatus` and
   the individual `*Setting` fields, not just "authorized vs. not."
-- **Assuming critical alerts are a code-only feature.** The entitlement needs Apple's
-  sign-off via a separate request form before it works in production — teams that build
-  the UX around critical alerts without applying early lose real calendar time waiting.
 - **Conflating local and remote notification handling.** Both funnel through the same
   `UNUserNotificationCenterDelegate`, but only remote notifications can carry a service
   extension for content mutation, and only specific payload shapes (`mutable-content: 1`,
@@ -132,12 +126,6 @@ using rather than assuming the umbrella floor applies everywhere, and re-verify 
   must complete quickly; past its budget the system silently falls back to the original,
   unmodified content rather than erroring — always call the content handler, including
   from `serviceExtensionTimeWillExpire()`.
-- **Never re-checking authorization/settings state at the point of scheduling.** Users
-  can revoke or narrow notification permissions at any time in Settings; code that cached
-  the authorization check from launch will schedule notifications that silently never show.
-- **Reaching for UserNotifications for in-app-only feedback.** If the user is already in
-  the app and the message doesn't need to survive backgrounding, an in-app banner avoids
-  burning the permission prompt and avoids unnecessary review scrutiny of notifications.
 
 ## Current docs
 

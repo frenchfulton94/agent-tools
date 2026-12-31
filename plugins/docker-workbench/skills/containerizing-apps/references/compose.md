@@ -9,7 +9,6 @@ Contents:
 - [Live reload with watch](#live-reload-with-watch)
 - [Profiles](#profiles)
 - [Multi-file overrides](#multi-file-overrides)
-- [Hardened service](#hardened-service)
 - [Everyday commands](#everyday-commands)
 
 ## Baseline file
@@ -162,41 +161,6 @@ docker compose -f compose.yaml -f compose.prod.yaml up -d
 
 Later files win. Scalars are replaced; sequences such as `ports` and `volumes` are *appended*, not replaced — an override that adds a port mapping gets both. Use `!reset` or `!override` on a key to replace a sequence outright.
 
-## Hardened service
-
-The security-relevant keys, gathered in one place. Each is explained in `hardening.md`; this is the shape they take in a Compose file.
-
-```yaml
-services:
-  api:
-    image: myorg/api:1.4.2@sha256:...
-    user: "10001:10001"
-    read_only: true
-    tmpfs:
-      - /tmp:size=64m,mode=1777
-    cap_drop: [ALL]
-    security_opt:
-      - no-new-privileges:true
-    deploy:
-      resources:
-        limits: { memory: 512M, cpus: "1.0" }
-    logging:
-      driver: json-file
-      options: { max-size: "10m", max-file: "3" }
-    secrets: [db_password]
-    networks: [backend]
-
-networks:
-  backend:
-    internal: true
-
-secrets:
-  db_password:
-    file: ./secrets/db_password.txt
-```
-
-Adopt these one at a time. `read_only` and `cap_drop: [ALL]` are the two that need application-specific adjustment; the rest usually apply unchanged.
-
 ## Everyday commands
 
 ```bash
@@ -209,4 +173,6 @@ docker compose config                 # print the fully merged, interpolated fil
 docker compose down                   # stop and remove; named volumes survive
 ```
 
-`docker compose config` is the fastest way to settle an argument about which override or `.env` value actually applied — it prints the file Compose is really using.
+`docker compose config` is the fastest way to see which override or `.env` value actually applied.
+
+For the security keys of a Compose service, see `hardening.md`.

@@ -24,8 +24,6 @@ Signing and notarization are in `app-release`.
 - Turn-based matches
 - Saves across devices
 - Custom multiplayer on the Network framework
-- Classic pitfalls
-- Where else to look
 
 ## Distribution decides the architecture
 
@@ -59,9 +57,9 @@ you plan to give a Mac game to friends by Developer ID and also ship it to the
 App Store, use the right-hand column as the common core. Then add Game Center
 as an extra layer on the App Store builds only. Do not build the reverse.
 
-This machine has no Developer ID identity, so the Developer ID column is
-documented behavior. It is not runtime-checked. Signing, the profile, and
-notarization are in `app-release/references/direct-distribution.md`.
+The Developer ID column is documented behavior and is not runtime-checked.
+Signing, the profile, and notarization are in
+`app-release/references/direct-distribution.md`.
 
 ## Project setup: capabilities, sandbox, privacy strings
 
@@ -152,7 +150,7 @@ replacement is `GKAccessPoint`.** The dashboard article, the real-time
 sample, and the `GKDialogController` page (the macOS route) still present the
 view controller. Do not copy that path. Two more 26
 deprecations: `GKAccessPoint.showHighlights` ("No longer supported", but the
-`GKAccessPoint` class page still says to set it) and
+access-point article and the `GKAccessPoint` class page still say to set it) and
 `GKGameCenterViewControllerState.challenges`, which `GKChallengeDefinition`
 replaces. The SDK wins over the page.
 
@@ -600,10 +598,8 @@ func sendOverClassicDTLS(_ payload: Data, to endpoint: NWEndpoint,
 }
 ```
 
-Runtime-checked on this machine, macOS 27.0.1 (the record's
-`final-fix/f1-probe.log` and `final-fix/f1-probe-long.log`, made by
-`final-fix/probe/run.sh`). The OS 26 branch ran on macOS 27, called directly,
-and not on macOS 26:
+Runtime-checked on macOS 27.0.1. The OS 26 branch ran on macOS 27, called
+directly, and not on macOS 26:
 
 - **Neither branch ends a send by itself.** Against a name that does not
   resolve, both connections went to `.waiting` within 10 ms. The send had
@@ -711,45 +707,3 @@ a process that blocks. `gethostbyname` is never safe on the main thread.
 UDP debugging, capture with `tcpdump` on the Mac, or with `rvictl -s <UDID>`
 for an iPhone over USB. Find the Wi-Fi interface with `networksetup
 -listallhardwareports` rather than assuming `en0`.
-
-## Classic pitfalls
-
-- **Planning Game Center for a Developer ID Mac build.** It is not available.
-  Decide the distribution channel first.
-- **Copying the articles' dashboard code.** `GKGameCenterViewController`,
-  `showHighlights`, and `.challenges` are deprecated in the 26 SDKs. Use the
-  `GKAccessPoint` triggers.
-- **Typing the activities article's names.** `associatedAchievementDescriptions`,
-  `activityIdentifier`, and `start(_:partyCode:)` do not compile.
-- **Copying the turn-based `||` filter.** It passes the turn back to the
-  current player or to a finished one. Use `&&`.
-- **Registering the listener late.** Turn and invite events that arrive
-  before `register(_:)` are lost.
-- **Submitting a challenge score per point.** Each submission uses up an
-  attempt.
-- **Enabling only outgoing connections in the Mac sandbox.** Game Center
-  fails, and UDP replies never arrive.
-- **Holding a GameSave directory open for the whole session.** Nothing syncs
-  until it closes.
-- **Validating a typed party code before uppercasing it.**
-- **Writing new voice chat on `GKVoiceChat`.** It is deprecated as of iOS 18 and
-  macOS 15.
-- **Assuming the Swift `DTLS` stack is OS 26.** It is OS 27. On OS 26, use
-  `NWParameters(dtls:udp:)` or QUIC.
-- **Awaiting a send with no deadline.** A DTLS peer that never answers kept
-  the send pending for the full 180 s of the probe. A connection that was
-  waiting had not returned after 8 s. On the first launch, a local network
-  refusal is such a wait.
-
-## Where else to look
-
-- `app-release/references/direct-distribution.md`: Developer ID signing, the
-  embedded provisioning profile, notarization.
-- `app-release`: App Store submission and TestFlight for Game Center builds.
-- `game-design.md`: access point placement, Game Center terminology.
-- https://developer.apple.com/design/human-interface-guidelines/game-center.md: achievement, leaderboard, challenge, and activity artwork sizes.
-- `game-loop-and-threading.md`: where the network thread sits beside the
-  simulation and render threads.
-- `assets.md`: Uniform Type Identifiers for save files.
-- `audio-and-haptics.md`: voice paths that replace `GKVoiceChat`.
-- `apple-performance`: profiling network and main-thread stalls.

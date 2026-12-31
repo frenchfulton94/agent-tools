@@ -6,7 +6,7 @@ Contents:
 - [Cross-compiling to Linux](#cross-compiling-to-linux)
 - [Linkers](#linkers)
 - [rustc codegen options (`-C`)](#rustc-codegen-options--c)
-- [LTO, PGO, and coverage](#lto-pgo-and-coverage)
+- [LTO and PGO](#lto-and-pgo)
 - [WebAssembly](#webassembly)
 - [Apple](#apple)
 - [Bare metal and tier 3](#bare-metal-and-tier-3)
@@ -74,7 +74,7 @@ Set through profiles where a profile key exists; use RUSTFLAGS or `cargo rustc -
 | `split-debuginfo` | `off`, `packed`, `unpacked`. Defaults: `packed` on macOS and MSVC, `off` on ELF. |
 | `dwarf-version` | `2` to `5`; stable. |
 | `symbol-mangling-version` | Only `v0` on stable, and it is the default (measured: v0 `_R` symbols, `legacy` needs `-Z unstable-options`). |
-| `instrument-coverage` | Stable. Implies v0 mangling. Needs the profiler runtime (in official toolchains). |
+| `instrument-coverage` | Stable. Implies v0 mangling. Needs the profiler runtime (in official toolchains). The coverage workflow is in `testing-rust`. |
 | `profile-generate`, `profile-use` | PGO; see below. |
 | `linker`, `linker-flavor`, `link-arg`, `link-args`, `link-self-contained` | |
 | `overflow-checks`, `debug-assertions` | Default follows opt-level 0. |
@@ -84,11 +84,10 @@ Set through profiles where a profile key exists; use RUSTFLAGS or `cargo rustc -
 - `rustc --cfg unix` is an error (`explicit_builtin_cfgs_in_flags`): built-in cfgs come only from `--target`.
 - rustc's `-j`/`--jobs` family appears in the 1.99 docs but is rejected by 1.97 ("Unrecognized option: 'jobs'"); **1.98+**.
 
-## LTO, PGO, and coverage
+## LTO and PGO
 
 - **Cross-language LTO:** `RUSTFLAGS="-Clinker-plugin-lto -Clinker=clang -Clink-arg=-fuse-ld=lld" cargo build --release`. Clang's LLVM must be at least as new as rustc's (`rustc -vV`; 1.97.1 reports LLVM 22). On Windows add an explicit `--target` so the flag skips proc macros ("Linker plugin based LTO is not supported together with `-C prefer-dynamic`").
 - **PGO:** build with `-Cprofile-generate=/abs/dir`, run the workload, `llvm-profdata merge -o merged.profdata /abs/dir`, rebuild with `-Cprofile-use=/abs/merged.profdata`. Use absolute paths, `--release`, an explicit `--target <host>` (so build scripts are not instrumented), and otherwise identical flags. LLVM is silent about missing profile data; add `-Cllvm-args=-pgo-warn-missing-function`. `cargo-pgo` wraps the steps.
-- **Coverage:** `RUSTFLAGS="-C instrument-coverage" cargo test --tests`, then `llvm-profdata` and `llvm-cov` from `rustup component add llvm-tools-preview` (not on `PATH`; they live under the toolchain's `lib/rustlib/<host>/bin`). Default profile file name is `default_%m_%p.profraw`.
 
 ## WebAssembly
 

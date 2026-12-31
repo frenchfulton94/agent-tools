@@ -223,21 +223,10 @@ src/lib/
 
 ### Step 5. Organize code by technical purpose (segments)
 
-In FSD, division by technical purpose is done with **segments**. The common
-ones are:
-
-- **`ui`**: everything related to UI display (components, date formatters,
-  styles).
-- **`api`**: backend interactions (request functions, data types, mappers).
-- **`model`**: the data model (schemas, interfaces, stores, business
-  logic).
-- **`lib`**: library code that other modules in the slice need.
-- **`config`**: configuration files and feature flags.
-
-Custom segments are allowed when needed. **Do not create segments that
-group code by what it is**, like `components`, `actions`, `types`, or
-`utils`. Group code by what it is **for**, not by what it is. This is the
-desegmentation principle.
+In FSD, division by technical purpose is done with **segments**: `ui`, `api`,
+`model`, `lib`, and `config`, described in SKILL.md. Group code by what it is
+**for**, so folders such as `components`, `actions`, `types`, and `utils` are
+dissolved into those segments.
 
 Reorganize each page to separate code by segments:
 
@@ -285,19 +274,13 @@ places, copy-pasting back to consumers is an acceptable choice.
 
 ## Common pitfalls during migration
 
-1. **Extracting too early.** Wait for real reuse, not anticipated reuse.
-   The v2.1 philosophy is "pages first, extract later".
-2. **Creating empty layers.** Do not create `features/`, `entities/`, or
-   `widgets/` directories until there is content for them.
-3. **Refactoring while migrating.** Separate relocation from refactoring.
+1. **Refactoring while migrating.** Separate relocation from refactoring.
    Move files first, improve them in separate commits.
-4. **Ignoring import direction.** Enforce import rules from day one with
+2. **Ignoring import direction.** Enforce import rules from day one with
    ESLint or Steiger.
-5. **Big-bang migration.** Migrate page by page, verifying each step. A
+3. **Big-bang migration.** Migrate page by page, verifying each step. A
    hybrid structure (partly FSD, partly legacy) is acceptable during
    transition.
-6. **Grouping by technical role.** `components/`, `actions/`, `utils/` as
-   segment names defeat the purpose of FSD. Group by what code is for.
 
 ## Migrating from FSD v1 to v2
 

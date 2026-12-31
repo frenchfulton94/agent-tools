@@ -4,7 +4,7 @@ Verified: from docs.dokploy.com, retrieved 2026-09-09, not observed against a ru
 
 Contents:
 - [License keys](#license-keys)
-- [Custom roles — and the free/paid boundary](#custom-roles--and-the-freepaid-boundary)
+- [Custom roles](#custom-roles)
 - [SCIM provisioning](#scim-provisioning)
 - [Audit logs](#audit-logs)
 - [Whitelabeling](#whitelabeling)
@@ -22,10 +22,7 @@ Two separate ways to unlock Enterprise, not one:
 
 Both flavors include SSO, SCIM provisioning, custom roles, audit logs, and Application
 Authentication, and both automatically pick up every future Enterprise feature at no
-extra cost. Plain (non-Enterprise) Dokploy Cloud does not include SSO, SCIM, audit
-logs, or Application Authentication at all — only an Enterprise Cloud plan does; custom
-roles specifically are "plan-dependent" on plain Cloud per the docs' own edition table,
-not a flat yes or no.
+extra cost.
 
 **Activating a self-hosted key**: Settings → License (or Organization → License in
 Enterprise), enter the key, click **Activate**. The instance then has Enterprise
@@ -36,35 +33,11 @@ The docs are specific about what's sent: "The only data used for validation is t
 address of your server" — nothing else is sent or stored for validation. If the
 server's IP changes, contact Dokploy.
 
-Scripting activation, deactivation, or checking license status from the CLI or API —
-`license-key activate`, `deactivate`, `have-valid-license-key`,
-`get-enterprise-settings`, `update-enterprise-settings`, `validate` — is
-`automating-dokploy`'s territory; its `references/cli-command-map.md` already lists
-this resource group's actions as one of six Enterprise-gated CLI groups (alongside
-`sso`, `scim`, `custom-role`, `audit-log`, and `whitelabeling`), observed against the
-installed CLI without a license to actually run them.
+## Custom roles
 
-## Custom roles — and the free/paid boundary
-
-**The free tier already does per-project and per-environment scoping.** Every Member's
-access can be limited to specific projects or services, and further to specific
-environments within a project — this is the docs' own "Project Permissions" feature,
-documented in the free Roles & Permissions material, one section above where the
-Enterprise material starts. `hardening-dokploy` owns this: its Least-privilege-roles
-guidance names "per-project or per-environment scoping" as part of what the built-in
-Member role already offers. If the request is "give this person access to only this
-one project" or "only this one environment," that's scoping an *existing* role —
-free, and not this skill's job.
-
-**What Enterprise adds is defining a new role.** Custom Roles let an Enterprise license
-holder go beyond the three built-in roles (Owner, Admin, Member) and build a named role
-from a menu of permission categories, each with its own subset of actions drawn from
-Read, Create, Update, Delete, Deploy, Cancel, Restore, and Write. The docs describe this
-as "over 25 permission categories" — the category list below has 29 entries as
-enumerated in the docs, which is consistent with that description, not a stronger claim
-than it.
-
-The permission categories, reproduced from the docs' own enumeration:
+A custom role goes beyond the three built-in roles (Owner, Admin, Member). It is a named
+role built from permission categories, each with its own subset of actions. The docs' own
+enumeration has 29:
 
 | Category | Actions offered |
 |---|---|
@@ -109,18 +82,10 @@ role → Save. Access applies immediately.
 doesn't need user or certificate management), clear names describing what the role can
 do, and periodic review as the team and workflows change.
 
-A worked example of a resource that already has per-action custom-role granularity
-today: DNS provider management is gated by a `dnsProvider` permission resource where
-Owners and Admins get full create/update/delete/test access, Members get read-only,
-and — with an Enterprise license — a custom role can grant each of `read`, `create`,
-`update`, `delete` independently. Every create, update, and delete on a DNS provider is
-also recorded in the Audit Log, which is the pattern Enterprise access control and
-Enterprise audit logging follow together across the rest of the categories above too.
-
-Scripting role creation, updates, or assignment — `custom-role create`, `update`,
-`remove`, `get-statements`, `members-by-role`, `all` — is `automating-dokploy`'s
-territory, not this skill's; this skill owns what a role can do and how to build one
-from the panel.
+Custom roles are finer-grained than the built-in ones even where both cover a resource. For
+DNS providers (the `dnsProvider` permission resource), Owners and Admins get full access and
+Members get read-only, while a custom role can grant each of `read`, `create`, `update`, and
+`delete` independently.
 
 ## SCIM provisioning
 
@@ -179,11 +144,8 @@ available for IdP auto-detection.
 | Reactivate (`active: true`) | Access restored |
 | Unassign (`DELETE`) | Removed from the organization |
 
-Every provisioned user lands with the **Member** role — this is the deprovisioning
-guarantee "someone left the IdP and lost Dokploy access automatically" is built on, and
-it answers "automatically deprovision users who leave" directly: suspend or unassign in
-the IdP, and Dokploy revokes sessions or removes the account. The docs name no sync
-cadence for this — don't add one that isn't there.
+The docs name no sync cadence, so say that it is undocumented if asked how fast a departed
+user loses access.
 
 **Limitations, stated directly in the docs**:
 
@@ -220,29 +182,20 @@ providers; secrets provider connections; DNS provider connections.
 resource's name), by action type, by resource type. Timestamp is a field captured on
 every entry, not a fifth filter; the docs don't describe a date-range control.
 
-**Use cases the docs name**: security investigations (who changed what, and when),
-compliance evidence for SOC 2, GDPR, and internal policy, debugging (tracing a
-deployment failure back to the change that caused it), and general team visibility.
-
-This is the direct answer to "who deployed to production last Tuesday" — filter by
-Action = `Deployed`, then by the resource's name if more than one deploy needs
-narrowing down.
-
 ## Whitelabeling
 
 **Self-hosted only.** Enterprise Cloud does not include it — the docs' own reason is
 that the control plane there is shared infrastructure. Settings → Whitelabel.
 
-**A contradiction in the source, named rather than resolved.** Two tables give opposite
+**The docs contradict themselves.** Two tables give opposite
 answers. The "Editions at a glance" table and the "Key differences between the two
 Enterprise flavors" table both mark Whitelabeling ❌ for Enterprise Cloud, the second one
 with the shared-infrastructure reason attached. But the separate **Cloud Plans**
 comparison — Dokploy Cloud's own Hobby/Startup/Enterprise/Agency tiers — marks "White
-labeling" ✅ for its Enterprise and Agency plans. Nothing in the corpus reconciles the
-two. This file follows the editions table, because that's the table the Enterprise
-material itself points to and the one the license-keys table above already matches —
-but a Dokploy Cloud customer on an Enterprise or Agency plan whose own dashboard shows
-whitelabeling available should trust what they see over either table.
+labeling" ✅ for its Enterprise and Agency plans. This skill follows the editions table,
+which the Enterprise material itself points to. A Dokploy Cloud customer on an Enterprise
+or Agency plan whose dashboard shows whitelabeling should trust what they see over either
+table.
 
 | Section | Customizes |
 |---|---|

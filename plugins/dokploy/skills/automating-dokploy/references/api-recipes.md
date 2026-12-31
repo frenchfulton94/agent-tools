@@ -32,9 +32,7 @@ interfaces.
 By default, only authenticated administrators (Owner or Admin) can reach the API or the
 Swagger UI at `<host>:3000/swagger`. A Member has no access to either until an Owner or
 Admin grants the `Access to API/CLI` permission, at which point they can generate their
-own token and open Swagger too. The docs' own caution is worth repeating rather than
-softening: "The API provides advanced functionalities. Make sure you understand the
-operations you're performing to avoid unintended changes to the system."
+own token and open Swagger too.
 
 ## The documented CI recipe
 
@@ -60,9 +58,7 @@ curl -X 'POST' \
 }'
 ```
 
-This is the docs' own worked example, not paraphrased — it's the one path this plugin's
-design explicitly calls out as verified in writing at the documentation level. The same
-two-step shape (find the id, then call the action) applies to any other resource: use
+This is the docs' own worked example. The same two-step shape (find the id, then call the action) applies to any other resource: use
 `dokploy <resource> --help` or Swagger to find the right id field name and the right
 action for that resource, per `references/cli-command-map.md`.
 
@@ -131,9 +127,8 @@ this file.
 
 The docs show no pagination parameters on any listing endpoint — `project.all`'s example
 returns every project in one array. No page size, cursor, or offset parameter is
-documented anywhere in the corpus this file was written from. If a listing action does
-paginate on the version being scripted against, Swagger is where that would show up; this
-file does not assert a pagination scheme that isn't documented.
+documented anywhere. If a listing action does paginate on the version being scripted
+against, Swagger is where that would show up.
 
 ## Token scoping
 
@@ -142,6 +137,4 @@ and can optionally be given an expiration. The guide's operator-side recommendat
 specific: set an expiration on every token instead of leaving one to stand forever, issue
 a separate token per integration (CI, webhook, script) so one can be revoked without
 breaking the others, and regenerate immediately on offboarding or suspected exposure.
-Broader hardening controls beyond API/CLI tokens — the rest of that guide's 25-control
-checklist — are `hardening-dokploy`'s territory; this file states only the piece directly
-relevant to minting a token for a script.
+The rest of that guide's 25-control checklist is in `hardening-dokploy`.

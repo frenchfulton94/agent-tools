@@ -1,7 +1,6 @@
 # Layer Structure Reference
 
-Detailed folder structures, code examples, and naming conventions for each
-FSD layer in this SvelteKit codebase (layers under `src/lib/`). Use this
+Detailed folder structures and code examples for each FSD layer in this SvelteKit codebase (layers under `src/lib/`). Use this
 reference when creating, reviewing, or reorganizing project structure.
 
 ## Contents
@@ -12,10 +11,9 @@ reference when creating, reviewing, or reorganizing project structure.
 4. [Features Layer](#features-layer)
 5. [Entities Layer](#entities-layer)
 6. [Shared Layer Structure](#shared-layer-structure)
-7. [Segments](#segments)
-8. [Naming Conventions](#naming-conventions)
+7. [Custom Segments](#custom-segments)
+8. [Public API Files](#public-api-files)
 9. [Slice Groups](#slice-groups)
-10. [Path Aliases](#path-aliases)
 
 ---
 
@@ -40,20 +38,7 @@ lib/app/
   index.server.ts    ← export { handle } from './hooks/handle.server'
 ```
 
-```typescript
-// src/hooks.server.ts (fixed SvelteKit file — thin)
-export { handle } from '$lib/app/index.server';
-```
-
-```svelte
-<!-- src/routes/+layout.svelte (fixed SvelteKit file — thin) -->
-<script lang="ts">
-	import '$lib/app/styles/global.css';
-	let { children } = $props();
-</script>
-
-{@render children()}
-```
+For the code in those thin files, see `references/sveltekit-integration.md`.
 
 **Belongs in app:** global styles, hook implementations (`handle`,
 `handleError`, `reroute`), app-wide context set in the root layout, error
@@ -129,7 +114,7 @@ For pages that only need shared + page-local code (no extracted layers):
 ```svelte
 <!-- lib/pages/about/ui/AboutPage.svelte -->
 <script lang="ts">
-	import Card from '$lib/shared/ui/Card.svelte';
+	import { Card } from '$lib/shared/ui';
 	import TeamSection from './TeamSection.svelte'; // local to this page
 	import MissionStatement from './MissionStatement.svelte';
 </script>
@@ -290,30 +275,16 @@ lib/shared/
 export { default as Button } from './Button.svelte';
 ```
 
-Shared **may** contain application-aware code (route constants, API endpoints,
-branding assets, common types). It must **never** contain business logic,
-feature-specific code, or entity-specific code.
-
 For asset placement specifically (images, icons, fonts, PDFs), see
 `references/asset-handling.md`.
 
 ---
 
-## Segments
+## Custom Segments
 
-A segment groups related code within a slice (or within App/Shared). The
-standard segments cover the most common technical purposes:
-
-- **`ui`**: UI display (Svelte components, date formatters, styles).
-- **`api`**: backend interactions (`load`/`actions` implementations as
-  `.server.ts` files, request functions, data types, mappers).
-- **`model`**: data model (schemas, interfaces, rune state in `.svelte.ts`
-  files, business logic).
-- **`lib`**: library code that other modules in this slice need.
-- **`config`**: configuration files and feature flags.
-
-Custom segments are allowed when needed (for example, `db` and `auth` in the
-Shared layer, or `hooks` and `styles` in the App layer).
+The standard segments are in SKILL.md. Custom segments are allowed when needed
+(for example, `db` and `auth` in the Shared layer, or `hooks` and `styles` in the
+App layer).
 
 ### Group by what it is _for_, not by what it _is_
 
@@ -345,47 +316,12 @@ technical role.
 This rule applies everywhere: in `shared/`, in slices, and when designing
 new custom segments.
 
-## Naming Conventions
+---
 
-### Domain-based file naming
-
-Within a segment, name files after the business domain, not the technical
-role:
-
-```text
-// ❌ Technical-role naming: mixes domains
-model/types.ts             ← Which types? User? Order?
-model/utils.ts
-model/store.svelte.ts      ← Store of what?
-api/endpoints.ts
-
-// ✅ Domain-based naming: each file owns one domain
-model/user.ts              ← User types + logic
-model/cart.svelte.ts       ← Cart rune state + logic
-api/profile.server.ts      ← Profile load/queries, server-only
-```
-
-Two suffixes carry meaning and combine with domain names:
-
-- `.svelte.ts` — the module uses runes (`$state`, `$derived`).
-- `.server.ts` — the module is server-only (SvelteKit-enforced).
-
-### Single-concern segments
-
-If a segment contains only one domain concern, the filename may match the
-slice name:
-
-```text
-lib/features/auth/
-  model/
-    auth.ts          ← Single concern, matches slice name
-```
-
-### Index files as public API
+## Public API Files
 
 Every slice has an `index.ts` that re-exports its public interface. A slice
-with server-only exports has a second file, `index.server.ts` (see SKILL.md
-Rule 4-2):
+with server-only exports has a second file, `index.server.ts`:
 
 ```typescript
 // lib/entities/user/index.ts
@@ -395,8 +331,6 @@ export { type User } from './model/user';
 // lib/entities/user/index.server.ts
 export { getUserById } from './api/user-queries.server';
 ```
-
-`index.ts` must never re-export from a `.server.ts` module.
 
 ---
 
@@ -479,20 +413,3 @@ entire content.
 - **Do not relax slice isolation inside the group.** If two slices in the
   same group need to share code, extract it one layer down rather than
   adding a `_common/` file.
-
----
-
-## Path Aliases
-
-Imports follow `$lib/<layer>/<slice>` using SvelteKit's built-in `$lib`
-alias — no configuration needed:
-
-```typescript
-import { ProfilePage } from '$lib/pages/profile';
-import { Header } from '$lib/widgets/header';
-import { Button } from '$lib/shared/ui/Button';
-```
-
-Do not add per-layer aliases; `$lib` already covers all layers. For route
-wiring and server-boundary details, see
-`references/sveltekit-integration.md`.

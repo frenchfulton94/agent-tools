@@ -1,14 +1,14 @@
 ---
 name: securing-container-supply-chain
-description: Scans container images for vulnerabilities, triages CVE findings into what actually needs fixing, and produces and verifies supply-chain attestations — SBOMs, build provenance, and Sigstore signatures. Use when the user asks whether an image is safe to ship, has a scan report or CVE list to act on, needs an SBOM for a customer or compliance requirement, wants to sign images or verify signatures before deploy, or is asked about SLSA, attestations, or image provenance — including when they only say "security scan our containers", "we got flagged for a vulnerability", or "prove this image came from our pipeline".
+description: Scans container images for vulnerabilities, triages CVE findings into what actually needs fixing, and produces and verifies SBOMs, build provenance, and Sigstore signatures. Use when the user asks whether an image is safe to ship or what is inside it, has a scan report or CVE list to act on, needs an SBOM, wants to sign images or check that verification proves anything, or asks about SLSA, attestations, or provenance — including when they only say "we got flagged for a vulnerability" or "prove this image came from our pipeline". For hardening how a container runs, use containerizing-apps.
 license: MIT
 ---
 
 # Securing the Container Supply Chain
 
-Two separate jobs: knowing what is inside an image and whether any of it is exploitable, and proving where the image came from. This skill covers scanning, CVE triage, SBOMs, provenance, and signing.
+Two separate jobs: knowing what is inside an image and whether any of it is exploitable, and proving where the image came from.
 
-For hardening how a container *runs* — capabilities, read-only filesystems, the Docker socket — use `containerizing-apps`, whose hardening reference covers it. For writing the Dockerfile itself, use `containerizing-apps` as well.
+For how a container *runs* (capabilities, read-only filesystems, the Docker socket), and for writing the Dockerfile itself, use `containerizing-apps`.
 
 ## Scan before triage, triage before fixing
 
@@ -90,7 +90,7 @@ cosign verify myorg/app@sha256:<digest> \
 
 A verification without both identity flags, or with a wildcard identity, checks only that *somebody* signed the image. That is close to no check at all, and it is the usual way signing gets adopted without providing any protection.
 
-CI workflow examples, key-based signing, verifying attestations, and admission-time enforcement with Kyverno or the Sigstore policy controller are in `references/signing.md`.
+Signing changes nothing until something verifies at deploy time, so plan where the check will run. Read `references/signing.md` before signing in CI, using a key instead of keyless, attesting an SBOM, enforcing signatures in a cluster, or answering a SLSA question.
 
 ## Verify
 

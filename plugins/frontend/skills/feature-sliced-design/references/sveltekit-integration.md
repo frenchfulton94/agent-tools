@@ -14,17 +14,13 @@ API endpoints, and database access.
 6. [Root layout and hooks](#root-layout-and-hooks)
 7. [API endpoints (+server.ts)](#api-endpoints-serverts)
 8. [Database access](#database-access)
-9. [Path aliases](#path-aliases)
-10. [Key reminders](#key-reminders)
 
 ## General principle
 
-Keep the standard SvelteKit project structure. FSD layers live inside
-`src/lib/` — and `src/lib/` contains **only** the six layer directories.
-`src/routes/` is SvelteKit's file-based routing and is **not** an FSD layer:
-it is a thin adapter above the FSD `pages` layer. There is no naming
-collision (SvelteKit has no `src/pages/` or `src/app/` directories), so FSD
-layer names are used without prefixes.
+Keep the standard SvelteKit project structure. `src/routes/` is SvelteKit's
+file-based routing and is **not** an FSD layer: it is a thin adapter above the FSD
+`pages` layer. There is no naming collision (SvelteKit has no `src/pages/` or
+`src/app/` directories), so FSD layer names are used without prefixes.
 
 ## Directory structure
 
@@ -123,7 +119,7 @@ A route that needs no server code (a purely static page) is just a
 ```typescript
 // src/lib/pages/profile/api/profile.server.ts
 import type { ServerLoad, Actions } from '@sveltejs/kit';
-import { db } from '$lib/shared/db/client.server';
+import { db } from '$lib/shared/db/index.server';
 
 export const load: ServerLoad = async ({ locals }) => {
 	const profile = await db.query.profiles.findFirst({
@@ -161,18 +157,14 @@ Placement rules:
 
 ## The server-only boundary
 
-Server-only code uses the `.server.ts` filename suffix. SvelteKit enforces
-this: importing a `.server.ts` module into client-reachable code fails the
-build. This layout does **not** use the `$lib/server/` directory
-convention — the suffix replaces it, so server code stays inside its slice
-next to the code it belongs with.
+The `.server.ts` suffix replaces the `$lib/server/` directory convention, so
+server code stays inside its slice next to the code it belongs with. SvelteKit
+fails the build if client-reachable code imports it.
 
 - Anything touching the database, private env vars
   (`$env/static/private`, `$env/dynamic/private`), or secrets → `.server.ts`.
-- A slice's server-only exports go through `index.server.ts`, never through
-  `index.ts` (see SKILL.md Rule 4-2). Import it by full name:
-  `$lib/pages/profile/index.server`.
-- A slice with no server code has no `index.server.ts`.
+- A slice's server-only exports go through `index.server.ts`, never `index.ts`. A
+  slice with no server code has no `index.server.ts`.
 
 ## Root layout and hooks
 
@@ -243,29 +235,3 @@ Queries used by a single page stay in that page's `api/*.server.ts` files
 (Pages First). Reusable domain queries move to `entities/<name>/api/` as
 `.server.ts` files. Do not put domain-specific queries in `shared/db/` —
 shared holds the client and schema, not business queries.
-
-## Path aliases
-
-`$lib` is built in — no configuration needed. Imports follow
-`$lib/<layer>/<slice>`:
-
-```typescript
-import { ProfilePage } from '$lib/pages/profile';
-import { load } from '$lib/pages/profile/index.server'; // server files only
-import Button from '$lib/shared/ui/Button.svelte';
-```
-
-Do not add per-layer aliases (`@/pages`, etc.) — they duplicate what `$lib`
-already provides. If an alias is ever needed outside `src/lib`, define it in
-`svelte.config.js` under `kit.alias`.
-
-## Key reminders
-
-1. **FSD lives in `src/lib/`**; `src/routes/` belongs to SvelteKit routing,
-   not FSD, and stays thin.
-2. **Route files re-export or render** — page components from `index.ts`,
-   `load`/`actions` from `index.server.ts`. Business logic stays in slices.
-3. **`.server.ts` is the server boundary**; `index.server.ts` is the
-   server-side public API. No `$lib/server/` directory.
-4. **Pages First still applies**: start with code in `$lib/pages/` and
-   extract only when reuse is real.

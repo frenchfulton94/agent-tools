@@ -71,31 +71,27 @@ actively, never by doing nothing:
 
 1. **Silence does not revoke.** Deleting this middleware from the router leaves the
    cached policy in force on every browser that already saw it, for whatever's left of
-   `stsSeconds`. This is the real sharp edge, and it's why the setting feels
-   irreversible even though it isn't.
+   `stsSeconds`.
 2. **Revoking is something you serve, not something you stop serving.** Set
    `stsSeconds: 0` (a `Strict-Transport-Security: max-age=0` response) and keep serving
    it. Per [RFC 6797 §6.1.1](https://www.rfc-editor.org/rfc/rfc6797#section-6.1.1), a
    user agent that receives `max-age=0` from a Known HSTS Host ceases to regard it as
-   one at all, `includeSubDomains` included — that's the documented server-side undo,
-   and the corpus itself says nothing about revocation either way, so treat this
-   paragraph as authored guidance carrying its own citation, not a guide claim.
+   one at all, `includeSubDomains` included.
 3. **It only reaches browsers that come back.** One that doesn't revisit the host
    before the original `max-age` would have lapsed anyway stays under the old policy
    until it does reconnect. Revocation is prompt for active users and slow for everyone
-   else — the real reason to prove out a short `stsSeconds` (hours or days) before
-   adopting the guide's own one-year example, not because a year can never be undone.
+   else, so prove out a short `stsSeconds` (hours or days) before adopting the guide's
+   one-year example.
 4. **The parent domain that asserted `includeSubDomains` is where the undo happens.**
    Serving `max-age=0` from the domain that set the directive clears the whole entry,
    subdomains included — so a subdomain that can't yet serve HTTPS, and therefore can't
    send its own revoking header, is still recoverable from the domain where the mistake
    was made.
 
-None of this changes the operational advice: turn `stsIncludeSubdomains` on only once
+So turn `stsIncludeSubdomains` on only once
 every current and near-future subdomain is actually served over HTTPS, and prove out a
 short `stsSeconds` first rather than starting at a year on a parent domain covering
-subdomains you don't control yet. The reason is speed of recovery, not impossibility of
-recovery — a mistake reaches every returning visitor only as fast as they return.
+subdomains you don't control yet.
 
 ## Rate-limit middleware
 

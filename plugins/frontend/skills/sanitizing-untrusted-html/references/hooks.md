@@ -50,7 +50,8 @@ DOMPurify.removeAllHooks();
 
 ## Safety rules
 
-**`afterSanitize*` output is never re-validated.** That is the defining purpose of an "after" hook, and it is the most common way an application reintroduces a payload the sanitizer already removed. Verified behavior:
+**`afterSanitize*` output is never re-validated.** SKILL.md states the rule: put
+attacker-influenced values through `uponSanitize*`. Verified behavior:
 
 ```js
 // Reintroduces XSS — output is <a data-url="javascript:alert(1)" href="javascript:alert(1)">
@@ -64,11 +65,7 @@ DOMPurify.addHook('uponSanitizeAttribute', (node, data) => {
 });
 ```
 
-Put attacker-influenced values through `uponSanitize*`. Reserve `afterSanitize*` for values you fully control.
-
 **Prefer `data.keepAttr` over `data.allowedAttributes[name] = true`.** Both keep an attribute from inside a hook, but writing to `allowedAttributes` is the persistent-shaped tool and has repeatedly caused cross-call and cross-element leaks. `keepAttr` and `forceKeepAttr` are per-element and cannot leak.
-
-**Hooks are global to the instance and persist across calls.** Registering inside a request handler applies the hook to every later request in the process. Register once at module scope, or pair `addHook` with removal.
 
 ## Recipes
 

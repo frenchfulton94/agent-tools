@@ -24,10 +24,6 @@ The frame that encodes these passes, and the barriers between them, are
 `command-model.md`. MSL language rules are `shading-language.md`. Drawables,
 `MTKView`, and MetalFX are `display-and-upscaling.md`.
 
-Everything outside the last section assumes Metal 4: an Apple7 or later GPU
-(A14, M1, and later) on OS 26 or later. The gate is in "Maintaining older code:
-Metal 3" at the end.
-
 Some claims below were measured, not read. "Measured" means a probe program on
 an Apple M4 Pro (Apple9), macOS 27.0.1, Metal Toolchain 27.1, with Metal API
 validation on. Re-measure on a new OS before you build on one of them.
@@ -37,10 +33,9 @@ validation on. Re-measure on a new OS before you build on one of them.
 In Metal 4 a render pipeline is built by an `MTL4Compiler`, which you create
 from the device with `makeCompiler(descriptor:)`. The device's own
 `makeRenderPipelineState(descriptor:)` takes the Metal 3
-`MTLRenderPipelineDescriptor` and belongs to the Metal 3 path. Model priors,
-the *Metal by Tutorials* book, and even the `MTL4RenderCommandEncoder` page
-(which still says pipeline states come from `MTLDevice` methods) all point the
-wrong way.
+`MTLRenderPipelineDescriptor` and belongs to the Metal 3 path. Your prior points
+to the device, and so does the `MTL4RenderCommandEncoder` page, which still says
+that pipeline states come from `MTLDevice` methods.
 
 What changed on the descriptor, and why each change bites a port:
 
@@ -684,8 +679,7 @@ Writing a value against the declared direction gives undefined results.
   attachment's `sampleCount`, so MSAA and non-MSAA variants are different
   pipelines. If a pass has no attachments, set
   `defaultRasterSampleCount` on the pass descriptor.
-- **Tile size shrinks with samples** (FST): 32×32 without MSAA or at 2×,
-  32×16 at 4×, 16×16 at 8×.
+
 - **On Apple GPUs, MSAA color and depth should be memoryless** with
   `.multisampleResolve`: the samples never reach system memory. Measured in a
   Metal 4 pass, as below.
@@ -752,7 +746,7 @@ On Apple GPUs, deferred does not have to mean a fat G-buffer in system memory:
   summed per-pixel, per-sample size of all color attachments in a pass must fit
   the implicit imageblock limit: 128 B on Apple7 and later. A layout a discrete
   GPU accepts can fail here, because non-Apple GPUs limit only the count (8).
-  Pack it: the book's layout is albedo in `.bgra8Unorm` with a shadow factor in
+  Pack it. One layout that fits is albedo in `.bgra8Unorm` with a shadow factor in
   alpha, normal and position in `.rgba16Float`, and depth in `.depth32Float`
   stored `.dontCare`.
 - **The Simulator and Intel Macs cannot read render targets in the fragment
@@ -785,11 +779,7 @@ Variable rate pays only when per-pixel cost is high enough to beat the upscale.
 
 Snippets in this section compile at the file's macOS 26.0 floor; they are not compile-checked against earlier OS releases.
 
-**When the Metal 3 path applies:** GPU families below Apple7 (A13 and earlier
-iPhones and iPads; every Apple silicon Mac is Apple7 or later) and OS releases
-before 26.0. Gate at runtime on both the OS and the family. The family check
-is `supportsFamily(.metal4)`; the Feature Set Tables put the Metal 4 model at
-Apple7 and later.
+`../SKILL.md` says when the Metal 3 path applies. In code:
 
 ```swift
 import Metal
@@ -818,22 +808,18 @@ func makeMetal3ScenePipeline(device: any MTLDevice,
 }
 ```
 
-How each concept maps:
+How each concept maps. The descriptor's own property changes are in the table
+under "Compiling pipelines: the compiler, not the device".
 
 | Metal 3 | Metal 4 |
 |---|---|
 | `device.makeRenderPipelineState(descriptor:)` with `MTLRenderPipelineDescriptor` | `MTL4Compiler.makeRenderPipelineState(descriptor:)` with `MTL4RenderPipelineDescriptor` |
-| `vertexFunction` / `fragmentFunction` (`MTLFunction`) | `vertexFunctionDescriptor` / `fragmentFunctionDescriptor` (`MTL4LibraryFunctionDescriptor`) |
 | `library.makeFunction(name:constantValues:)` | `MTL4SpecializedFunctionDescriptor` (`functionDescriptor`, `constantValues`, `specializedName`) |
-| `depthAttachmentPixelFormat`, `stencilAttachmentPixelFormat` | None |
 | `device.makeLibrary(source:options:)` | `compiler.makeLibrary(descriptor:)` with `MTL4LibraryDescriptor` (`source`, `options`) |
 | `MTLDevice.shouldMaximizeConcurrentCompilation` (macOS only) | A compiler per workload; QoS from the calling queue |
 | `MTLBinaryArchive`: `addRenderPipelineFunctions(descriptor:)`, then `serialize(to:)` | `MTL4PipelineDataSetSerializer` with `.captureBinaries`, then `serializeAsArchiveAndFlush(url:)` |
-| `MTLRenderPipelineDescriptor.binaryArchives` | `MTL4CompilerTaskOptions.lookupArchives` |
 | `MTLPipelineOption.failOnBinaryArchiveMiss` | Load from `MTL4Archive` directly; a miss throws |
 | `MTLParallelRenderCommandEncoder` | Suspending and resuming render encoders across command buffers |
-| `storeActionOptions`, `MTLStoreActionOptions` | Removed; no effect on Apple silicon |
-| Pass-to-pass order inferred for tracked resources | Explicit barriers (`command-model.md`) |
 | Tessellation (Apple3 and later) | Not in the Metal 4 model; use mesh shaders (`compute-and-gpu-driven.md`) |
 
 The Metal 3 runtime harvest needs some care. Create the `MTLBinaryArchive`

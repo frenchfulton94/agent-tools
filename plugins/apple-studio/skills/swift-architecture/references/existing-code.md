@@ -8,11 +8,6 @@ real users, partial test coverage, and architecture decisions nobody in the room
 goal here isn't purity — it's changing behavior without breaking what already works, and
 leaving the code slightly more tractable than you found it.
 
-Coverage note: only the Adapter pattern material here comes from a book, *Design Patterns by
-Tutorials*, and it is cited where it appears. Everything else, including refactor sequencing,
-seam-finding, and UIKit/SwiftUI coexistence, is engineering judgment and current Apple
-documentation. Weigh it against your own codebase's specifics; it is not an authoritative rule.
-
 ## Finding seams in code that wasn't designed for one
 
 A "seam" is a place you can change behavior without editing the surrounding code — Michael

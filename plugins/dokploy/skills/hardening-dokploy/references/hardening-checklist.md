@@ -31,8 +31,7 @@ line — it is exactly the list of things Dokploy does not do for you.
 
 Run on the box before, or right after, installing Dokploy — as root or via `sudo`.
 
-Automatic security patches, for the sole control (row 1, alongside the LTS choice
-itself) this section would otherwise leave without a command:
+Automatic security patches (control 1):
 
 ```bash
 sudo apt update && sudo apt install -y unattended-upgrades apt-listchanges
@@ -40,14 +39,20 @@ sudo dpkg-reconfigure -plow unattended-upgrades
 systemctl status unattended-upgrades
 ```
 
-SSH — confirm your key is already in `~/.ssh/authorized_keys` before touching this,
-then edit `/etc/ssh/sshd_config`:
+SSH — confirm your key is already in `~/.ssh/authorized_keys` before touching this, or you
+lock yourself out. Then edit `/etc/ssh/sshd_config`:
 
 ```
 PubkeyAuthentication yes
 PasswordAuthentication no
-PermitRootLogin no
+PermitRootLogin prohibit-password
 ```
+
+`prohibit-password` lets root log in with a key only. Dokploy's guide says `no`, but **on a
+server that Dokploy manages as root, `no` locks Dokploy out**, and its own Security
+Management page says root login cannot be fully disabled there. Use `no` only where Dokploy
+does not connect as root: on the panel's own host, or on a remote server added with a
+passwordless-sudo user (v0.29.0 and later).
 
 Reload without closing the current session — confirm a new connection works before
 disconnecting:
@@ -88,9 +93,9 @@ sudo ufw allow 443/tcp
 sudo ufw enable
 ```
 
-The `ufw-docker` commands that close Docker's own bypass of these rules are in the
-SKILL body's Host OS section — they're the highest-value trap here, so they're kept
-where the task starts.
+These rules do not cover ports that Docker publishes, Traefik's 80 and 443 included. The
+`ufw-docker` commands that close that bypass, and the `ufw route` rules that must come first,
+are in the Host OS section of `SKILL.md`.
 
 A non-root user for day-to-day operations (log review, manual `docker` commands), in
 the `docker` group, with root reserved for provisioning and the SSH key Dokploy itself
@@ -106,11 +111,11 @@ on this account to log in.
 
 ## Docker Engine commands
 
-`/etc/docker/daemon.json` — the guide's baseline:
+`/etc/docker/daemon.json` — the guide's baseline without its `live-restore: true`, which stops
+Docker from starting in Swarm mode. Merge these keys into an existing file:
 
 ```json
 {
-  "live-restore": true,
   "userland-proxy": false,
   "log-driver": "json-file",
   "log-opts": {
@@ -126,24 +131,24 @@ Restart the daemon to apply it:
 sudo systemctl restart docker
 ```
 
-This briefly stops `dockerd`, not the containers themselves — `live-restore` keeps them
-running through the restart once it's set. The log options cap `json-file` growth;
-without them, a noisy container can fill the disk.
+The restart stops every container on the host, the panel included, until Docker is back, so
+agree on a time with the user. Check the file first with
+`sudo dockerd --validate --config-file /etc/docker/daemon.json`. The log options cap
+`json-file` growth, and apply only to containers created after the restart.
 
 ## The 25-control checklist
 
-The guide's own words: "Each ⬜ below is one control to implement and check off;
-[Section 8] collects all of them into a single table." That table — the Final
-Checklist — is reproduced here in full, numbered exactly as the source numbers it.
+The guide's Final Checklist, in full and with its own numbering. Items 2 and 6 carry a
+correction:
 
 | # | Item | Section |
 |---|---|---|
 | 1 | Ubuntu/Debian LTS with `unattended-upgrades` | Host OS |
-| 2 | SSH: keys only, no root login, no password auth | Host OS |
+| 2 | SSH: keys only, no root login (key-only root where Dokploy connects as root), no password auth | Host OS |
 | 3 | Fail2Ban/CrowdSec active on SSH | Host OS |
 | 4 | Firewall limited to 22/80/443; port 3000 not public | Host OS |
 | 5 | Non-root operator user with scoped sudo | Host OS |
-| 6 | `daemon.json` hardened (live-restore, log rotation) | Docker |
+| 6 | `daemon.json` hardened (log rotation; the guide also lists live-restore, which must stay off under Swarm) | Docker |
 | 7 | Docker socket never exposed over TCP | Docker |
 | 8 | Registry credentials scoped and stored in Dokploy | Docker |
 | 9 | 2FA or passkeys enabled for every member | Dokploy |

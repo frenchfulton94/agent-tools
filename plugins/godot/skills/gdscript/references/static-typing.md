@@ -1,10 +1,7 @@
 # Static typing in GDScript
 
-GDScript is optionally typed. Typed and untyped code run in the same project, and
-the compiler will infer a type the moment you write a colon — `var health: int`
-declares it explicitly, `var health := 10` infers it. Everything below assumes
-you've chosen to type a file; see `${CLAUDE_PLUGIN_ROOT}/godot-docs/gdscript/static_typing.rst`
-for the full source.
+Typed and untyped code run in the same project. Full source:
+`${CLAUDE_PLUGIN_ROOT}/godot-docs/gdscript/static_typing.rst`.
 
 Contents: [`:=` versus `: type =`](#-versus--type-) · [`get_node()` inference](#the-one-place-inference-silently-gets-the-wrong-type-get_node)
 · [`as` vs `is`](#as-vs-is) · [unsafe accesses](#unsafe-accesses-the-type-checker-cant-verify)
@@ -43,15 +40,14 @@ after that becomes an unsafe or outright broken reference:
 @onready var health_bar := get_node("UI/LifeBar") as ProgressBar
 ```
 
-The explicit-annotation form and the `as`-cast form are not equivalent in
-failure mode, and the difference matters more than which one looks safer in
-the editor's gutter. If the node's type in the scene changes and the script
-isn't updated, the **annotated** declaration errors immediately when the scene
-loads. The **`as`-cast** declaration silently assigns `null` — `as` never
-throws on a custom-class mismatch, it just casts to `null` — and the failure
-surfaces later, at the first null-dereference, far from its cause. Prefer the
-explicit annotation for anything you `@onready`-cache; reach for `as` when you
-genuinely want the null-on-mismatch behavior (e.g. an optional child node).
+The explicit-annotation form and the `as`-cast form fail differently. If the
+node's type in the scene changes and the script isn't updated, the
+**annotated** declaration errors immediately when the scene loads. The
+**`as`-cast** declaration silently assigns `null` — `as` never throws on a
+custom-class mismatch, it just casts to `null` — and the failure surfaces
+later, at the first null-dereference, far from its cause. Prefer the explicit
+annotation for anything you `@onready`-cache; reach for `as` when you genuinely
+want the null-on-mismatch behavior (e.g. an optional child node).
 
 ## `as` vs `is`
 

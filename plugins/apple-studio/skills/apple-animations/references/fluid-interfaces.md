@@ -32,7 +32,7 @@ they are free will hand-roll them, and the hand-rolled version is worse.
   interruption logic — writing it is how this gets broken.
 - **Blend velocity on reversal.** `blendDuration` on the `spring` family smooths
   between successive springs on one property instead of switching abruptly. Explained
-  in `animation-fundamentals.md`; not restated here.
+  in `animation-fundamentals.md`.
 
 **And a sixth, before any of the code below: a multi-position sheet is free.**
 `.presentationDetents([.medium, .large])` (iOS 16) gives a standard `.sheet` more
@@ -54,7 +54,7 @@ translation "if dragging stopped now," and the documentation stops there — it 
 says how far it projects. The shipped interface does, because `velocity` is declared
 `@export(implementation)` and therefore ships its body rather than only its signature:
 
-```
+```text
 velocity = CGSize(width:  4.0 * (predictedEndLocation.x - location.x),
                   height: 4.0 * (predictedEndLocation.y - location.y))
 ```
@@ -65,10 +65,8 @@ flat 0.25 s of travel**, with no deceleration model behind it.
 Apple's projection from *Designing Fluid Interfaces* is the closed form of exponential
 deceleration — `(v / 1000) * d / (1 - d)`, where `d` is the per-millisecond
 deceleration rate a scroll view uses. At `d = 0.998` that is 499 ms of travel:
-**1.996x** what `predictedEndTranslation` gives for the same flick. Call it double when
-you talk about it, but it is a constant rather than an approximation — `0.499 / 0.25` is
-exact, and it held to six decimal places across 48 measured flicks from 201 to 2125 pt/s,
-each of which put SwiftUI's own projection at 0.250000 s.
+**1.996x** what `predictedEndTranslation` gives for the same flick. Both figures were
+measured at runtime (see the header).
 
 ```swift
 /// Apple's projection from Designing Fluid Interfaces (WWDC 2018).
@@ -89,9 +87,8 @@ Which to use:
   projection here is the bug everyone recognizes and nobody can name: the flick that
   stops one item early.
 
-Apple no longer publishes the deceleration constants — the `UIScrollView.DecelerationRate`
-pages for `normal` and `fast` carry an abstract and no value. Both were read at runtime
-on an iOS 27.0 simulator; measure again if a later OS changes the feel.
+Apple no longer publishes the deceleration constants. Both were read at runtime on an
+iOS 27.0 simulator; measure again if a later OS changes the feel.
 
 Inside a `ScrollView` none of this applies: a custom `ScrollTargetBehavior` receives
 release velocity directly as `ScrollTargetBehaviorContext.velocity`.
@@ -162,18 +159,15 @@ then re-travelled, with `initialVelocity` normalized against a distance the anim
 no longer covers. Write the drag into the value the release animates, and there is
 nothing left to desynchronize.
 
-**One scope limit on this example, derived by reading it rather than by measuring
-it.** It does not support being caught mid-flight. Section 1's framework claim
-holds — a spring retargets from wherever the element currently is — but that is a
-property of the animation, and this gesture never asks for it: `lastOffset` is
+**This example does not support being caught mid-flight** (derived by reading it, not
+measured). A spring retargets from wherever the element currently is, but this gesture
+never asks for that: `lastOffset` is
 committed to `target` at release, so a finger landing on a card still in flight
 computes `offset = lastOffset + value.translation.height` from the *destination*,
 with animations suppressed, and the card jumps by the travel that remained.
 `@State offset` holds the animation's target, not its presentation value. Catching
 an in-flight card means reading the presentation value at touch-down and committing
-that instead. Treat this as unmeasured, because it is: nobody has put a finger on a
-flying card here. The paragraph above is the same shape of claim and it was wrong
-from reading alone until it was measured, which is the reason this one is labelled.
+that instead.
 
 ## Boundaries
 

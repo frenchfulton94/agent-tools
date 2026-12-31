@@ -1,10 +1,10 @@
 > verified: 2026-08 against https://developer.apple.com/design/human-interface-guidelines/accessibility, https://developer.apple.com/design/human-interface-guidelines/voiceover, https://developer.apple.com/design/human-interface-guidelines/buttons, https://developer.apple.com/design/human-interface-guidelines/inclusion, https://developer.apple.com/design/human-interface-guidelines/motion; re-checked 2026-09 (Phase 9: snippets reframed, accentColor → tint)
 > sources: live HIG (DocC JSON); SwiftUI by Tutorials v5.0.0 (Kodeco), ch. 12 (Accessibility)
-> note: the map assigns Reduce Motion to the `motion` endpoint, but that page doesn't cover the Reduce Motion setting — the obligation text here is sourced from the Accessibility page; only the visionOS motion-comfort material is motion.json-sourced. General motion taste lives in `animation-taste.md`. All SwiftUI/UIKit API symbols named below were individually confirmed against live Apple documentation JSON (exact name, signature, and platform availability) before this file was committed.
+> note: general motion taste lives in `animation-taste.md`.
 
 # Accessibility
 
-Accessibility here means engineering obligations, not empathy exercises: SwiftUI ships most of the work for free (labels, traits, reading order all derive from view structure), so a review should focus on where that default breaks down — custom controls, images, decorative content, and settings-driven adaptation (Dynamic Type, Reduce Motion, Increase Contrast, VoiceOver). An interface only counts as accessible when it stays usable without sight, without fine motor control, and without hearing (HIG: Accessibility, https://developer.apple.com/design/human-interface-guidelines/accessibility).
+Accessibility here means engineering obligations, not empathy exercises: SwiftUI ships most of the work for free (labels, traits, reading order all derive from view structure), so a review should focus on where that default breaks down — custom controls, images, decorative content, and settings-driven adaptation (Dynamic Type, Reduce Motion, Increase Contrast, VoiceOver). An interface only counts as accessible when it stays usable without sight, without fine motor control, and without hearing (HIG: Accessibility).
 
 ## SwiftUI's accessibility-by-default baseline
 
@@ -18,7 +18,7 @@ Reach for the SwiftUI accessibility modifiers when:
 
 ## VoiceOver: labels, values, hints, traits
 
-Every element VoiceOver announces is built from up to four attributes — label, trait, value, hint — and each has a distinct job. Conflating them (e.g. baking "button" into the label) produces redundant or garbled speech, since traits are announced separately and automatically (HIG: VoiceOver, https://developer.apple.com/design/human-interface-guidelines/voiceover).
+Every element VoiceOver announces is built from up to four attributes — label, trait, value, hint — and each has a distinct job. Conflating them (e.g. baking "button" into the label) produces redundant or garbled speech, since traits are announced separately and automatically (HIG: VoiceOver).
 
 - `accessibilityLabel(_:)` — what the element *is*. Write it as if describing the control's purpose to someone who can't see it; never include the trait ("button", "switch") in the string, VoiceOver appends that itself.
 - `accessibilityValue(_:)` — the element's *current state*, when that state isn't obvious from the label (a slider's numeric value with units, a toggle's semantic state beyond on/off). Recompute it whenever the underlying value changes — SwiftUI's diffing handles the re-announcement.
@@ -44,11 +44,11 @@ struct ColorGuessRow: View {
 }
 ```
 
-Never trust an image's *visual* recognizability as a substitute for a label — describe what the image conveys in context, not what it depicts in isolation, and skip describing images whose content is already captured by adjacent visible text (HIG: VoiceOver, https://developer.apple.com/design/human-interface-guidelines/voiceover).
+Never trust an image's *visual* recognizability as a substitute for a label — describe what the image conveys in context, not what it depicts in isolation, and skip describing images whose content is already captured by adjacent visible text (HIG: VoiceOver).
 
 ## Navigation order, grouping, and rotor
 
-VoiceOver reads elements in document/declaration order by default, which usually matches visual top-to-bottom, leading-to-trailing order in the user's active language — but visual proximity and grouping that's obvious to a sighted user (a caption under its image, a label beside its icon) is invisible to VoiceOver unless you say so explicitly (HIG: VoiceOver, https://developer.apple.com/design/human-interface-guidelines/voiceover).
+VoiceOver reads elements in document/declaration order by default, which usually matches visual top-to-bottom, leading-to-trailing order in the user's active language — but visual proximity and grouping that's obvious to a sighted user (a caption under its image, a label beside its icon) is invisible to VoiceOver unless you say so explicitly (HIG: VoiceOver).
 
 - `accessibilityElement(children: .combine)` — merge a container's children into a single spoken unit when they're one semantic idea (a stat value + its unit, an image + its caption). Combining is lossy: any per-child modifiers (like a nested button's tap target) stop working once combined, so don't combine interactive children into a container that also needs to stay tappable individually.
 - `accessibilitySortPriority(_:)` — override reading order for elements that are visually distant but logically should be read first (e.g. surfacing the primary interactive control before a long instructional paragraph above it). Higher values are read first; unset elements default to priority 0.
@@ -58,7 +58,7 @@ VoiceOver reads elements in document/declaration order by default, which usually
 
 ## Reduce Motion
 
-When the system Reduce Motion setting is on, an app's obligation is specific and narrow — this is the accessibility contract, not general motion taste (see `animation-taste.md` for timing/purposefulness judgment that applies regardless of this setting). Under Reduce Motion, reduce or eliminate: automatic/repetitive animations, zooming, scaling, and peripheral motion (HIG: Accessibility, https://developer.apple.com/design/human-interface-guidelines/accessibility). Concrete techniques:
+When the system Reduce Motion setting is on, an app's obligation is specific and narrow — this is the accessibility contract, not general motion taste (see `animation-taste.md` for timing/purposefulness judgment that applies regardless of this setting). Under Reduce Motion, reduce or eliminate: automatic/repetitive animations, zooming, scaling, and peripheral motion (HIG: Accessibility). Concrete techniques:
 
 - Tighten animation springs to cut bounce/overshoot rather than removing motion outright where some feedback is still needed.
 - Track animations directly with the person's own gesture input rather than auto-playing a canned trajectory.
@@ -85,22 +85,22 @@ struct StatusGlyph: View {
 
 A looping/auto-playing animation (a promo carousel, a decorative background loop) is the classic miss — it's exactly the "automatic and repetitive" case the setting targets, and it's easy to forget because it has no explicit trigger to gate.
 
-visionOS carries an added comfort obligation beyond Reduce Motion itself: because immersive interfaces are more prone to inducing motion sickness, keep interface elements within the person's field of view, avoid peripheral-vision motion, and avoid letting the whole virtual world rotate or move without the person's control — this is general visionOS motion-comfort guidance, not gated on the Reduce Motion setting (HIG: Motion, https://developer.apple.com/design/human-interface-guidelines/motion; cross-reference `animation-taste.md` for the rest of this page's non-accessibility motion judgment).
+visionOS carries an added comfort obligation beyond Reduce Motion itself: because immersive interfaces are more prone to inducing motion sickness, keep interface elements within the person's field of view, avoid peripheral-vision motion, and avoid letting the whole virtual world rotate or move without the person's control — this is general visionOS motion-comfort guidance, not gated on the Reduce Motion setting (HIG: Motion).
 
 ## Dynamic Type and contrast
 
-Scaling mechanics and numeric contrast minimums live in `hig-foundations.md` § Typography and Dynamic Type and § Color — don't re-derive them here. What's specific to accessibility review:
+Scaling mechanics and numeric contrast minimums live in `hig-foundations.md` § Typography and Dynamic Type and § Color. What's specific to accessibility review:
 
-- Dynamic Type isn't optional-nice-to-have: HIG's baseline expectation is that text/icon size can enlarge by at least 200% (140% on watchOS) before you're out of compliance, whether via system Dynamic Type or an equivalent custom mechanism (HIG: Accessibility, https://developer.apple.com/design/human-interface-guidelines/accessibility). Test at the largest accessibility category, not just the largest *standard* category — the two behave very differently for constrained layouts (see hig-foundations.md § Typography and Dynamic Type for the structural fixes: stacking, column reduction, truncation rules).
+- Dynamic Type isn't optional-nice-to-have: HIG's baseline expectation is that text/icon size can enlarge by at least 200% (140% on watchOS) before you're out of compliance, whether via system Dynamic Type or an equivalent custom mechanism (HIG: Accessibility). Test at the largest accessibility category, not just the largest *standard* category — the two behave very differently for constrained layouts (see hig-foundations.md § Typography and Dynamic Type for the structural fixes: stacking, column reduction, truncation rules).
 - Contrast has a settings-driven escape hatch you must actually implement, not just meet by default: if your default palette doesn't clear the minimums, you must provide a higher-contrast variant when the system Increase Contrast setting is on (via the `colorSchemeContrast` environment value) — check both light and dark appearance under that setting, since Increase Contrast in Dark Mode can paradoxically *reduce* effective contrast for some color pairs (see hig-foundations.md § Color).
 - Preferring system semantic colors is the accessibility argument, not just the maintenance one: they already carry their own accessible variants that respond to Increase Contrast automatically, which a hand-picked custom palette does not unless you build the variant yourself.
 - Never rely on color alone to convey state (error vs. success, selected vs. unselected) — pair it with shape, icon, or text so it survives color blindness and the Differentiate Without Color setting (`accessibilityDifferentiateWithoutColor` environment value).
 
 ## Tap targets and motor accessibility
 
-A control's hit region — not its visible glyph size — must be at least 44×44 pt so it's reliably selectable by fingertip or pointer (HIG: Buttons, https://developer.apple.com/design/human-interface-guidelines/buttons). This is a floor, not a target size to design toward visually; pad the tappable area beyond a small glyph rather than enlarging the glyph itself.
+A control's hit region — not its visible glyph size — must be at least 44×44 pt so it's reliably selectable by fingertip or pointer (HIG: Buttons). This is a floor, not a target size to design toward visually; pad the tappable area beyond a small glyph rather than enlarging the glyph itself.
 
-- Spacing between controls matters as much as their individual size: roughly 12 pt of padding around bezeled elements and roughly 24 pt around bezel-less elements reduces mis-taps (HIG: Accessibility, https://developer.apple.com/design/human-interface-guidelines/accessibility).
+- Spacing between controls matters as much as their individual size: roughly 12 pt of padding around bezeled elements and roughly 24 pt around bezel-less elements reduces mis-taps (HIG: Accessibility).
 - Prefer the simplest available gesture for frequent interactions; avoid custom multi-finger/multi-hand gestures as the *only* path to core functionality — always provide a single-tap or button alternative alongside a custom gesture (e.g. an explicit dismiss button alongside swipe-to-dismiss).
 - Full Keyboard Access and Switch Control are first-class input modes, not edge cases: never override system-defined keyboard shortcuts, and verify custom interactive elements are reachable and properly labeled under both — a custom control with no accessibility label is invisible to Switch Control just as it is to VoiceOver.
 
@@ -108,12 +108,12 @@ A control's hit region — not its visible glyph size — must be at least 44×4
 
 - Prefer system-standard gestures and interactions over custom ones people must learn — every custom interaction pattern is a tax on people who process information more slowly or use assistive tech that needs more time to traverse the UI.
 - Avoid time-boxed UI that auto-dismisses on a timer (toasts, transient banners with no persistent access) for anything conveying information someone might need more time to process; prefer explicit dismissal.
-- Never autoplay audio/video without accessible, discoverable stop/start controls, and respect the Dim Flashing Lights setting for any video content that might contain rapid flashing (HIG: Accessibility, https://developer.apple.com/design/human-interface-guidelines/accessibility).
-- If your app targets iOS/iPadOS and reasonably serves people with cognitive disabilities, design for Assistive Access compatibility: identify and preserve only core functionality, break multistep flows into one interaction per screen, and require a second, explicit confirmation for any destructive/hard-to-recover action (HIG: Accessibility, https://developer.apple.com/design/human-interface-guidelines/accessibility).
+- Never autoplay audio/video without accessible, discoverable stop/start controls, and respect the Dim Flashing Lights setting for any video content that might contain rapid flashing (HIG: Accessibility).
+- If your app targets iOS/iPadOS and reasonably serves people with cognitive disabilities, design for Assistive Access compatibility: identify and preserve only core functionality, break multistep flows into one interaction per screen, and require a second, explicit confirmation for any destructive/hard-to-recover action (HIG: Accessibility).
 
 ## Hearing accessibility
 
-Never communicate essential information through audio alone. Choose the right text-based channel for the content, not the first one that comes to mind (HIG: Accessibility, https://developer.apple.com/design/human-interface-guidelines/accessibility):
+Never communicate essential information through audio alone. Choose the right text-based channel for the content, not the first one that comes to mind (HIG: Accessibility):
 - **Captions** for text synced live to audio/video (cutscenes, clips).
 - **Subtitles** for translated/localized on-screen dialogue.
 - **Audio descriptions** — spoken narration of visually-only information, placed in natural audio pauses.
@@ -123,7 +123,7 @@ Pair any audio-cue-only feedback (success chime, error tone) with matching hapti
 
 ## Inclusive language and imagery
 
-Distinct from technical accessibility (assistive tech support), but part of the same review lens: content and copy that assumes a narrow audience excludes people just as effectively as a missing VoiceOver label (HIG: Inclusion, https://developer.apple.com/design/human-interface-guidelines/inclusion).
+Distinct from technical accessibility (assistive tech support), but part of the same review lens: content and copy that assumes a narrow audience excludes people just as effectively as a missing VoiceOver label (HIG: Inclusion).
 
 - Address people directly as "you"/"your" in copy; avoid the distancing "the user"/"the player," and avoid "we"/"our" phrasing that implies a personal relationship the software doesn't have.
 - Cut colloquialisms and unexplained jargon — both fail to translate and can carry exclusionary history invisible to the author.

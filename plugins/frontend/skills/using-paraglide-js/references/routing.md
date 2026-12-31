@@ -172,6 +172,8 @@ Both levels of the array are first-match-wins.
 - **Across patterns:** specific before wildcard. A leading `/:path(.*)?` makes every later entry unreachable.
 - **Within one `localized` array:** prefixed before unprefixed. Listing `["en", "/:path(.*)?"]` first makes it swallow `/de/about` during de-localization, so the German URL never maps back to `/about`.
 
+URLPattern treats `/about` and `/about/` as different paths.
+
 ## routeStrategies
 
 URLPattern has no negative lookahead, so you cannot exclude `/api/*` inside `urlPatterns`. Use `routeStrategies`, matched in declaration order, first match wins:

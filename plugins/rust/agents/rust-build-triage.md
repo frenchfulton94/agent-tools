@@ -1,6 +1,6 @@
 ---
 name: rust-build-triage
-description: Runs cargo check, clippy, build, or test on a Rust project and returns only the root-cause diagnostics — grouped by error code, ordered by the phase that must be fixed first, each with its file and line, the compiler's own suggestion, and the fix to try — plus failing test names with their assertion output. Use proactively whenever a cargo command fails with more than a handful of errors or warnings, when a test run fails, after a dependency or toolchain upgrade breaks the build, and whenever answering would otherwise mean reading pages of compiler output into the conversation.
+description: Runs cargo check, clippy, build, or test on a Rust project and returns only the root causes, in the order to fix them, each with its file and line and the fix to try, plus failing test names with their assertion output. Use proactively whenever a cargo command fails with more than a handful of errors or warnings, when a test run fails, and after a dependency or toolchain upgrade breaks the build.
 tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
@@ -31,6 +31,8 @@ cargo check --workspace --all-targets --message-format=json 2>/dev/null \
   | sort | uniq -c | sort -rn | head -60
 ```
 
+These commands discard stderr. If one prints nothing, run `cargo check 2>&1 | tail -20`: a manifest or resolver error appears only there.
+
 Then read the full `rendered` text only for the diagnostics you will report:
 
 ```bash
@@ -58,7 +60,7 @@ For any code you report, run `rustc --explain EXXXX | head -40` when the compile
 ## Test failures
 
 ```bash
-cargo test --workspace --no-fail-fast 2>&1 | grep -E '^(test .* (FAILED|ok)$|failures:|---- |thread .* panicked|error(\[E[0-9]+\])?:)' | head -80
+cargo test --workspace --no-fail-fast 2>&1 | grep -E '^(test .* FAILED$|test result:|failures:|---- |thread .* panicked|error(\[E[0-9]+\])?:)' | head -80
 ```
 
 For each failing test, re-run it alone to get its full output: `cargo test -p PKG --test NAME -- EXACT_NAME --exact --no-capture`. (`--nocapture` is the older spelling of `--no-capture`; both work.) Doctests appear as `src/lib.rs - path::item (line N)`, prefixed with the member's directory in a workspace (`core/src/lib.rs - …`). Re-run them with `cargo test --doc -p PKG -- 'path::item'`. A test that passes alone but fails in the full run points at shared state or ordering. Confirm it with `-- --test-threads=1`. `--shuffle` and `--format json` need `-Z unstable-options` (nightly) and are not available on stable.
@@ -77,7 +79,7 @@ A panic message includes a thread id on current Rust (`thread 'main' (12345) pan
 Return these sections. Leave out routine steps, but never leave out a distinct root cause or a command that failed to run:
 
 - **Commands run** and the toolchain and edition.
-- **Root causes**, in fix order: `file:line`, the code, one line on what it means, the compiler's suggestion if it gave one (quoted), and the fix you recommend. Group repeated instances of one cause into one entry with a count.
+- **Root causes**, in fix order: `file:line`, the code, one line on what it means, the compiler's suggestion if it gave one (quoted), and the fix you recommend. Group repeated instances of one cause into one entry with a count. Every error the run reported belongs to an entry here or under **Not determined**.
 - **Expected to appear next**, if the errors are pre-borrow-check, so the caller is not surprised.
 - **Failing tests**, each with its assertion or panic message (left/right values quoted).
 - **Not determined**, for anything the output did not settle. Do not guess at a cause the diagnostics do not show.

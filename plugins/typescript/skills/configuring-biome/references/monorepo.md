@@ -51,9 +51,9 @@ Every nested config must be non-root, either explicitly or via `extends: "//"`. 
 { "extends": ["./common.json"] }
 ```
 
-The path-resolution rule is the one people get wrong: paths inside an extended file resolve relative to the folder of the config that is **extending**, not the folder the extended file lives in. So a `common.json` at the repo root containing `"includes": ["src/**/*.js"]`, extended by both `frontend/biome.json` and `backend/biome.json`, matches `frontend/src` in one and `backend/src` in the other.
+Paths inside an extended file resolve relative to the folder of the config that is **extending**, not the folder the extended file lives in. So a `common.json` at the repo root containing `"includes": ["src/**/*.js"]`, extended by both `frontend/biome.json` and `backend/biome.json`, matches `frontend/src` in one and `backend/src` in the other.
 
-Note that in that arrangement both configs are still roots, so `biome` can't run from the repo root — you'd need `--config-path` pointed at one of them. Use `extends: "//"` with `root: false` instead if you want repo-wide runs.
+In that arrangement both configs are still roots, so `biome` can't run from the repo root without `--config-path` pointed at one of them. For repo-wide runs, use nested configs with `extends: "//"` instead.
 
 Extended files cannot themselves extend.
 

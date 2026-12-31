@@ -14,7 +14,7 @@ or the upstream default in its place. Ask only when neither settles it — revie
 base silently hides or invents changes.
 
 If the diff exceeds ~2,000 lines, say so and propose either a baseline sweep or a split by
-subsystem. A diff review that skims is worse than an honest refusal to skim.
+subsystem, rather than skimming it.
 
 ## What to examine
 

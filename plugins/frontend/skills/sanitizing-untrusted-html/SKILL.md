@@ -1,6 +1,6 @@
 ---
 name: sanitizing-untrusted-html
-description: Sanitizes untrusted HTML with DOMPurify, including server-side use on jsdom — wiring, config choice, hooks, and verification against known bypass classes. Use when user-submitted or third-party HTML, Markdown output, or email bodies get rendered into a page; when DOMPurify comes up, or jsdom is used to host a sanitizer in Node; when guarding against XSS from rendered markup; and when reviewing or tightening an existing sanitizer config or hook. Also use on symptoms where no library is named — "is this safe to put in innerHTML", "strip the dangerous tags out of this", "my sanitizer eats too much of the content", a sanitize call that throws "sanitize is not a function", or a Node process that never exits after sanitizing.
+description: 'Sanitizes untrusted HTML with DOMPurify, in the browser or on jsdom in Node. Use when user-submitted or third-party HTML, Markdown output, or email bodies get rendered into a page or stored for rendering; when DOMPurify comes up, or jsdom hosts a sanitizer; and when writing, reviewing, or tightening a sanitizer config or hook. Also use on symptoms where no library is named: "is this safe to put in innerHTML", content that disappears after sanitizing, "sanitize is not a function", or a Node process that never exits after sanitizing.'
 license: MIT
 ---
 
@@ -56,15 +56,13 @@ Read `references/config-reference.md` before setting any flag not shown above, a
 
 ## Hooks
 
-Hooks are the supported way to add behavior beyond allow-listing. Three edges to know.
+Hooks are the supported way to add behavior beyond allow-listing. Two edges to know.
 
 **`afterSanitize*` hooks run after validation and their output is never re-checked.** An `afterSanitizeAttributes` hook copying a user-controlled value into `href` emits `<a href="javascript:alert(1)">` in the final output. Put attacker-influenced values through `uponSanitizeElement` / `uponSanitizeAttribute` instead, which run _before_ validation so their output is re-checked; the same payload through `uponSanitizeAttribute` is dropped. Reserve `afterSanitize*` for values you fully control, like setting a constant `target="_blank"`.
 
 **Hooks are global to the DOMPurify instance and persist across every later call.** A hook added inside a request handler silently applies to every subsequent request. Register hooks once at module scope beside the instance, or pair each `addHook` with `removeHook`/`removeAllHooks`.
 
-To keep an attribute from inside a hook, prefer `data.keepAttr` / `hookEvent.forceKeepAttr` over writing `data.allowedAttributes[name] = true`; the latter is persistent-shaped and has repeatedly leaked across elements and calls.
-
-Read `references/hooks.md` for the full hook list, the shape of each hook event, and working recipes (forcing `target="_blank"`, URI-scheme allow-lists, proxying resource URLs, SVG for `<img>`).
+Read `references/hooks.md` before writing a hook. It has the full hook list, the shape of each hook event, how to keep an attribute without leaking it across calls, and working recipes (forcing `target="_blank"`, URI-scheme allow-lists, proxying resource URLs, SVG for `<img>`).
 
 ## Persistent configuration
 
@@ -100,7 +98,7 @@ Then confirm by reading the integration:
 
 ## Where to look
 
-- `references/config-reference.md` — every config option, its default, and the cost of changing it. Load before setting an unfamiliar flag or auditing someone else's config.
-- `references/hooks.md` — hook list, event shapes, and recipes. Load when adding behavior beyond allow-listing.
+The config and hook references are introduced above. The other two:
+
 - `references/attack-classes.md` — the attack families and their test vectors. Load when building a test corpus, reviewing a proposed widening, or when code execution is unavailable for the verify step.
 - `references/jsdom-notes.md` — jsdom options, `fromURL`/`fromFile`/`fragment`, virtual consoles, and its documented limits. Load when the task uses jsdom for more than hosting a sanitizer window.

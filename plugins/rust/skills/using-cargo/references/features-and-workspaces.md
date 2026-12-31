@@ -99,7 +99,7 @@ serde = { workspace = true, features = ["derive"] }
   | Workspace entry | Member entry | Edition 2024 member | Edition 2021 member |
   |---|---|---|---|
   | `default-features = false` | (none) | defaults off | defaults off |
-  | (none) | `default-features = false` | hard error | warning, defaults stay **on** |
+  | (none) | `default-features = false` | hard error ("`default-features = false` cannot override workspace's `default-features`") | warning, defaults stay **on** |
   | `default-features = true` | `default-features = false` | hard error | warning, defaults stay **on** |
   | `default-features = false` | `default-features = true` | defaults on | defaults on |
 

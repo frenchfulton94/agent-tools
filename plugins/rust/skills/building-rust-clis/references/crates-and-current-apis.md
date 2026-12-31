@@ -53,13 +53,13 @@ Versions were checked 2026-10-17 with `cargo info <crate>` (latest version, MSRV
 | The book shows | Current form | Evidence |
 |---|---|---|
 | `#[arg(short = "n", default_value = "5")]` | `#[arg(short = 'n', default_value_t = 5)]` | E0277 ``&str: IntoResettable<char>`` (measured) |
-| clap error text `USAGE:` / `For more information try --help` | `Usage: …` / `For more information, try '--help'.` | measured on 4.6.7 |
+| clap error text `USAGE:` / `For more information try --help` (clap 2 and 3) | `Usage: …` / `For more information, try '--help'.` | measured on 4.6.7 |
 | `let cfg: MyConfig = confy::load("my_app")?;` with `io::Error` | `confy::load("my_app", None)?`, returning `Result<T, confy::ConfyError>` and needing `T: Default` | confy 2.0.0 source |
-| signal-hook feature `tokio-support` and `.into_async()` | `signal-hook-tokio` 0.4, or `tokio::signal` | signal-hook 0.4.5 has neither |
+| signal-hook feature `tokio-support` and `.into_async()` (0.1 APIs) | `signal-hook-tokio` 0.4, or `tokio::signal` | signal-hook 0.4.5 has neither |
 | `ansi_term` for escape codes | `anstyle` + `anstream`, or `owo-colors` | RUSTSEC-2021-0139 |
 | `assert_cmd = "2.0.14"` with `cargo_bin_cmd!` | `assert_cmd = "2.2"`. The macro arrived in 2.1.0 | see `testing-and-packaging.md` |
 | human-panic prints "Well, this is embarrassing." | Prints "<name> had a problem and crashed. …" | measured on 2.0.8 |
-| panic text `panicked at 'msg', src/main.rs:2:5` | blank line, `thread 'main' (ID) panicked at src/main.rs:2:5:`, message on the next line | measured on 1.97.1 |
+| panic text `panicked at 'msg', src/main.rs:2:5` (before 1.73) | blank line, `thread 'main' (ID) panicked at src/main.rs:2:5:`, message on the next line | measured on 1.97.1 |
 | `MACOSX_DEPLOYMENT_TARGET=10.7` | rustc's floor is 10.12 on x86_64 and 11.0 on aarch64 | `rustc --print deployment-target` |
 | Travis CI, AppVeyor, `trust`; `cross` at rust-embedded/cross | GitHub Actions, `cargo-dist`; `cross` lives at cross-rs/cross | `trust` has had no commits since 2022 |
 

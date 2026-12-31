@@ -76,22 +76,10 @@ features/auth/                      ← Multi-use
 
 ### When to use shared/auth vs a user entity
 
-The official Auth guide presents two valid storage locations: **In Shared**
-(`shared/auth`) and **In Entities** (a `user` entity). Pages and widgets are
-discouraged.
-
-`shared/auth` is the simpler default. Choose it when the project has no
-entities layer yet, or when auth state is just a session plus minimal user
-info.
-
-A `user` entity is the right call when the project already has an entities
-layer **and** auth and profile data are tightly coupled (profile reused for
-non-auth purposes like avatars in comments). With cookie-session auth
-(BetterAuth), the classic "how does the API client get the token" problem
-disappears: the session lives on `locals`, so no token store is needed.
-
-A `user` entity created **only** to wrap a login response is premature.
-See `references/excessive-entities.md` for the full decision matrix.
+Default to `shared/auth`. With cookie-session auth (BetterAuth) the session lives
+on `locals`, so no token store is needed. Read
+`references/excessive-entities.md` for the cases where a `user` entity earns its
+place.
 
 ## Type Definitions
 
@@ -107,10 +95,6 @@ The location of type definitions follows the same rules as any other code:
 | Types used only within one page                   | `pages/<name>/model/<name>.ts`                                       |
 | Types used only within one feature                | `features/<name>/model/<name>.ts`                                    |
 | Generic utility types (e.g., `Nullable<T>`)       | Domain-named files in `shared/lib/` (e.g., `shared/lib/nullable.ts`) |
-
-Per Rule 4-4 (domain-based file naming), avoid grouping all types in
-`types.ts` or `utils.ts`. A file named `types.ts` cannot answer "types
-for what?" without inspection; a file named `product.ts` can.
 
 ### Example: API types in shared, domain model in entities
 
@@ -192,18 +176,21 @@ export const createCrudApi = <T>(resource: string, fetchFn?: typeof fetch) => {
 
 ### Request placement rule
 
-Place each request function in the slice that owns the use case:
+Place each request function by who uses it and what it knows:
 
 - **Page-specific data fetching** (e.g., dashboard stats only used on the
   dashboard) → `pages/<name>/api/` (`.server.ts` if it touches the db or
   secrets)
 - **Feature-specific actions** (e.g., `toggleLike`) → `features/<name>/api/`
-- **Reusable domain queries** (e.g., `getUserById`) → `entities/<name>/api/`
-- **CRUD primitives** for a generic resource → `shared/api/create-crud-api.ts`
+- **CRUD on a resource used by several slices** (e.g., `getOrder`,
+  `createOrder`) → `shared/api/endpoints/<resource>.ts`, built on
+  `shared/api/create-crud-api.ts`
+- **Queries that apply domain rules**, reused by several slices →
+  `entities/<name>/api/`
 
-Do not put domain-specific request functions in `shared/api/`. Shared is
-infrastructure; the moment a function knows about a specific resource and
-its domain rules, it belongs in `entities/` or higher.
+Knowing a resource's name does not move a request out of `shared/api/`; carrying
+its business rules does. Shared is infrastructure, so a function that calculates,
+validates, or decides by domain rules belongs in `entities/` or higher.
 
 Code generated from an OpenAPI spec, if adopted, goes in `shared/api/`.
 
@@ -219,7 +206,7 @@ the pages-first rule: state used by a single page stays in that page's
 ### Domain-named rune modules
 
 Rune state outside components lives in `.svelte.ts` files, named by domain
-(Rule 4-4 — not `store.ts`):
+rather than `store.ts`:
 
 ```typescript
 // entities/todo/model/todo.svelte.ts

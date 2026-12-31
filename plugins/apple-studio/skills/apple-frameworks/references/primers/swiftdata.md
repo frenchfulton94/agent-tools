@@ -44,13 +44,16 @@ For testability: build the `ModelContainer` with an in-memory
 with no disk I/O or cross-test bleed. Keep code that needs to be unit-tested
 independent of `@Query` (which is a SwiftUI property wrapper tied to a live
 view) — drive business logic off `ModelContext` fetches/`FetchDescriptor`
-directly so it's callable outside a view hierarchy.
+directly so it's callable outside a view hierarchy (services, background
+tasks, previews without a full view tree).
 
 For multi-target apps (app + widget, app + share extension), the docs note
 persistence normally lives in Application Support, but adopting the App
 Groups entitlement moves the store to the shared app-group container
 automatically (existing stores are migrated on adoption) — that's the
 supported way for an app and its extensions to share one `ModelContainer`/store.
+Update provisioning profiles and App Group identifiers project-wide first, or
+signing breaks before the migration ever runs.
 
 ## Privacy, entitlements, review
 
@@ -113,17 +116,6 @@ rules it out entirely (fall back to Core Data).
   store.** The documented coexistence pattern prefixes Core Data class names
   (`CDTrip`) to avoid clashing with the SwiftData model (`Trip`) — worth
   deciding a naming convention up front rather than after a collision.
-- **Using `@Query` outside a view context and being surprised it doesn't
-  work.** `@Query` is a SwiftUI property wrapper bound to a live view's
-  environment `ModelContext`; anything that needs to fetch outside a view
-  (services, background tasks, previews without a full view tree) needs a
-  `FetchDescriptor` against an explicit `ModelContext` instead.
-- **App Group adoption after the fact.** Adding the App Groups entitlement
-  moves the store from Application Support to the shared container and
-  SwiftData migrates the existing store automatically — but Xcode
-  provisioning-profile management and App Group identifiers need to be
-  updated project-wide first, or the build/signing step breaks before the
-  data migration ever runs.
 
 ## Current docs
 

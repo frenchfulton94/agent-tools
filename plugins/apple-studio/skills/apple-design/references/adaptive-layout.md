@@ -217,7 +217,7 @@ Place custom bars and floating controls relative to `toolbarVerticalEdge`. Apple
 - Change the aspect ratio in preference to letterboxing or pillarboxing.
 - If letterboxing is unavoidable, fill the padding with artwork.
 
-(HIG: Designing for iPhone Duo § Best practices; Designing for games, https://developer.apple.com/design/human-interface-guidelines/designing-for-games)
+(HIG: Designing for iPhone Duo § Best practices; Designing for games)
 
 ## Checking a layout on iPhone Duo
 

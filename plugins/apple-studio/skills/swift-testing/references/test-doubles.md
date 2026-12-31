@@ -8,8 +8,7 @@ non-deterministic effects (time, randomness), and the house rule against mocking
 For DI mechanics (injection style, containers, environment vs. initializer injection), see
 `swift-architecture/references/state-and-di.md`. For the repository-pattern persistence seam
 and in-memory `ModelConfiguration`/Core Data stores, see
-`swift-architecture/references/persistence.md` — this file builds on both rather than
-repeating them.
+`swift-architecture/references/persistence.md`.
 
 ## Terminology, briefly
 
@@ -28,7 +27,7 @@ isolate its subject). The family, roughly food-chain order:
   it afterward, while still doing real work.
 - **Mock** — records expected interactions like a spy, but is generally pre-loaded with
   expectations and used purely to verify behavior, not to produce usable side effects — a
-  "flight recorder" for calls (iOS Test-Driven Development, ch. 6; Testing Swift, ch. 3).
+  "flight recorder" for calls.
 
 In practice the useful distinction is narrower than the taxonomy: ask whether the test needs
 *canned data* (stub), *working-but-cheap behavior* (fake), or *proof a call happened with the
@@ -55,10 +54,10 @@ plain-protocol-plus-injection posture that governs dependency injection governs 
 ## Building doubles: start small, name what they are
 
 Start a double as a type nested inside the test that uses it — this avoids polluting other
-tests and avoids designing a "reusable" double before you know what's actually reusable
-(Testing Swift, ch. 3). Promote it to a top-level type only once more than one test needs it,
-and when you do, encode its kind in the name and filename (`SessionStub`, `MockAnalyticsAPI`,
-`FakeUserRepository`) — a reader should be able to tell what a double *is* without opening it.
+tests and avoids designing a "reusable" double before you know what's actually reusable. Promote
+it to a top-level type only once more than one test needs it, and when you do, encode its kind in
+the name and filename (`SessionStub`, `MockAnalyticsAPI`, `FakeUserRepository`) — a reader should
+be able to tell what a double *is* without opening it.
 
 Do the minimum work necessary for the double to satisfy the protocol and the test's assertions.
 A double that grows extra logic, extra state, or defensive code the protocol never asked for is
@@ -71,7 +70,7 @@ framework types you don't own and can't otherwise seam (e.g., an Apple SDK class
 `open`), and only work on classes at all — never structs. Even then, treat subclass-and-override
 as a fallback, not a first choice: it risks silently leaving some real behavior (caching, other
 overridden methods) active, and it doesn't require or encourage narrowing the interface the way
-extracting a protocol does (iOS Test-Driven Development, ch. 9).
+extracting a protocol does.
 
 ## Controlling time in tests
 
@@ -100,7 +99,7 @@ slow. Prefer testing the *callback's effect* directly: extract the timer's handl
 ordinary method and call it directly in the test, leaving the scheduling itself uncovered by
 unit tests (verify scheduling, if at all, via a slower integration/UI test) — the correctness
 that matters is almost always "what happens when the tick fires," not "did a real `Timer` fire
-after exactly N seconds" (iOS Test-Driven Development, ch. 6).
+after exactly N seconds".
 
 ## Controlling network in tests
 
@@ -125,21 +124,16 @@ impractical to set up. The seam:
   actually verifying the client implementation's own request-building/response-parsing behavior.
   Most call sites should never need to go that low.
 
-This mirrors the "design to interfaces, not implementations" principle broadly (Testing Swift,
-ch. 3) and the concrete networking-client pattern (iOS Test-Driven Development, ch. 8–9): a
-`DogPatchService`-style protocol lets `ListingsViewController` depend on "something that can
-fetch dogs," never on the concrete client or `URLSession`.
-
 ## Controlling persistence in tests
 
-Persistence has its own dedicated guidance in `persistence.md` — this file does not repeat it,
-only reaffirms the same posture: business logic depends on a repository *protocol*, and unit
-tests substitute an in-memory fake repository (no real SwiftData/Core Data/CloudKit involved).
-Separately, testing the persistence layer's own behavior (fetch descriptors, migrations, cascade
-deletes) uses a real in-memory store (`ModelConfiguration(isStoredInMemoryOnly: true)` for
-SwiftData, an `NSInMemoryStoreType`/`/dev/null`-backed description for Core Data) — that's a
-fake in the "real behavior, cheap shortcut" sense, testing the store itself rather than doubling
-it away. Both techniques are complementary, not competing choices.
+The full guidance is in `swift-architecture/references/persistence.md`. The posture is the same as
+for the network: business logic depends on a repository *protocol*, and unit tests substitute an
+in-memory fake repository (no real SwiftData/Core Data/CloudKit involved). Separately, testing the
+persistence layer's own behavior (fetch descriptors, migrations, cascade deletes) uses a real
+in-memory store (`ModelConfiguration(isStoredInMemoryOnly: true)` for SwiftData, an
+`NSInMemoryStoreType`/`/dev/null`-backed description for Core Data) — that's a fake in the "real
+behavior, cheap shortcut" sense, testing the store itself rather than doubling it away. Both
+techniques are complementary, not competing choices.
 
 ## What NOT to mock
 
@@ -147,7 +141,7 @@ Mock as little, and as lightly, as possible — every mock is a bet that its beh
 production closely enough that a passing test still means something. The failure mode is tests
 that are "green" because the mock is well-behaved, not because the production code actually
 works: a test built around a mock mostly proves the mock does what you told it to, which says
-nothing about whether the real collaboration holds up (Testing Swift, ch. 3). Concretely:
+nothing about whether the real collaboration holds up. Concretely:
 
 - **Don't mock a dependency-free value type.** A plain `struct` with no I/O, no singletons, and
   no hidden state (a `Game`/`User`-style model, a formatting helper, a pure function) should just
@@ -167,9 +161,8 @@ nothing about whether the real collaboration holds up (Testing Swift, ch. 3). Co
 
 ## Seam-finding in legacy or untested code
 
-Michael Feathers' Legacy Code Change Algorithm (iOS Test-Driven Development, ch. 11, citing
-*Working Effectively with Legacy Code*) gives the order of operations when a class has no
-test-friendly seam yet:
+Michael Feathers' Legacy Code Change Algorithm (*Working Effectively with Legacy Code*) gives the
+order of operations when a class has no test-friendly seam yet:
 
 1. **Identify the change point** — where the new behavior actually needs to live.
 2. **Find a test point** — the smallest place you can observe the current behavior.
@@ -193,7 +186,7 @@ without a full rewrite. Recurring techniques, roughly in order of how invasive t
 - Replace a hardcoded callback into one specific concrete type with an event
   (`NotificationCenter`, a delegate, a Combine/async event) — this decouples the caller from
   needing to know the callee's concrete type at all, which is often what was making both sides
-  hard to isolate (iOS Test-Driven Development, ch. 13).
+  hard to isolate.
 - Replace a caller's hardcoded "call this other screen" behavior with an injected closure or a
   small command-style struct (`title` + `action: () -> Void`) passed in by whichever caller
   configures the view — this is what lets a generic error screen support a "Try Again" action
@@ -203,35 +196,34 @@ without a full rewrite. Recurring techniques, roughly in order of how invasive t
 
 Before breaking apart a tightly coupled type, map what it depends on directly, and what those
 dependencies in turn depend on (secondary/transitive dependencies) — on paper, in a diagram tool,
-or as a written list; the format doesn't matter (iOS Test-Driven Development, ch. 12). Then
-triage each edge: is it on something structurally central (an app delegate, a singleton) that
-can't be pulled along — a hard blocker, not an inconvenience? Is it circular, meaning one side
-needs a notification/closure seam before anything can move? Does it drag a large secondary
-footprint of its own, signaling the dependency should be simplified first? Does it actually
-belong in the same module as what you're extracting, independent of whether it's technically
-movable? This triage turns "this class is too tangled to touch" into a concrete, ordered list of
-which dependencies to break first — do it before writing the first line of a big refactor.
+or as a written list; the format doesn't matter. Then triage each edge: is it on something
+structurally central (an app delegate, a singleton) that can't be pulled along — a hard blocker,
+not an inconvenience? Is it circular, meaning one side needs a notification/closure seam before
+anything can move? Does it drag a large secondary footprint of its own, signaling the dependency
+should be simplified first? Does it actually belong in the same module as what you're extracting,
+independent of whether it's technically movable? This triage turns "this class is too tangled to
+touch" into a concrete, ordered list of which dependencies to break first — do it before writing
+the first line of a big refactor.
 
 ## Sprout method: adding a feature without a full refactor
 
 When there's no time (or no justification yet) to fully untangle a legacy type, add new
 functionality as a new, separately-testable method or extension alongside the old code rather
-than threading it through the existing untested logic (iOS Test-Driven Development, ch. 15).
-Write the new capability test-first behind its own narrow protocol, even if that means
-temporarily near-duplicating a small amount of existing logic instead of reusing an untested
-method wholesale. Add the new conformance to the legacy type via a Swift extension, often in its
-own file, so the new tested surface stays textually and conceptually separate from the old
-untested surface. Wire the real implementation at one composition-root call site — the same
-"one call site resolves the concrete type" discipline as ordinary DI. Treat sprouting as a
-deliberate, temporary trade: it adds indirection and duplicated logic as debt to be folded back
-into a proper refactor later, not a permanent substitute for eventually untangling the type —
-used repeatedly with no follow-up, it just relocates the mess instead of reducing it.
+than threading it through the existing untested logic. Write the new capability test-first behind
+its own narrow protocol, even if that means temporarily near-duplicating a small amount of
+existing logic instead of reusing an untested method wholesale. Add the new conformance to the
+legacy type via a Swift extension, often in its own file, so the new tested surface stays
+textually and conceptually separate from the old untested surface. Wire the real implementation at
+one composition-root call site — the same "one call site resolves the concrete type" discipline as
+ordinary DI. Treat sprouting as a deliberate, temporary trade: it adds indirection and duplicated
+logic as debt to be folded back into a proper refactor later, not a permanent substitute for
+eventually untangling the type — used repeatedly with no follow-up, it just relocates the mess
+instead of reducing it.
 
 ## Checklist / classic mistakes
 
 - Track call counts, not a boolean "was it called" flag, in spies/mocks — a `Bool` can't
-  distinguish "called once" from "called three times," which is exactly the kind of bug a spy
-  should be able to catch (Testing Swift, ch. 3, citing Jon Reid).
+  distinguish "called once" from "called three times."
 - Reset every double's state, and any shared/global state a double touches (singletons, shared
   app-delegate-style state), in teardown — leaked state between tests is one of the most common
   sources of flaky, order-dependent test failures.

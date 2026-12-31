@@ -10,7 +10,6 @@ sibling entities.
 1. [Why this matters](#why-this-matters)
 2. [How to keep entities clean](#how-to-keep-entities-clean)
 3. [Decision tree for AI agents](#decision-tree-for-ai-agents)
-4. [Anti-patterns](#anti-patterns)
 
 ## Why this matters
 
@@ -268,29 +267,3 @@ A new piece of business logic needs a home.
                Verify the boundary is isolated and does not require @x
                to communicate with sibling entities.
 ```
-
-## Anti-patterns
-
-- **Creating entities preemptively.** Wait for confirmed reuse in 2+
-  consumers, not anticipated reuse.
-- **Mirroring every API endpoint with an entity.** API endpoints belong in
-  `shared/api`. Entities exist for business logic, not for paralleling the
-  backend structure.
-- **Creating a `user` entity _only_ to wrap a login response.** A `user`
-  entity is justified when profile data is reused across non-auth flows
-  (avatars in comments, names in posts) or when token logic is genuinely
-  tied to user business logic. Until that reuse appears, `shared/auth`
-  is simpler. Storing tokens in a page or widget is discouraged regardless
-  of the project shape.
-- **Splitting one domain into many entities (`order`, `order-item`,
-  `order-customer-info`).** This produces `@x` chains. Merge into a single
-  isolated context (`order-info` or `order`).
-- **Putting CRUD wrappers in entities.** They clutter the layer. CRUD goes
-  in `shared/api/endpoints/`.
-
-## See also
-
-- `references/cross-import-patterns.md`: how to handle cross-imports when
-  they appear, and why `@x` is a last resort.
-- `references/layer-structure.md`: layer responsibilities and the entities
-  segment shape.

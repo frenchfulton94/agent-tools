@@ -1,161 +1,103 @@
 ---
 name: godot-testing-and-debugging
-description: Verifies that a Godot project actually works — checking scripts and shaders for errors, running scenes headlessly, capturing screenshots of what a scene renders, writing unit tests with GUT or gdUnit4, reading the debugger and profiler, and interpreting the engine's own error output. Use when something should be run, tested, or proven to work, when an error message needs interpreting, when a scene behaves wrongly at runtime, or when a change needs visual confirmation. For what the error means about the code itself, use gdscript; for what it means about the scene file, use godot-scene-files.
+description: Verifies that a Godot project actually works. Use when a script, shader, or scene should be run, checked, tested, or proven to work, when a change needs a screenshot, when a scene behaves wrongly at runtime, when an error message needs interpreting, when writing unit tests with GUT or gdUnit4, or when finding what is slow with the profiler. For what the error means about the code itself, use gdscript; for what it means about the scene file, use godot-scene-files.
 license: MIT
 compatibility: Godot 4.x on PATH or at GODOT_BIN. Screenshots and shader checking need a display. GUT and gdUnit4 are optional project addons and are never assumed installed.
 ---
 
 # Godot Testing and Debugging
 
-Every other skill in this plugin hands off to this one for the same question:
-does it actually work? The facts below were measured on Godot 4.7.2, and
-several of them contradict what the engine's own exit code or the obvious CLI
-invocation would tell you. Read this skill before trusting either.
+The facts below were measured on Godot 4.7.2, and several of them contradict what
+the engine's own exit code or the obvious CLI invocation would tell you.
 
-## Never trust the exit code
+## Read the diagnostics, never the exit code
 
-`--check-only` exits `0` whether the script parses cleanly or not. Measured
-directly: a `.gd` file with three real parse errors, checked with
-`godot --headless --path <project> --check-only --script broken.gd`, returns
-exit code `0` — identical to a clean script. The diagnostics exist only on
-stderr, one line per error:
+`--check-only` exits `0` whether the script parses cleanly or not, and a scene
+that throws a runtime error every frame still exits `0` when its frame budget
+runs out. A wrapper that checks `$?` reports broken code as fine. The evidence is
+on stderr, one line per error:
 
 ```
 SCRIPT ERROR: Parse Error: Cannot assign a value of type "String" as "int".
           at: GDScript::reload (res://broken.gd:5)
 ```
 
-A wrapper that runs the command and checks `$?` — the obvious safety check —
-reports broken code as fine. This is the single most consequential fact in
-this skill: never test a Godot invocation's exit status as evidence of
-correctness. Read stderr (or `check_script`'s returned diagnostics, which do
-exactly that) instead. The same applies to `run_scene`: a scene that throws a
-runtime error every frame still exits `0` when its frame budget runs out.
+Read stderr, or the diagnostics that `check_script` and `run_scene` return, which
+come from it.
 
-## `--headless` renders nothing — and that silently passes broken shaders
+## Check shaders and pixels under a real renderer
 
-`--headless` installs a dummy rendering server. `get_viewport().get_texture()`
-returns null under it, so there is no such thing as a headless screenshot.
-More consequential: shader compilation happens in the rendering server, and
-the dummy one performs none. Measured directly: `load()` on a `.gdshader`
-with two independent compile errors (an invalid `vec4` call and an invalid
-`vec2` call) returns a non-null `Shader` under `--headless` and prints
-nothing at all — no warning, no error, on either stream. The identical file
-loaded under a real renderer reports `SHADER ERROR: Invalid arguments for
-the built-in function: "vec4(float,float,float)"` at
-`res://multi_error.gdshader:4`, and stops there — the second error, on the
-line right after it, is never reported in the same run. Shader fixing is
-therefore iterative, not batch: fix the reported line, recompile, see what
-was hiding behind it. **A shader check that runs headless (the obvious way
-to run one in CI) will report success on a shader that cannot compile at
-all.** Always check a shader under a real renderer (`check_shader`, or the
-CLI equivalent in `references/verify-loop.md`), never headless.
+`--headless` installs a dummy rendering server. There is no headless screenshot
+(`get_viewport().get_texture()` returns null), and **no shader is compiled**:
+`load()` on a `.gdshader` with two compile errors returns a non-null `Shader` and
+prints nothing on either stream. A headless shader check, the obvious way to run
+one in CI, therefore passes a shader that cannot compile at all. Use
+`check_shader`, which needs a display.
+
+Compilation also stops at the first error, so fixing a shader is iterative: fix
+the reported line, recompile, and see what was hiding behind it.
 
 ## The verify ladder — cheapest first
 
-Run these in order and stop at the first one that finds the problem; each
-one costs more than the last and needs more to be available.
+Run these in order and stop at the first one that finds the problem. A script
+that fails to parse doesn't need a screenshot to explain why a scene is blank.
 
 1. **`check_script`** (~130–150 ms, no display needed) — parse and type
    errors in one `.gd` file.
-2. **`run_scene`**, headless — logic and runtime errors, with the crash
-   site's file and line. Needs no display; catches what static checking
-   can't (a null reference reached only after five frames of state).
+2. **`run_scene`**, headless — logic and runtime errors static checking can't
+   catch. Each diagnostic gives the crash site and a `backtrace` of the callers
+   behind it. `timed_out: true` means the scene never quit within its frame
+   budget, not that it ran cleanly.
 3. **`screenshot_scene`** — what a scene actually renders. Needs a display.
-4. **`check_shader`** — whether a `.gdshader` compiles. Needs a display.
+   Check the returned `pixel`, the center pixel's `(r, g, b)`, against what you
+   expect: a blank capture and a real one can have nearly the same file size.
+4. **`check_shader`** — whether a `.gdshader` compiles. Needs a display. An
+   empty list means it compiled; a compile that timed out raises
+   `ShaderCheckTimedOut` instead.
 
-Don't reach for 3 or 4 to answer a question 1 or 2 can already answer — a
-script that fails to parse doesn't need a screenshot to explain why a scene
-is blank. Full MCP-call-and-CLI-equivalent detail, including sample output
-for every rung, is in `references/verify-loop.md`.
+A change is verified when every rung that applies to it has run and returned no
+error: rungs 1 and 2 for a script or scene, 3 for anything visual, 4 for a
+shader. If a rung could not run, for example with no display, say which.
 
-`run_scene`'s returned diagnostics give you the *immediate* error site (the
-frame where the error was actually raised) *and* the full calling chain
-behind it — verified directly: a three-deep call chain (`_ready` →
-`level_one` → `level_two`) crashing in `level_two` returns a diagnostic
-whose top-level `file`/`line` name `level_two`'s crash site, plus a
-`backtrace` list (most recent call first, one `{frame, function, file,
-line}` per caller) naming `level_one` and `_ready` right alongside it — the
-same `GDScript backtrace (most recent call first):` list Godot prints to
-stderr, structured rather than left as text you'd have to go read yourself.
-A frame whose location resolves into engine C++ rather than a `res://` path
-gets `file`/`line: null`, the same rule applied everywhere else in this
-skill. The list is capped at 40 frames — a deep or infinite recursion can
-print far more than that — with a `backtrace_truncated` count on the
-diagnostic saying how many deeper frames were left out, if any.
+Read `references/verify-loop.md` for the exact call and arguments of each rung,
+sample output to compare yours against, and the CLI equivalents to use when the
+MCP tools aren't available.
 
-`screenshot_scene` returns a `pixel` key — the rendered center pixel's
-`(r, g, b)` — specifically so you can tell a real render from a blank one.
-File size can't do this: a blank capture and a genuine one compress to
-nearly the same PNG size. `check_shader` raises a distinct
-`ShaderCheckTimedOut` error rather than returning an empty diagnostics list
-when the compile attempt itself times out — an empty list already means
-"compiled clean," so a timeout has to be a different, unambiguous outcome
-rather than silently looking like success.
+## Unit tests
 
-## GUT and gdUnit4 are optional, not prerequisites
+`check_script` plus `run_scene` needs no addon and answers most "does it work"
+questions. Reach for GUT or gdUnit4 only when the project already has one, or
+when the user asks for unit tests. Then read `references/test-frameworks.md`,
+which covers installing either, a first test, running headless in CI, and
+choosing between them.
 
-The zero-install baseline — `check_script` plus `run_scene` — needs no addon
-and answers most "does it work" questions on its own: does the script parse,
-does the scene run without throwing. Reach for a test framework only when
-the project already has one installed, or the user asks for unit tests by
-name. Don't tell someone to install GUT or gdUnit4 before you've established
-that the zero-install baseline can't answer their actual question. When one
-is warranted, `references/test-frameworks.md` covers installing either,
-writing a first test, running headless in CI, and which of the two to
-reach for.
+## Reading what the engine says
 
-## Reading what the engine actually says
-
-Godot's own error output has a vocabulary worth learning once:
-
-- **`SCRIPT ERROR`** — a GDScript-level failure: parse error, type error, a
-  runtime exception raised inside a script. This is what `check_script` and
-  `run_scene` both key off of.
-- **`SHADER ERROR`** — a shader compile failure, only ever emitted by the
-  shader compiler itself, and only ever under a real renderer (see above).
-- **`ERROR`** — a generic engine-level failure. Godot uses this for things
-  like a resource that couldn't be loaded at all, so its `at:` frame is
-  frequently in engine code (see next point) rather than the res:// file
-  that triggered it.
-- **`WARNING`** — non-fatal; still worth reading (a stale UID reference in
-  a scene reports here, for one real example).
+- **`SCRIPT ERROR`** — a GDScript-level failure: parse error, type error, or a
+  runtime exception raised inside a script.
+- **`SHADER ERROR`** — a shader compile failure, only ever emitted under a real
+  renderer.
+- **`ERROR`** — a generic engine-level failure, such as a resource that couldn't
+  be loaded at all. Its `at:` frame is often in engine code rather than in the
+  file that triggered it.
+- **`WARNING`** — non-fatal; still worth reading. A stale UID reference in a
+  scene reports here.
 
 Every diagnostic carries an `at: <function> (<location>:<line>)` frame
 immediately after it. **Only a `res://...` location names a file in the
-project.** An `at:` frame that instead reads something like
-`at: load (modules/gdscript/gdscript_resource_format.cpp:46)` is a line
-inside the Godot engine's own C++ source, not a file you can open or fix —
-`check_script`/`run_scene`/`check_shader` all already filter these out into
-a `null` file/line rather than reporting a fake location, but reading raw
-stderr yourself means recognizing the same distinction.
+project.** Something like
+`at: load (modules/gdscript/gdscript_resource_format.cpp:46)` is a line in the
+engine's own C++ source, not a file you can open or fix. The MCP tools return a
+`null` file and line for those.
 
-When a runtime error's location matters beyond the immediate crash line,
-Godot also prints (since 4.5, on by default in the editor and debug
-exports) a full `GDScript backtrace (most recent call first):` list of every
-calling frame — `run_scene` carries this through as the diagnostic's own
-`backtrace` list (see the ladder section above). The debugger panel, profiler,
-custom performance monitors, and file logging are covered — distilled from
-upstream, not vendored — in `references/debugging-and-profiling.md`, along
-with the `--debug-*` visualization and profiling flags from the vendored
-CLI reference.
+## The debugger, the profiler, and logs
 
-## Where the rest lives
-
-- `references/verify-loop.md` — every rung of the ladder above with its
-  exact MCP call, CLI equivalent, and sample output, plus the exit-code trap
-  laid out in full with the measured transcript.
-- `references/test-frameworks.md` — installing GUT or gdUnit4, writing a
-  first test in each, running headless in CI, and choosing between them.
-- `references/debugging-and-profiling.md` — the debugger panel (stack
-  trace, breakpoints, the expression evaluator), the profiler (inclusive vs.
-  self time, manual microsecond timing), custom performance monitors, file
-  logging and log rotation, and the vendored `--debug-*`/profiling CLI
-  flags at
-  `${CLAUDE_PLUGIN_ROOT}/godot-docs/editor/command_line_tutorial.rst`.
+Read `references/debugging-and-profiling.md` when something is slow, when you need
+breakpoints or the expression evaluator, when graphing a custom performance
+monitor, when looking for the project's log file or a crash backtrace, or for the
+`--debug-*` flags that draw collisions, paths, and navigation in a running scene.
 
 For what a diagnostic means about the script's own code (a warning name, a
 type error's fix), use `gdscript`. For what it means about the scene file
 that failed to load in the first place (a broken `uid://`, a corrupt
-`.tscn`), use `godot-scene-files`. Neither running the engine nor
-interpreting what it says belongs to either of those — that's this skill.
+`.tscn`), use `godot-scene-files`.

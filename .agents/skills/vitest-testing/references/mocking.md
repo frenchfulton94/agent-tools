@@ -18,7 +18,7 @@ Condensed from the official cheat sheet and mocking guides. When a scenario isn'
 | You need to…                                                              | Reach for                                   |
 | ------------------------------------------------------------------------- | ------------------------------------------- |
 | Fake a callback/dependency passed as an argument                          | `vi.fn()`                                   |
-| Observe (and optionally override) a method on an object you can reference | `vi.spyOn(obj, 'method')`                   |
+| Observe a method on an object you can reference; the original still runs unless you override it | `vi.spyOn(obj, 'method')` |
 | Replace what an _imported module_ provides to the file under test         | `vi.mock(import('./mod.js'), factory)`      |
 | Fake HTTP responses                                                       | msw (Mock Service Worker)                   |
 | Control time                                                              | `vi.useFakeTimers()` / `vi.setSystemTime()` |
@@ -48,6 +48,7 @@ Why each piece matters:
   ```
 - Use `import('./db.js')` (not the string form) so TypeScript type-checks the factory and IDE refactors update the path.
 - `vi.mocked(x)` is a type-cast helper giving you the mock API on an imported function in TS.
+- **`.mock.calls` stores references, not copies.** Mutating an object after passing it to a mock changes the recorded call; assert before mutating, or clone in a `mockImplementation`.
 - **External access only**: the mock replaces what _importers_ of the module see. If a function inside `db.js` calls another function from the same file, it calls the real one. If you need to intercept internal calls, refactor the code (dependency injection) rather than fighting the module system.
 
 ## Partial module mocks
@@ -108,13 +109,4 @@ Prefer msw over stubbing `fetch`: it intercepts at the network level, so the cod
 
 **Vitest 4 change:** `vi.restoreAllMocks()` and the `restoreMocks` option now only act on spies created with `vi.spyOn` — `vi.fn()` mocks and module-factory mocks are untouched. Calling `.mockRestore()` directly on an individual `vi.fn()` still behaves like `mockReset`.
 
-Recommended baseline for any project (Vitest 4):
-
-```ts
-test: {
-  mockReset: true,    // resets vi.fn/module mocks (history + implementation) each test
-  restoreMocks: true, // un-spies vi.spyOn spies back to the original method
-}
-```
-
-This makes every test start from clean mocks without per-file boilerplate, eliminating the most common class of order-dependent failures. Caveat from the docs: these auto-reset options can misbehave with `test.concurrent` (a reset can land mid-flight in a concurrently running test) — for concurrent suites, manage mock state per-test instead.
+So the baseline config in [config-and-ci.md](config-and-ci.md) sets `mockReset` and `restoreMocks` together. Caveat from the docs: these auto-reset options can misbehave with `test.concurrent` (a reset can land mid-flight in a concurrently running test) — for concurrent suites, manage mock state per-test instead.

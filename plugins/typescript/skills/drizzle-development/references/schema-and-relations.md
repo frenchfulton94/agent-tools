@@ -86,7 +86,7 @@ export const posts = pgTable(
 ```
 
 - Enums (pg): `export const rolesEnum = pgEnum("roles", ["guest", "user", "admin"]);` then `role: rolesEnum().default("guest")`.
-- Self-reference needs an explicit type: `invitee: t.integer().references((): AnyPgColumn => users.id)` (`AnyPgColumn` from `drizzle-orm/pg-core`).
+- Self-reference needs an explicit type: `invitedBy: t.integer('invited_by').references((): AnyPgColumn => users.id)` (`AnyPgColumn` from `drizzle-orm/pg-core`).
 - Composite PK (junction tables): `(t) => [primaryKey({ columns: [t.userId, t.groupId] })]`.
 - Postgres schemas: `export const custom = pgSchema('custom'); export const users = custom.table('users', {...})`.
 - `.references()` creates a real FK constraint. Teams on PlanetScale/sharded/high-write systems sometimes skip FKs deliberately — if so, relations still work (see below) since v2 relations are defined independently of FKs.
@@ -108,7 +108,7 @@ export const users = table(
 		firstName: t.varchar('first_name', { length: 256 }),
 		lastName: t.varchar('last_name', { length: 256 }),
 		email: t.varchar().notNull(),
-		invitee: t.integer().references((): AnyPgColumn => users.id),
+		invitedBy: t.integer('invited_by').references((): AnyPgColumn => users.id),
 		role: rolesEnum().default('guest')
 	},
 	(table) => [t.uniqueIndex('email_idx').on(table.email)]
@@ -137,7 +137,7 @@ import * as schema from './schema';
 export const relations = defineRelations(schema, (r) => ({
 	users: {
 		posts: r.many.posts(), // inverse side can be bare
-		invitee: r.one.users({
+		inviter: r.one.users({
 			// self-relation
 			from: r.users.invitedBy,
 			to: r.users.id
