@@ -21,6 +21,12 @@
       "sourceType": "local",
       "computedHash": "ec046be9567180ab51c1cc485f5b50620d586315ff3ca27eb5b70879ce745f70"
     },
+    "book-to-skill": {
+      "source": "virgiliojr94/book-to-skill",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "e6a1dffe4b36284ba6410b71e1aa9dc9083dc234a8de455e08d1da4a319dcd38"
+    },
     "bun": {
       "source": "./plugins/typescript/skills",
       "sourceType": "local",
