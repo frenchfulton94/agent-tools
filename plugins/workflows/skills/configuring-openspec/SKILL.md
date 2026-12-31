@@ -12,7 +12,7 @@ This skill covers the configuration surfaces: project config, custom schemas and
 
 ## Establish the ground truth first
 
-Do these before editing anything, because most bad edits come from guessing at state:
+Do these before editing anything, because most bad edits come from guessing at state. When you run an `openspec` command yourself, prefix it with `OPENSPEC_TELEMETRY=0 DO_NOT_TRACK=1`; the commands in this skill leave that out so a person can copy them:
 
 ```bash
 openspec --version                 # CLI must exist; an npm install needs Node >= 22.20.0

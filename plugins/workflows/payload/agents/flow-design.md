@@ -40,7 +40,8 @@ Skill tool with "domain-modeling" for the ADR format and its three-part test.
 Return three parts, clearly separated.
 
 **1. design.md**, following the schema's design template. The change directory
-holds no template: run `openspec instructions design --change <change> --json`
+holds no template: run
+`OPENSPEC_TELEMETRY=0 DO_NOT_TRACK=1 openspec instructions design --change <change> --json`
 through Bash, where <change> is the change directory's name, and use its
 `template` field. When your prompt names a store, add `--store <id>`.
 

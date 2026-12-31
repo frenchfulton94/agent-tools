@@ -1,5 +1,5 @@
 name: feature-flow
-version: 3
+version: 4
 description: >
   A new capability or an intentional behaviour change, in the shape of
   Matt Pocock's main flow: grill -> proposal -> specs -> design -> tasks
@@ -58,9 +58,9 @@ artifacts:
 
       Close by restating the intent in six lines under Intent: outcome,
       user, why now, success, constraint, and out of scope. State success
-      as something a test or a measurement could show. Only an explicit yes
-      confirms it. "Sounds good" and "whatever you think" are not a yes:
-      ask what is still unsure.
+      as something a test or a measurement could show. The user's agreement
+      confirms it. Where the reply leaves a line open, or hands the choice
+      back to you ("whatever you think"), ask about that line only.
 
       Done when the user confirms the Intent, and Domain terms settled
       matches the git diff of GLOSSARY.md and docs/adr/, or says "none".
@@ -80,8 +80,8 @@ artifacts:
 
       Sections:
       - Problem and Solution, from the user's perspective.
-      - User Stories: a long numbered list, "As a <actor>, I want <feature>,
-        so that <benefit>", covering every behaviour this change adds. Specs
+      - User Stories: a numbered list, "As a <actor>, I want <feature>,
+        so that <benefit>", one for each behaviour this change adds. Specs
         turns each story into requirements, so a missing story is a missing
         requirement.
       - Capabilities: read the main specs first, in openspec/specs/ under
@@ -97,8 +97,8 @@ artifacts:
 
       Use GLOSSARY.md's terms. Describe modules and behaviour, not file
       paths, which go stale. Inline a prototype snippet only when it encodes
-      a decision more precisely than prose can. Keep it to one or two
-      pages: why and what, never how.
+      a decision more precisely than prose can. Cover why and what, never
+      how, at the length the change needs.
 
       This is /to-spec's shape, kept in the change folder so it archives
       with the change. Do not offer /to-spec here: it publishes a
@@ -157,9 +157,10 @@ artifacts:
 
       Write each scenario so it could become a test at a seam.
 
-      Done when `openspec validate <change> --strict` passes. It catches
-      the dropped scenario and the half-copied MODIFIED block that reading
-      does not.
+      Done when
+      `OPENSPEC_TELEMETRY=0 DO_NOT_TRACK=1 openspec validate <change> --strict`
+      passes. It catches the dropped scenario and the half-copied MODIFIED
+      block that reading does not.
     requires:
       - proposal
 
@@ -260,7 +261,8 @@ artifacts:
       box per repository.
 
       Done when every slice has a group, every multi-session group names a
-      real tracker reference, and `openspec validate <change> --strict`
+      real tracker reference, and
+      `OPENSPEC_TELEMETRY=0 DO_NOT_TRACK=1 openspec validate <change> --strict`
       passes.
     requires:
       - specs
@@ -297,7 +299,7 @@ apply:
     2. Typecheck and run the affected tests as you go.
     3. Run the full suite.
     4. Commit.
-    5. Call the Skill tool with "code-review". The fixed point is the start
+    5. Call the Skill tool with "mattpocock-skills:code-review". The fixed point is the start
        commit; the spec source is proposal.md and the delta specs. It
        judges best from a fresh session on a strong model; tell the user so.
     6. Fix the findings in one follow-up commit. Do not loop the review.
@@ -318,7 +320,7 @@ apply:
        and fix what it reports through impeccable. Then pass
        `polish <surface>`.
     4. Run the full suite and commit. Call the Skill tool with
-       "code-review" as above; the spec source adds the surface brief.
+       "mattpocock-skills:code-review" as above; the spec source adds the surface brief.
     5. Tick the slice's boxes and update its issue.
 
     After the last slice, review the whole change once for defects. Call

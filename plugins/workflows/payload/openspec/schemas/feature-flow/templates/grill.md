@@ -32,7 +32,7 @@
 
 ## Intent
 
-<!-- Confirmed by the user with an explicit yes on <date>. -->
+<!-- Confirmed by the user on <date>. -->
 
 - **Outcome:**
 - **User:**

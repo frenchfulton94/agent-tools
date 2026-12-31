@@ -1,5 +1,5 @@
 name: setup-flow
-version: 2
+version: 3
 description: >
   Bootstrapping a new project: stack decisions, the first glossary terms,
   standards, a written quality bar, and a walking skeleton green in CI.
@@ -53,8 +53,8 @@ artifacts:
       walking skeleton: the thinnest end-to-end slice, with one real test,
       building and passing in CI. Keep the impeccable item only when the
       project has a user interface. Finish by running
-      `openspec validate <change> --strict`. Checkboxes take the exact
-      "- [ ] " form.
+      `OPENSPEC_TELEMETRY=0 DO_NOT_TRACK=1 openspec validate <change> --strict`.
+      Checkboxes take the exact "- [ ] " form.
     requires:
       - decisions
 
@@ -89,7 +89,7 @@ apply:
       on every surface is built through impeccable.
 
     Commit as each task lands. Prove the skeleton green in CI before
-    ticking its box. Then call the Skill tool with "code-review" over the
+    ticking its box. Then call the Skill tool with "mattpocock-skills:code-review" over the
     whole bootstrap, from the first commit, with decisions.md as the spec
     source. It judges best from a fresh session on a strong model; tell the
     user so. Fix the findings in one follow-up commit. Do not loop the

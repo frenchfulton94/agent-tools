@@ -1,8 +1,9 @@
 # Copy to openspec/config.yaml, or let /workflows:setup write it.
 #
 # `context:` is injected into every artifact prompt and `rules:` only into the
-# matching artifact. Every gate lives in the schema instructions, so nothing
-# here is load-bearing and a schema upgrade never strands a rule.
+# matching artifact. Every flow's gates live in the schema instructions, so a
+# schema upgrade never strands a rule. The context is not all optional: the
+# store: paragraph is the only place an artifact prompt gets that warning.
 
 schema: feature-flow
 

@@ -1,5 +1,5 @@
 name: rapid-flow
-version: 2
+version: 3
 description: >
   A small code change, one decision wide, touching no contract, done in
   one context window. proposal -> tasks -> apply. No specs artifact.
@@ -46,7 +46,7 @@ apply:
     Do it in this window. Note the start commit. Where behaviour is
     testable, call the Skill tool with "tdd" and write the test first.
     Typecheck and run the affected tests as you go. Run the full suite,
-    then commit. Call the Skill tool with "code-review", with the start
+    then commit. Call the Skill tool with "mattpocock-skills:code-review", with the start
     commit as the fixed point and proposal.md as the spec source. It judges
     best from a fresh session on a strong model; tell the user so. Fix the
     findings in one follow-up commit. Do not loop the review. When the

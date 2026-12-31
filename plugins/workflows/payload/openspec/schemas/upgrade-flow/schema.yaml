@@ -1,5 +1,5 @@
 name: upgrade-flow
-version: 3
+version: 4
 description: >
   A dependency, framework, or platform version change, where success
   means behaviour does not change. inventory -> surfaces -> tasks ->
@@ -85,7 +85,7 @@ artifacts:
       /setup-matt-pocock-skills if that file is missing. Get the groups
       approved through AskUserQuestion. Checkboxes take the exact "- [ ] "
       form. Leave the Base line empty; apply fills it. Finish by running
-      `openspec validate <change> --strict`.
+      `OPENSPEC_TELEMETRY=0 DO_NOT_TRACK=1 openspec validate <change> --strict`.
     requires:
       - surfaces
 
@@ -119,7 +119,7 @@ apply:
        Typecheck and run the affected tests and checks as you go.
     3. Run the full suite, then commit, with the lockfile in the same
        commit as the code it resolves.
-    4. Call the Skill tool with "code-review". The fixed point is the start
+    4. Call the Skill tool with "mattpocock-skills:code-review". The fixed point is the start
        commit; the spec source is inventory.md and surfaces.md. It judges
        best from a fresh session on a strong model; tell the user so. Fix
        the findings in one follow-up commit. Do not loop the review.

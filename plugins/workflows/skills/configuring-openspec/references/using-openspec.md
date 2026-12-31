@@ -38,7 +38,7 @@ In Claude Code that is three commands, in this order, once the planning artifact
 2. `/model` — model with up/down, that model's effort with left/right, one dialog. `/effort` alone when only the depth is wrong.
 3. `/openspec-apply-change <change>` — **with the name.** `apply` and `continue` both infer the change from the conversation when the name is omitted; clearing is exactly what removes the thing they infer from.
 
-Run the same three between planning artifacts whenever the next one wants a different depth, ending in `/openspec-continue-change <change>`. Nothing is lost: artifact status is pure filesystem existence, so a cleared window costs a chain nothing.
+Between planning artifacts, stay in the window and change only the effort when the next one wants a different depth. In a repository that uses the `-flow` schemas, the Session line in `tasks.md` decides whether to clear before implementing: single-session work continues in the planning window. Clearing never loses chain state, because artifact status is pure filesystem existence.
 
 ## Profiles: which skills exist
 

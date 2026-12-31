@@ -1,5 +1,5 @@
 name: refactor-flow
-version: 3
+version: 4
 description: >
   Structure changes while behaviour at the external seam does not:
   deepening a module, in codebase-design's deep-module vocabulary.
@@ -120,7 +120,8 @@ artifacts:
       assertion changed". Present the slices as a numbered list and get
       them approved through AskUserQuestion. Checkboxes take the exact
       "- [ ] " form. Leave the Base line empty; apply fills it. Finish by
-      running `openspec validate <change> --strict`.
+      running
+      `OPENSPEC_TELEMETRY=0 DO_NOT_TRACK=1 openspec validate <change> --strict`.
     requires:
       - design
 
@@ -153,7 +154,7 @@ apply:
     3. Delete a shallow test only once its replacement at the new interface
        passes.
     4. Run the full suite, then commit.
-    5. Call the Skill tool with "code-review". The fixed point is the start
+    5. Call the Skill tool with "mattpocock-skills:code-review". The fixed point is the start
        commit; the spec source is grill.md and design.md. It judges best
        from a fresh session on a strong model; tell the user so. Fix the
        findings in one follow-up commit. Do not loop the review.

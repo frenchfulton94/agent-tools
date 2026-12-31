@@ -41,8 +41,10 @@ docs), and `constraint-driven-development` (the quality bar). Impeccable 4.10.0 
 surface work: the flows own functionality up to a presentation seam and call impeccable for
 everything in front of it. `openspec/ROUTING.md` routes between them.
 
-Every flow with a `specs` or `tasks` artifact runs `openspec validate <change> --strict`
-there, and every apply ends by offering `/openspec-archive-change`.
+`openspec validate <change> --strict` runs at `feature-flow`'s specs and tasks, at the tasks
+of `refactor-flow`, `upgrade-flow`, and `setup-flow`, and at `bugfix-flow`'s specs when it
+writes a delta. `spike-flow` and `rapid-flow` do not run it. Every apply except
+`spike-flow`'s ends by offering `/openspec-archive-change`.
 
 ### `feature-flow` — 5 artifacts, the config default
 
@@ -50,7 +52,7 @@ there, and every apply ends by offering `/openspec-archive-change`.
 
 | Artifact | `requires` | Carries |
 |---|---|---|
-| `grill` | — | `impeccable shape` first when the change has a surface; interview in grilling's rounds; `GLOSSARY.md` and ADRs written inline; a six-line Intent the user confirms with an explicit yes |
+| `grill` | — | `impeccable shape` first when the change has a surface; interview in grilling's rounds; `GLOSSARY.md` and ADRs written inline; a six-line Intent the user confirms |
 | `proposal` | `grill` | Problem / Solution / User Stories / Capabilities, every statement traceable to the grill |
 | `specs` | `proposal` | Delta specs: `ADDED` from the stories, `MODIFIED`/`REMOVED` from the main spec; a `security-and-hardening` threat model when a trust boundary is crossed; strict validation |
 | `design` | `proposal`, `specs` | The Seams table, every scenario covered; a `doubt-driven-development` challenge for a multi-module design; a Presentation seam block when a surface consumes the change |
@@ -59,7 +61,7 @@ there, and every apply ends by offering `/openspec-archive-change`.
 - **Gate:** the grill. Facts are the agent's job; decisions are the user's.
 - **Hatch:** a one-line `grill.md` stub when the user waives the interview.
 - **Dispatches:** `flow-design` at `design`.
-- **Apply:** `tdd` at agreed seams → full suite → **commit** → `code-review` from the
+- **Apply:** `tdd` at agreed seams → full suite → **commit** → `mattpocock-skills:code-review` from the
   slice's start commit → one follow-up commit for findings. `tasks.md`'s Session line sets
   the window: single-session apply continues in the planning window, with no `/clear`;
   multi-session runs each slice in a fresh session, or the human runs `/implement-spec`
@@ -170,10 +172,11 @@ there, and every apply ends by offering `/openspec-archive-change`.
   creating `openspec/changes/` beside a `store:` line silently turns the store off. In a
   `feature-flow`, `refactor-flow`, or `upgrade-flow` change that spans repositories, each
   slice names its one repository in brackets, and the Base line holds a commit for each.
-- **Do not clear between planning artifacts.** Re-picking model and effort at an artifact
-  boundary is always free. Clearing there is not: the flows want their planning artifacts
-  in one unbroken window and, at a phase boundary, prefer continuing, then `/clear`,
-  `/handoff`, a subagent, and `/compact` last.
+- **Do not clear between planning artifacts.** The flows want them in one unbroken window. A
+  new effort at an artifact boundary normally keeps the prompt cache on current models; a new
+  model re-reads the whole window uncached, so switch models only when the next artifact needs
+  it. At a phase boundary, prefer continuing, then `/clear`, `/handoff`, a subagent, and
+  `/compact` last.
 - **Delta spec format.** Scenarios need exactly four hashes (`#### Scenario:`) — three, or
   a bullet, does not parse. A `MODIFIED` requirement replaces the whole block, so it must
   carry every surviving scenario.

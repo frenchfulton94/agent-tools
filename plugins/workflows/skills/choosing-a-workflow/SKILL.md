@@ -1,6 +1,6 @@
 ---
 name: choosing-a-workflow
-description: Routes a piece of work to the right OpenSpec workflow schema among the seven this plugin installs — feature-flow, bugfix-flow, refactor-flow, spike-flow, upgrade-flow, setup-flow, and rapid-flow — or to impeccable when the work is only about how a surface looks or reads, and returns the change-creation command, the artifact chain it commits you to, and the guardrail most likely to force a reclassification later. Use when an OpenSpec change is about to be created, when asked which workflow or schema a task belongs to, when a change already underway now looks like the wrong kind of work, or on the raw request with no workflow named at all — "prod is down", "bump us past the EOL version", "extract this duplicated helper", "add tests for billing", "try both libraries and see", "fix the footer typo", "the settings page feels cluttered" — because nothing selects a schema automatically. For editing config.yaml, authoring a new schema, or CLI setup, prefer configuring-openspec.
+description: Routes a piece of work to the right OpenSpec workflow schema among the seven this plugin installs — feature-flow, bugfix-flow, refactor-flow, spike-flow, upgrade-flow, setup-flow, and rapid-flow — or to impeccable when the work is only about how a surface looks or reads, and returns the change-creation command, the artifact chain it commits you to, and the guardrail most likely to force a reclassification later. Use when an OpenSpec change is about to be created, when asked which workflow or schema a task belongs to, when a change already underway now looks like the wrong kind of work, or on the raw request with no workflow named at all — an outage or a bug, a version bump, a cleanup or missing tests, a comparison between options, a small fix, a page that looks or reads wrong — because nothing selects a schema automatically. For editing config.yaml, authoring a new schema, or CLI setup, prefer configuring-openspec.
 license: MIT
 compatibility: Requires the openspec CLI and a repository configured by /workflows:setup.
 metadata:
@@ -21,7 +21,7 @@ OpenSpec has **no schema auto-selection**. The schema is fixed at the moment a c
 Route only to a schema this repository actually has:
 
 ```bash
-openspec schemas
+OPENSPEC_TELEMETRY=0 DO_NOT_TRACK=1 openspec schemas
 ```
 
 The list comes from wherever this repository plans, which may be a store: a separate repository named on a `Using OpenSpec root` line. When the user names a store, or the work belongs in one while this repository also has its own `openspec/specs/`, add `--store <id>`.
@@ -66,7 +66,7 @@ Two branches catch most misroutes. An incident is also a bug, and rule 1 comes f
 
 ## What to return
 
-Answer in five lines and stop. Longer than that and the person stops reading before the guardrail, which is the part that saves them.
+Return these five things in this order, each in a line or so, and stop. The guardrail is the part that saves the person, so nothing should bury it.
 
 1. **The schema**, and the rule number that chose it.
 2. **The command**, filled in — never a template:
@@ -102,7 +102,7 @@ De-escalate as readily as you escalate. A `feature-flow` grill that shrinks to o
 ## Where to look
 
 - `references/chains.md` — the seven chains: artifacts and their real `requires` edges, the gate, the escape hatches, which skill each step calls, and the subagent it dispatches. Load once a schema is chosen and the person wants to run it, or to fill in the chain and gate lines of the answer above.
-- `references/model-effort.md` — which model and effort each phase wants, the one pin that already executes, and the two settings that silently defeat it. Load when asked about models, effort, cost, or why a gate produced something shallow.
+- `references/model-effort.md` — which model and effort each phase wants, the one pin that already executes, and the settings that can defeat it. Load when asked about models, effort, cost, or why a gate produced something shallow.
 
 For configuring OpenSpec itself — `config.yaml` fields, authoring a schema, `.openspec.yaml`, CLI setup, or a config that is being ignored — hand over to `configuring-openspec` rather than answering here.
 

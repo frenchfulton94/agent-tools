@@ -17,7 +17,7 @@
 
 ## Ship
 
-- [ ] code-review findings resolved in one follow-up commit per slice
+- [ ] mattpocock-skills:code-review findings resolved in one follow-up commit per slice
 - [ ] code-review-and-quality run over the whole change: critical and required findings fixed
 - [ ] Shipped: a PR whose body came from the pr skill, or a direct merge (say which)
 - [ ] /retro offered to the human

@@ -8,7 +8,7 @@
 
 ## User Stories
 
-<!-- A long numbered list covering every behaviour this change adds. Specs turns
+<!-- A numbered list, one story for each behaviour this change adds. Specs turns
      each story into requirements. -->
 
 1. As a <actor>, I want <feature>, so that <benefit>

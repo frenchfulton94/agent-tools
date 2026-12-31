@@ -31,7 +31,9 @@ for. Impeccable (4.10.0) does all surface work.
 
 From mattpocock-skills, through the Skill tool: grilling, domain-modeling,
 codebase-design, prototype, research, diagnosing-bugs, tdd, code-review, pr, and
-wizard. Its user-invoked skills are offered to the human because no skill can
+wizard. code-review is always called as `mattpocock-skills:code-review`, because
+Claude Code has a built-in skill of that name. Pocock's user-invoked skills are
+offered to the human because no skill can
 call them: `/triage`, `/wayfinder`, `/improve-codebase-architecture`,
 `/to-tickets`, `/implement-spec`, `/grill-with-docs`,
 `/setup-matt-pocock-skills`, and `/retro`.

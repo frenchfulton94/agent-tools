@@ -142,8 +142,8 @@ setup in the store and in the code repository. It offers to delete the unused co
   reports its current value and leaves the decision to you.
 - **Transmit anything.** Every `openspec` invocation this plugin makes sets
   `OPENSPEC_TELEMETRY=0` and `DO_NOT_TRACK=1` — the scripts on every spawn they make, and
-  the setup procedure on every command it tells the agent to run. Both halves are pinned by
-  tests, because it only takes one call site to make this claim false.
+  the skills, flows, and agent on every command they tell an agent to run. OpenSpec's own
+  `openspec-*` skills are not part of this plugin and follow your machine's setting.
 
 ## Human steps setup cannot do
 
@@ -163,18 +163,17 @@ mode installs only what is missing.
 
 ## Verification and limits
 
-- Invariants I1 (`openspec/specs/` and `openspec/changes/` are never modified, moved,
-  or deleted), I2 (an existing schema is never replaced without being named first), and I6
-  (a re-run refreshes setup's own untouched files and reports everything else) are proven
-  against real fixtures by the opt-in end-to-end suite (`bun run test:workflows:e2e`).
-- **I3 is not proven end to end.** The fixture disables a plugin that the manifest
-  never mentions, so what that test establishes is narrower than the invariant: nothing in
-  the pipeline rewrites `.claude/settings.json` wholesale. The rule that actually enforces
-  I3 — a plugin id you have already decided is skipped, never installed over — is covered
-  by unit tests (`tests/workflows-plan.test.ts`, `tests/workflows-settings.test.ts`).
-- I4's mechanics — the `config.yaml` backup path, the artifact-id union, and unmatched-
-  rule preservation as a trailing comment — are covered by `config-facts.mjs`'s unit
-  tests (`tests/workflows-config-facts.test.ts`), not by the end-to-end suite.
+- I1 (`openspec/specs/` and `openspec/changes/` are never modified, moved, or deleted) is
+  checked on every run by `verify.mjs`, which `tests/workflows-verify.test.ts` covers.
+- I3 (a plugin id you have already decided is skipped, never installed over) is covered by
+  `tests/workflows-plan.test.ts`.
+- **I2 and I6 have no test of their own.** They say that an existing schema is never replaced
+  without being named first, and that a re-run refreshes setup's own untouched files and
+  reports everything else. Only the retirement half of that ownership check is tested, in
+  `tests/workflows-plan.test.ts`.
+- **I4 is partly tested.** `tests/workflows-config-facts.test.ts` covers dropping text an
+  earlier release shipped. The `config.yaml` backup path, the artifact-id union, and
+  unmatched-rule preservation have no test.
 - **The setup skill's own orchestration is unverified end to end.** `claude -p
   --plugin-dir` cannot drive it: the approval gate — nothing is written before you approve
   the plan — cannot complete inside one `-p` turn. The prose in `skills/setup/SKILL.md`
@@ -191,10 +190,6 @@ mode installs only what is missing.
     bun test                      # unit suite
     bun run audit                 # marketplace/skill-shape audit
     claude plugin validate plugins/workflows --strict
-    bun run test:workflows:e2e    # end-to-end against real fixtures (slow, shells out)
 
-The first three run in CI — the validate step there loops over every plugin the
-marketplace ships, this one included, and `tests/ci-workflows.test.ts` pins that it covers
-all of them. The end-to-end suite does not run in CI: it reaches the network (`npx --yes
-@fission-ai/openspec@1.11.0`) and shells out to `claude`, so it stays opt-in and is run by
-hand before a release.
+Run all three by hand before a release: this repository has no CI configuration and no
+end-to-end suite.

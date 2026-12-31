@@ -38,7 +38,16 @@ const AGENT_SKILLS = {
 /** Impeccable is one model-invocable skill; its commands travel as arguments. All surface work goes through it. */
 const IMPECCABLE = { version: '4.10.0', skill: 'impeccable' };
 
-const CALLABLE = [...ROSTER.modelInvoked, ...AGENT_SKILLS.called, IMPECCABLE.skill];
+/**
+ * Claude Code ships a built-in skill also named code-review, so the bare name can reach the
+ * wrong one. Flows call Pocock's by its full name, and the bare name is not callable.
+ */
+const POCOCK_CODE_REVIEW = 'mattpocock-skills:code-review';
+const CALLABLE = [
+	...ROSTER.modelInvoked.map((s) => (s === 'code-review' ? POCOCK_CODE_REVIEW : s)),
+	...AGENT_SKILLS.called,
+	IMPECCABLE.skill,
+];
 const STAMP = `Written against mattpocock-skills ${ROSTER.version}, agent-skills ${AGENT_SKILLS.version}, and impeccable ${IMPECCABLE.version}.`;
 
 /** Harness built-ins a flow may offer the human; every other command is a Pocock skill, OpenSpec, or impeccable. */
@@ -79,7 +88,7 @@ const readSchema = (name: string): Schema =>
 const textOf = (paths: string[]): string => paths.map((p) => readFileSync(p, 'utf8')).join('\n');
 const schemaText = (name: string): string => textOf(filesUnder(join(SCHEMAS, name)));
 
-const SKILL_NAME = '"[a-z0-9-]+"';
+const SKILL_NAME = `"(?:${POCOCK_CODE_REVIEW}|[a-z0-9-]+)"`;
 /**
  * The one phrase a minimal schema may use to call a skill. Every other mention of the Skill
  * tool is a defect: a call this phrase does not match would drop out of the roster check
@@ -94,7 +103,7 @@ const flatten = (text: string): string => text.replace(/\s+/g, ' ');
 /** Every skill a text calls through the canonical phrase. */
 function skillCalls(text: string): string[] {
 	return [...flatten(text).matchAll(CALL_PHRASE)].flatMap((m) =>
-		[...m[1].matchAll(/"([a-z0-9-]+)"/g)].map((n) => n[1]),
+		[...m[1].matchAll(/"([a-z0-9:-]+)"/g)].map((n) => n[1]),
 	);
 }
 
@@ -257,6 +266,10 @@ describe.each(flows)('%s', (name) => {
 		expect(nonCanonicalSkillCalls(text)).toEqual([]);
 		expect(skillCalls(text).filter((s) => !CALLABLE.includes(s))).toEqual([]);
 		expect(text.match(/\binvoke\b/gi) ?? []).toEqual([]);
+	});
+
+	test("calls Pocock's code-review by its full name, never the built-in's bare one", () => {
+		expect(skillCalls(schemaText(name))).not.toContain('code-review');
 	});
 
 	test('every impeccable call says what to pass', () => {

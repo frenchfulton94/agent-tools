@@ -99,7 +99,9 @@ Pocock's skills run every step. Three other sources each have fixed jobs:
 | Write and enforce the project's quality bar | constraint-driven-development | `setup-flow` |
 | All surface work | impeccable | see above |
 
-code-review asks whether the code follows the standards and matches the spec.
+In every flow, code-review means `mattpocock-skills:code-review`. Call it by
+that full name: Claude Code ships a different built-in skill with the same
+short name. It asks whether the code follows the standards and matches the spec.
 code-review-and-quality asks whether it is correct. They are not substitutes.
 Where CONSTRAINTS.md exists it is the bar: never reach green by suppressing a
 check, skipping or deleting a test, weakening an assertion, or lowering a
@@ -140,8 +142,9 @@ proposal. `configuring-openspec` covers creating and joining a store.
 
 ## Sessions
 
-- Run the planning artifacts in one unbroken window. Changing model or effort at
-  an artifact boundary is free.
+- Run the planning artifacts in one unbroken window. Changing effort at an
+  artifact boundary normally keeps the prompt cache on current models. Changing
+  model re-reads the whole window, so do it only when the next artifact needs it.
 - At a phase boundary, prefer in order: continue, `/clear`, `/handoff`, a
   subagent, `/compact`.
 - Where tasks.md carries a Session line, it records the session shape.
@@ -149,11 +152,12 @@ proposal. `configuring-openspec` covers creating and joining a store.
   each slice in a fresh session: `/clear`, then `/model` or `/effort`, then
   `/openspec-apply-change <change>`, naming the change because clearing removed it.
 - `/handoff` writes to the OS temp directory. Name the change in it, and start
-  the next session with `openspec status --change <name> --json`.
+  the next session with
+  `OPENSPEC_TELEMETRY=0 DO_NOT_TRACK=1 openspec status --change <name> --json`.
 - Apply offers `/retro` when a build ends and never runs it. `rapid-flow` offers
   it only when the change went sideways.
 - A change ends at archive. Once every box is ticked, the human runs
   `/openspec-verify-change <change>` where it is installed, then
   `/openspec-archive-change <change>`, which merges the delta specs into
-  `openspec/specs/`. `openspec validate <change> --strict` runs at the specs
-  and tasks artifacts.
+  `openspec/specs/`. `openspec validate <change> --strict` runs where a flow's
+  specs or tasks instruction calls for it.

@@ -1,5 +1,5 @@
 name: bugfix-flow
-version: 4
+version: 5
 description: >
   Defect fixes, where the problem is known and the cause is not.
   diagnose -> specs -> tasks -> apply. The fix waits for a red feedback
@@ -99,7 +99,8 @@ artifacts:
       kind, never the wording a user reads.
 
       Where a delta is written, finish by running
-      `openspec validate <change> --strict` and fixing what it reports.
+      `OPENSPEC_TELEMETRY=0 DO_NOT_TRACK=1 openspec validate <change> --strict`
+      and fixing what it reports.
     requires:
       - diagnose
 
@@ -157,7 +158,7 @@ apply:
        throwaway harness.
     5. Typecheck and run the full suite.
     6. Commit. The message names the hypothesis that turned out correct.
-    7. Call the Skill tool with "code-review". The fixed point is the start
+    7. Call the Skill tool with "mattpocock-skills:code-review". The fixed point is the start
        commit; the spec source is diagnose.md and the delta specs. Fix the
        findings in one follow-up commit; do not loop the review.
     8. Call the Skill tool with "code-review-and-quality" over the same
