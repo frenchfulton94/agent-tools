@@ -79,4 +79,4 @@ The guard deliberately does **not** enforce security policy. Blocking socket mou
 
 ## License
 
-Proprietary — internal use.
+MIT.

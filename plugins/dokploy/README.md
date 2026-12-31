@@ -87,4 +87,4 @@ claude plugin validate plugins/dokploy --strict
 
 ## License
 
-Proprietary — internal Manhattan University use.
+MIT.
