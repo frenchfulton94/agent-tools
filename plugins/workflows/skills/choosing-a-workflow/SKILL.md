@@ -1,11 +1,11 @@
 ---
 name: choosing-a-workflow
-description: Routes a piece of work to the right OpenSpec schema — feature, bugfix, refactor, spike, upgrade, setup, or rapid flow — or to impeccable when only a surface's look or wording changes. Use when an OpenSpec change is about to be created, when asked which workflow or schema fits, when a change already underway looks like the wrong kind of work, or on a raw request that names no workflow, because nothing selects a schema automatically. Raw requests include an outage or bug, something too slow, a new capability or a removal, a version bump, a cleanup or missing tests, a comparison between options, a small fix, and a page that looks or reads wrong. For editing config.yaml, authoring a schema, or CLI setup, use configuring-openspec.
+description: Routes a piece of work to the right OpenSpec schema — feature, bugfix, refactor, spike, upgrade, setup, or rapid flow — or to impeccable when only a surface's look or wording changes. Use when an OpenSpec change is about to be created, when asked which workflow or schema fits, when a change already underway now looks like the wrong kind of work, or on the raw request with no workflow named at all — an outage or a bug, something too slow, a new capability or a removal, a version bump, a cleanup or missing tests, a comparison between options, a small fix, a page that looks or reads wrong — because nothing selects a schema automatically. For editing config.yaml, authoring a schema, or CLI setup, prefer configuring-openspec.
 license: MIT
 compatibility: Requires the openspec CLI and a repository configured by /workflows:setup.
 metadata:
   author: workflows
-  version: "2.2"
+  version: "2.3"
 ---
 
 # Choosing a workflow
@@ -31,40 +31,16 @@ The list comes from wherever this repository plans, which may be a store: a sepa
 - **Only other schemas are present** (`feature`, `hotfix`, `craft-driven`, and the like) → the repository was set up by a release before 0.10.0, which shipped two more levels. Those schemas still work and this skill no longer routes to them. Say so, and point at `/workflows:setup` to install the seven flows.
 - **A schema you were about to recommend is absent** → recommend the nearest one the list shows, and say which is missing.
 
-Read `openspec/ROUTING.md` when it exists. A repository may have edited its own router, and the edited version wins over this skill.
+## Route
 
-## Work that never becomes a change
+The routing rules live in one file, the router. Read it in full before naming a schema:
 
-Check this first.
+1. `openspec/ROUTING.md` in this repository, when it exists. The repository may have edited it, and its version wins.
+2. Otherwise the plugin's own copy: `${CLAUDE_PLUGIN_ROOT}/payload/openspec/ROUTING.md`.
 
-- **Surface-only work** — how a page, screen, or component looks or reads: layout, copy, colour, motion, accessibility, polish → impeccable, directly: `/impeccable <command> <surface>`. No change. Functionality the work turns out to need becomes a `feature-flow` change, which builds its own surface through impeccable.
-- **An effort too big and foggy for one change** → `/wayfinder`. Its cleared map enters `feature-flow` at the proposal.
-- **A survey for places to deepen the codebase** → `/improve-codebase-architecture`. Each accepted candidate becomes a `refactor-flow` change.
-- **A raw bug report or feature request nobody has verified** → `/triage`. Its `ready-for-agent` briefs become changes.
-- **Typos, docs, and lint fixes** → a direct commit.
+Check its "Work that never becomes a change" section first, then take the first match in its decision tree. When the work spans repositories, follow its section on that too.
 
-`/wayfinder`, `/improve-codebase-architecture`, and `/triage` are user-invoked: offer them, because only the user can run them.
-
-## Route — first match wins
-
-The order is triage order, not preference. Classify by what changes, not by how the request is phrased: "add tests" is a `refactor-flow`, "make it faster" is a `bugfix-flow`, and "rework the layout" is impeccable's.
-
-1. **Production is broken now** — incident, outage, users blocked → mitigate first (roll back or flip the flag), then `bugfix-flow` with its Incident section
-2. **New repository or project bootstrap** — "init", "scaffold", "set up the project" → `setup-flow`
-3. **Something behaves wrong versus intent** — bug, error, crash, regression, "too slow" → `bugfix-flow`
-   - Performance work is a bugfix. A measured baseline and a numeric target come before any code changes.
-4. **Dependency, framework, or platform version change** — bump, EOL, CVE, "migrate to vN" → `upgrade-flow`
-5. **Structure changes but behaviour must not** — clean up, extract, rename, de-dupe, tech debt → `refactor-flow`
-   - Coverage backfill is a refactor with no restructure. The guard tests are the deliverable.
-6. **An open question answered by building or reading** — "try", "compare", "POC", "feasibility", "which library" → `spike-flow`
-7. **New capability or intentional behaviour change**, including removals and deprecations → `feature-flow`
-8. **A small code change, one decision wide, touching no contract** → `rapid-flow`
-
-Two branches catch most misroutes. An incident is also a bug, and rule 1 comes first because mitigation comes before diagnosis. A removal feels like a deletion, and rule 7 owns it because removing a capability changes promised behaviour.
-
-When two branches genuinely both match, ask **one** multiple-choice question naming the two candidates and what distinguishes them, then route.
-
-**Work that spans repositories is still one change with one schema.** Classify the whole behaviour, not each repository's share, and create it in the store those repositories share. Say that apply needs every named repository open: a workset in VS Code or Cursor, or `/add-dir` in Claude Code. With no shared store, it becomes one change per repository, each naming the others.
+Done when you can name the rule that matched, or the row that says the work needs no change. When two rules genuinely both match, ask the one question the router describes, and route on the answer.
 
 ## What to return
 
@@ -78,24 +54,11 @@ Return these five things in this order, each in a line or so:
    Chat-native, because the rest of the chain lives there too. `/openspec-new-change` takes a kebab-case name **or** a description it derives one from, and passes `--schema` through only when a schema is named — so naming it in the sentence is what makes this routing decision stick. Give the terminal equivalent, `openspec new change <slug> --schema <schema>`, only when they are scripting or already have the slug; slugs are lowercase kebab-case, and a leading number is allowed. When the change belongs in a store that a plain command would not reach, end the sentence with `, in the <id> store` (`--store <id>` in the terminal).
 3. **The chain**, as artifact ids in order, so they can see what they are committing to.
 4. **The gate** — the one artifact that blocks the rest, named in `references/chains.md`.
-5. **The guardrail most likely to fire**, from the list below.
+5. **The guardrail most likely to fire**, from the router's Guardrails section.
 
 For work that never becomes a change, the answer is shorter: where it goes, the command, and what would turn it into a change.
 
 Done when all five are given; the command is theirs to run. If they ask what follows, it is `/openspec-continue-change <change>` once per artifact — one line, not a walkthrough.
-
-## Guardrails — the reclassifications
-
-Missing one of these costs an entire chain done under the wrong discipline.
-
-- **`rapid-flow` → `feature-flow`** the moment a contract appears (specified behaviour, a public API, a data schema, a config key) or a decision grows real alternatives. Stop and recreate.
-- **`refactor-flow` → `feature-flow`** when a guard assertion at the external seam has to change. Shallow tests are replaced by design, so only guard tests count.
-- **`bugfix-flow` → `feature-flow`** when the fix changes promised behaviour rather than restoring it.
-- **`upgrade-flow` → `feature-flow`** for any deliberate behaviour change; an unknown surface gets a `spike-flow` change first.
-- **`spike-flow`** code is throwaway and never merges. Learnings graduate through a new `feature-flow` change.
-- **Any flow → impeccable** for the surface: a flow builds up to its presentation seam and calls impeccable for everything in front of it, in a slice of its own. A `feature-flow` grill opens with impeccable's `shape`.
-
-De-escalate as readily as you escalate. A `feature-flow` grill that shrinks to one decision should be recreated as `rapid-flow`; one that reveals a question in disguise, as `spike-flow`.
 
 ## Where to look
 
