@@ -4,7 +4,7 @@ Run per the description-only routing protocol: give a clean-context agent this s
 
 Useful distractors: a generic YAML/config-editing skill, a git workflow skill, a technical-writing skill, and a requirements-engineering skill. Misrouting to or from a neighbor is the failure mode worth catching.
 
-## Should trigger (10)
+## Should trigger (13)
 
 1. Our proposals keep ignoring that we're on Prisma and Vitest. How do I make the AI actually know our stack every time?
 2. I forked spec-driven but `openspec new change foo` still uses the old workflow.
@@ -16,8 +16,11 @@ Useful distractors: a generic YAML/config-editing skill, a git workflow skill, a
 8. My rules block for `requirements:` isn't doing anything and I get "Unknown artifact ID".
 9. How do I set this up on a 90k-line Rails app without documenting the whole thing first?
 10. Our CI job that files completed changes just exits 1 with something about a prompt.
+11. One feature touches our API repo and our web repo. Where should the plan live?
+12. Two agents in two worktrees keep overwriting each other's proposal files.
+13. We want the same rules and schema in all nine of our services without copying the file around.
 
-Notes: 1, 9, and 10 never name OpenSpec or a config file — they are the symptom-phrased positives. 8 names an artifact id that does not exist in `spec-driven`, which is exactly the reported-symptom shape.
+Notes: 1, 9, 10, 11, 12, and 13 never name OpenSpec or a config file — they are the symptom-phrased positives. 8 names an artifact id that does not exist in `spec-driven`, which is exactly the reported-symptom shape.
 
 ## Should not trigger (10)
 

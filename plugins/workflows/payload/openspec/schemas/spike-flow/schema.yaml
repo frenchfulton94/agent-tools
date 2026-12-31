@@ -1,5 +1,5 @@
 name: spike-flow
-version: 2
+version: 3
 description: >
   A timeboxed question answered by building or reading: logic, state,
   feasibility, library choice, or outside facts. question -> findings,
@@ -70,8 +70,8 @@ apply:
       and never merges. A logic question gets one self-contained HTML file
       around a pure module.
     - A research experiment: call the Skill tool with "research". It runs
-      as a background agent; save its file at
-      openspec/changes/<change>/research/<topic>.md.
+      as a background agent; save its file as research/<topic>.md in the
+      change folder, at the absolute path the openspec CLI reports.
     - A measurement: record the command and its output.
 
     Tick each experiment as its evidence lands. At the timebox, stop

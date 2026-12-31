@@ -16,6 +16,14 @@ context: |
   synonyms it lists under Avoid. Where output contradicts an ADR, say so and
   make the case for reopening it.
 
+  Planning may live in a store, a repository of its own. The openspec CLI
+  reports the root it uses and prints absolute paths: write planning files
+  only at those paths. When openspec/config.yaml here has a store: line,
+  never create openspec/specs/ or openspec/changes/ beside it, because either
+  one silently moves planning into this repository. Commit planning files in
+  the store and code in the code repository. GLOSSARY.md, docs/, and the
+  other files named below stay with the code.
+
   Each fact has one home: behaviour in openspec/specs/, vocabulary in
   GLOSSARY.md, binding decisions in docs/adr/, judgement-call standards in
   CODING_STANDARDS.md, and enforced thresholds in CONSTRAINTS.md. PRODUCT.md,

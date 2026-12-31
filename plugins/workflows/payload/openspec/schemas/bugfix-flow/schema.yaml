@@ -1,5 +1,5 @@
 name: bugfix-flow
-version: 3
+version: 4
 description: >
   Defect fixes, where the problem is known and the cause is not.
   diagnose -> specs -> tasks -> apply. The fix waits for a red feedback
@@ -76,8 +76,9 @@ artifacts:
     template: spec.md
     instruction: |
       Decide whether this fault changes what the system promises, and
-      write the delta when it does. Read the capability's spec under
-      openspec/specs/ and compare it with the fault:
+      write the delta when it does. Read the capability's spec in
+      openspec/specs/, under the root the openspec CLI reports, and
+      compare it with the fault:
       - The spec covered the case and the code disagreed: no delta is
         owed. Set skip_specs: true in the change's .openspec.yaml and write
         no file here. The regression test holds the line.

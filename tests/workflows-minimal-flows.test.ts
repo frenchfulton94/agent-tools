@@ -42,7 +42,7 @@ const CALLABLE = [...ROSTER.modelInvoked, ...AGENT_SKILLS.called, IMPECCABLE.ski
 const STAMP = `Written against mattpocock-skills ${ROSTER.version}, agent-skills ${AGENT_SKILLS.version}, and impeccable ${IMPECCABLE.version}.`;
 
 /** Harness built-ins a flow may offer the human; every other command is a Pocock skill, OpenSpec, or impeccable. */
-const HARNESS_COMMANDS = new Set(['clear', 'compact', 'model', 'effort']);
+const HARNESS_COMMANDS = new Set(['clear', 'compact', 'model', 'effort', 'add-dir']);
 /** Names upstream renamed or this level retired. Their presence means an instruction rotted. */
 const RETIRED_TERMS = ['CONTEXT.md', 'CONTEXT-MAP.md', 'to-prd', 'to-issues', '/diagnose', 'mattpocock-bridge'];
 
@@ -118,7 +118,7 @@ function slashCommands(text: string): string[] {
 	return [...text.matchAll(/(?<![\w/.:<>\]-])\/([a-z][a-z0-9-]*(?::[a-z0-9-]+)?)/g)].map((m) => m[1]);
 }
 
-/** The skills OpenSpec 2.0 installs (`openspec update` lists these names); the `/opsx:*` commands are gone. */
+/** The skills OpenSpec 2.x installs (`openspec update` lists these names); the `/opsx:*` commands are gone. */
 const OPENSPEC_SKILLS = new Set([
 	'openspec-propose',
 	'openspec-explore',
@@ -132,6 +132,8 @@ const OPENSPEC_SKILLS = new Set([
 	'openspec-verify-change',
 	'openspec-bulk-archive-change',
 	'openspec-onboard',
+	// The router OpenSpec 2.2 added: every profile installs it.
+	'openspec',
 ]);
 
 function isAllowedCommand(cmd: string): boolean {
@@ -274,6 +276,29 @@ describe.each(flows)('%s', (name) => {
 	test('names no retired term', () => {
 		const text = schemaText(name);
 		expect(RETIRED_TERMS.filter((t) => text.includes(t))).toEqual([]);
+	});
+});
+
+describe('planning may live in a store, outside the code repository', () => {
+	/**
+	 * In a repository whose config names a store, creating openspec/changes/ or openspec/specs/
+	 * makes OpenSpec drop the store: line and plan locally from then on, with no error. So no
+	 * flow may spell a write target as a repository-relative path.
+	 */
+	test('no flow or agent spells a repository-relative change path', () => {
+		const hits = [...filesUnder(SCHEMAS), ...filesUnder(AGENTS)].filter((p) => readFileSync(p, 'utf8').includes('openspec/changes/'));
+		expect(hits.map((p) => relative(MINIMAL, p))).toEqual([]);
+	});
+
+	test('the design agent takes its template from a command that follows the store', () => {
+		const text = textOf(filesUnder(AGENTS));
+		expect(text).not.toContain('openspec templates');
+		expect(flatten(text)).toContain('openspec instructions design --change');
+	});
+
+	test('the config context forbids creating the two folders beside a store: line', () => {
+		const cfg = Bun.YAML.parse(readFileSync(join(MINIMAL, 'openspec', 'config.yaml.example'), 'utf8')) as { context: string };
+		expect(flatten(cfg.context)).toContain('never create openspec/specs/ or openspec/changes/');
 	});
 });
 

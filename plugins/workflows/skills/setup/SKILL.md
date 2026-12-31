@@ -19,12 +19,22 @@ call. It installs nothing else: no general-purpose plugins, no stack-specific la
 config, no settings, no scratch files in the repo. This command replaces a file the user
 wrote, in a repository you are a guest in, so that gate is the whole safety model.
 
-Two things stay off the table for the whole run:
+**A run writes only to the repository it runs in.** Some repositories plan in an OpenSpec
+store, a separate repository that several code repositories share. There, setup is two
+kinds of run: one in the store, for the schemas and config, and one in each code
+repository, for the agent, plugins, and router. Never write to the store from a code
+repository's run, even when the plan says the store lacks something. It is shared, and its
+changes need their own approval and their own commit.
+
+Three things stay off the table for the whole run:
 
 - **Do not run `openspec config profile`.** It is machine-global: it changes the profile
   for every project on that machine, not just this one. Where the plan warns that the
   machine profile lacks a workflow the flows use, report the warning with the command
   the user would run, and leave the decision to them.
+- **Do not run `openspec store`, `openspec workset`, or `openspec config set defaultStore`.**
+  They change this machine's registry, not the project. Where the plan carries a fix that
+  uses one, show it and let the user run it.
 - **Do not pass `payloadRoot`** to `buildPlan`. It is a test-only seam. A wrong path
   throws rather than degrading to an empty but plausible plan, but nothing in a real run
   has any business planning against a payload other than this plugin's own.
@@ -49,6 +59,15 @@ node -e 'const {join}=require("node:path"),{pathToFileURL}=require("node:url");i
   "${CLAUDE_PLUGIN_ROOT}/scripts/lib/tree.mjs" "$REPO"
 ```
 
+`planning.kind` says where OpenSpec keeps this repository's plans:
+
+- `repo` — here. The usual case. `planning.isStore` means this repository is itself a
+  store; it is set up like any other, and the plan adds what comes next.
+- `store` — in the store at `planning.root`. Section 3 marks the steps to skip.
+- `unresolved` — in a store this machine cannot reach. **Stop here.** Show
+  `planning.error`'s message and fix, and ask the user to re-run setup once it is resolved.
+  With `--check`, print the report as well.
+
 ## 2. Build and present the plan
 
 ```bash
@@ -64,6 +83,12 @@ every file that would be created or replaced, the `config.yaml`
 backup path, which plugins install and which are skipped **with the reason**, the status
 line decision, the probe change verification will create and remove, the human steps that
 will remain, and every warning.
+
+When the plan's `store` is set, lead with it: this repository plans in that store, so the
+plan has no schemas to copy, leaves `config.yaml` alone (`config.action` is `keep`), and
+creates no probe. Name every schema in `store.missing`. Until setup has run in the store,
+the workflow does not work here, and the user should know that before approving. Report
+`store.differs` as drift, without guessing whether the store's copy is older or edited.
 
 Schemas and agents each come in three groups, and the difference is the whole safety
 story — say which is which, by name:
@@ -82,6 +107,8 @@ story — say which is which, by name:
   reason. Name both. A repository that was set up at a removed level also gets a warning
   saying so; lead the retire section with it, and make clear that declining every
   deletion is a complete answer — those schemas keep working, they just stop updating.
+  In a repository that plans in a store, the seven flows can appear here too: a release
+  before 0.11.0 copied them where OpenSpec never reads them. Those copies do nothing.
 
 A warning that `.claude/settings.json` could not be read invalidates the plugin and
 status-line sections of the plan you are showing. Lead with it, and say plainly that the
@@ -99,6 +126,11 @@ and apply that exact plan. Re-running `plan.mjs` partway through apply replans a
 half-applied repo and would hand the user something they never approved.
 
 ## 3. Apply, in this order
+
+**When the plan's `store` is set**, skip steps 1 and 2 (but still offer the retired
+schemas in step 3) and all of section 4. Run the rest as written. **Never create
+`openspec/specs/` or `openspec/changes/` in that repository**, even empty: OpenSpec would
+stop using the store, with no error.
 
 Every `openspec` command below carries `OPENSPEC_TELEMETRY=0 DO_NOT_TRACK=1`, and none of
 them may be run without both. Every subcommand runs a preAction hook that writes
@@ -122,6 +154,9 @@ the user that **every** invocation this plugin makes sets them. Two of them are 
    repo with no `.claude/` directory yet, bare `openspec init` exits with
    `No tools detected and no --tools flag provided` — and this is the first write of the
    run on the fresh-repo path.
+
+   Where the plan warns that this machine has a default store, get an explicit answer
+   before running this: `init` ends that arrangement for this repository.
 
    `init` also writes a default `openspec/config.yaml`. The plan was built before it
    existed, so it says `create`; treat step 4 as a replace and back that file up like any
@@ -175,7 +210,9 @@ the user that **every** invocation this plugin makes sets them. Two of them are 
 4. **`openspec/config.yaml`.** See section 4 — it is the one destructive step.
 5. **Router and CLAUDE.md.** Install the router at `openspec/ROUTING.md`: copy
    `${CLAUDE_PLUGIN_ROOT}/payload/openspec/ROUTING.md` when the file is absent; when it
-   exists and differs, show the diff and replace it only if the user approves. Then make
+   exists and differs, show the diff and replace it only if the user approves. A repository
+   that plans in a store gets its own copy, because its agents read the router by a
+   relative path. Then make
    sure memory loads the router: when `CLAUDE.md` (or `AGENTS.md`, if that is what the
    repository uses) has no line naming `openspec/ROUTING.md`, show the user this one line
    and add it only if they approve, creating the file when there is none:
@@ -242,6 +279,11 @@ the user that **every** invocation this plugin makes sets them. Two of them are 
    blocked plugin failing this check is the correct outcome, and a failing check is a
    result to report, not an obstacle to route around.
 
+   Pass `[]` for `$EXPECT_RULES` when the plan's `store` is set, since this run wrote no
+   config. Verification then only reads the store: it checks that the flows resolve from it
+   and that no planning folder appeared here. The flows check fails until setup has run in
+   the store. That is the correct result; report it with the step that fixes it.
+
 ## 4. Rewriting `openspec/config.yaml`
 
 This is the one file replaced rather than merged. The user's existing file is **input**,
@@ -280,10 +322,11 @@ carry.
     "${CLAUDE_PLUGIN_ROOT}/scripts/config-facts.mjs" "$OLD_CONFIG_PATH"
   ```
 
-- **Every other top-level key** — `skillsScope`, `store`, `references`, and anything else
+- **Every other top-level key** — `skillsScope`, `lifecycle`, `presets`, `references`, `store`, and anything else
   the old file carries besides `schema`, `context`, `rules`, and `operations` — goes
   into the new file verbatim. The example has none of them, and dropping one changes
-  where OpenSpec looks for skills or specs without a word.
+  where OpenSpec looks for skills or specs without a word. A linked preset also outranks
+  `schema:` below as the default for new changes; say so in the diff when there is one.
 - `schema:` — the example wins: `feature-flow`. On a repository coming from a removed
   level this changes the default for new changes; say so in the diff.
 - `context:` — start from the example, then fold in the project-specific facts from the
@@ -380,6 +423,8 @@ State plainly:
        (<https://cli.github.com>) — `gh auth login` — which git and `claude` can use as a
        credential helper for HTTPS clones.
     Then re-run `/workflows:setup` to retry the blocked plugin.
+- on a repository that plans in a store: which store, where it is on this machine, and what
+  still has to happen there;
 - every verification check and its result;
 - the human steps that remain, which are the ones no agent can do:
   - `/mattpocock-skills:setup-matt-pocock-skills` — an interview only the user can
@@ -391,6 +436,7 @@ State plainly:
   - `/reload-plugins` to activate newly installed plugins in this session.
 - the teammate line: "Anyone else cloning this repo should install the `workflows` plugin
   and run `/workflows:setup` — a committed `.claude/settings.json` does not install
-  plugins for them."
+  plugins for them." On a repository that plans in a store, add: "Clone the store first and
+  register it with `openspec store register <path>`."
 
 Never report a step as succeeded without the command output that shows it.

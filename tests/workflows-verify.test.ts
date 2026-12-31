@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 // @ts-expect-error untyped .mjs module
@@ -88,5 +88,73 @@ describe('openspec trees unchanged (I1)', () => {
 		writeFileSync(join(root, 'openspec', 'specs', 'auth', 'spec.md'), 'same');
 		const before = { specs: hashTree(join(root, 'openspec', 'specs')), changes: '' };
 		expect(trees(root, before)[0]).toMatchObject({ ok: true, detail: '' });
+	});
+});
+
+describe('a repository that plans in a store', () => {
+	const FLOWS = ['bugfix-flow', 'feature-flow', 'rapid-flow', 'refactor-flow', 'setup-flow', 'spike-flow', 'upgrade-flow'];
+	const before = { specs: '', changes: '' };
+	const cli = (store: string, flows: string[], calls: string[] = []): Run => (cmd, args) => {
+		calls.push([cmd, ...args].join(' '));
+		if (cmd === 'claude') return ok('[]');
+		if (args[0] === 'context') return ok(JSON.stringify({ root: { path: store, source: 'declared', store_id: 'team-plans' }, status: [] }));
+		if (args[0] === 'schemas') return ok(JSON.stringify(flows.map((name) => ({ name, artifacts: [] }))));
+		return ok();
+	};
+
+	test('checks the store without writing a probe into it', () => {
+		const calls: string[] = [];
+		const r = verify(repo(), { before, run: cli(repo(), FLOWS, calls) });
+		expect(calls.filter((c) => c.includes('new change'))).toEqual([]);
+		expect(check(r, 'flows resolve from the store').ok).toBe(true);
+		expect(check(r, 'no local planning folders').ok).toBe(true);
+	});
+
+	test('a store missing flows fails, naming them and the store', () => {
+		const store = repo();
+		const r = verify(repo(), { before, run: cli(store, ['feature-flow']) });
+		expect(check(r, 'flows resolve from the store')).toMatchObject({ ok: false });
+		expect(check(r, 'flows resolve from the store').detail).toContain('rapid-flow');
+		expect(check(r, 'flows resolve from the store').detail).toContain(store);
+	});
+
+	test('a planning folder created beside the store: line fails, because it silently moves planning here', () => {
+		const root = repo();
+		mkdirSync(join(root, 'openspec', 'changes'), { recursive: true });
+		writeFileSync(join(root, 'openspec', 'config.yaml'), 'store: team-plans\n');
+		expect(check(verify(root, { before, run: runner([]) }), 'no local planning folders').ok).toBe(false);
+	});
+});
+
+describe('the probe change', () => {
+	const PROBE = 'zz-workflows-setup-probe';
+	const before = { specs: '', changes: '' };
+
+	/** The CLI decides where a change lands, so cleanup must follow the path it reports. */
+	const creatingAt = (dir: string, reported = dir): Run => (cmd, args) => {
+		if (cmd === 'claude') return ok('[]');
+		if (args[0] === 'new') {
+			mkdirSync(dir, { recursive: true });
+			return ok(JSON.stringify({ change: { id: PROBE, path: reported } }));
+		}
+		return ok(JSON.stringify({ context: 'ctx', rules: [] }));
+	};
+
+	test('is removed from wherever the CLI created it', () => {
+		const dir = join(repo(), 'openspec', 'changes', PROBE);
+		expect(check(verify(repo(), { before, run: creatingAt(dir) }), 'probe change removed').ok).toBe(true);
+		expect(existsSync(dir)).toBe(false);
+	});
+
+	test('a probe that was created and never found is a failure, not a clean removal', () => {
+		const dir = join(repo(), 'elsewhere', PROBE);
+		expect(check(verify(repo(), { before, run: creatingAt(dir, '') }), 'probe change removed').ok).toBe(false);
+	});
+
+	test('a reported path that is not the probe is never deleted', () => {
+		const root = repo();
+		const precious = join(root, 'openspec', 'changes', 'real-work');
+		verify(root, { before, run: creatingAt(precious) });
+		expect(existsSync(precious)).toBe(true);
 	});
 });

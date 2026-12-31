@@ -1,5 +1,5 @@
 name: feature-flow
-version: 2
+version: 3
 description: >
   A new capability or an intentional behaviour change, in the shape of
   Matt Pocock's main flow: grill -> proposal -> specs -> design -> tasks
@@ -47,8 +47,9 @@ artifacts:
         Skill tool with "prototype". It keeps the code on a prototype/<name>
         branch. Record the verdict, the question it settled, and the branch.
       - A question that needs facts from outside the repository: call the
-        Skill tool with "research". Save its file at
-        openspec/changes/<change>/research/<topic>.md and cite it.
+        Skill tool with "research". Save its file as
+        research/<topic>.md in the change folder, at the absolute path the
+        openspec CLI reports, and cite it.
 
       Ask what changes the shape of the problem. Module placement, typing,
       and seams belong to design; slicing and sequencing belong to tasks.
@@ -83,7 +84,8 @@ artifacts:
         so that <benefit>", covering every behaviour this change adds. Specs
         turns each story into requirements, so a missing story is a missing
         requirement.
-      - Capabilities: read openspec/specs/ first. Each new capability
+      - Capabilities: read the main specs first, in openspec/specs/ under
+        the root the openspec CLI reports. Each new capability
         becomes specs/<capability-path>/spec.md, kebab-case, following the
         existing layout. Each modified capability names its exact existing
         path and which requirement changes or goes. A change with no
@@ -119,7 +121,8 @@ artifacts:
         at least one requirement, and every ADDED requirement traces to a
         story. Walk both directions before finishing.
       - MODIFIED and REMOVED requirements come from the main spec at
-        openspec/specs/<capability-path>/spec.md.
+        openspec/specs/<capability-path>/spec.md, under the root the
+        openspec CLI reports.
 
       A spec states observable behaviour: inputs, outputs, error kinds, and
       constraints such as security and compatibility. If the implementation
@@ -250,6 +253,12 @@ artifacts:
       7. Keep the template's Ship group, and leave the Base line empty;
          apply fills it.
 
+      When the change spans repositories, keep each slice inside one of
+      them and start its title with that repository's name in brackets, as
+      in "## 2. [api] <title>". Put the side that provides a contract
+      before the side that consumes it, and give the Ship group one Shipped
+      box per repository.
+
       Done when every slice has a group, every multi-session group names a
       real tracker reference, and `openspec validate <change> --strict`
       passes.
@@ -273,6 +282,13 @@ apply:
 
     Before the first slice, write the current commit on tasks.md's Base
     line. The closing review diffs from it.
+
+    When titles name repositories, work each slice in the one it names: run
+    git, the tests, and the review there, write that repository's commit
+    on the Base line before its first slice, and give each repository its own
+    pull request. When you cannot read or write a repository a slice names,
+    stop and ask the human to add it with /add-dir <path>. Never guess at
+    the other side of a contract.
 
     For each slice behind the seam:
     1. Note the start commit. Call the Skill tool with "tdd". Write tests

@@ -12,7 +12,7 @@
 
 ## Research
 
-<!-- Link the research file under openspec/changes/<change>/research/. -->
+<!-- Link the research file in this change's research/ folder. -->
 
 ## Breaking changes
 

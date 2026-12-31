@@ -3,6 +3,8 @@
 Contents:
 - [The three config surfaces](#the-three-config-surfaces)
 - [Project config: openspec/config.yaml](#project-config-openspecconfigyaml)
+- [Lifecycle actions](#lifecycle-actions)
+- [Presets](#presets)
 - [How context and rules are injected](#how-context-and-rules-are-injected)
 - [Resilient parsing: what happens to bad fields](#resilient-parsing-what-happens-to-bad-fields)
 - [Change metadata: .openspec.yaml](#change-metadata-openspecyaml)
@@ -32,7 +34,10 @@ Only these top-level keys exist. Anything else is ignored without comment.
 | `rules` | map of string → string[] | No | Keyed by artifact id; injected only for that artifact. |
 | `operations` | object | No | `apply` and `archive` only, each with a `guidance: [string]` array. |
 | `references` | array | No | Referenced store ids (beta). String entries or `{id, remote}` maps. |
-| `store` | string | No | Declares a default store for a config-only repo (beta). |
+| `store` | string or map | No | The store a config-only repo plans in (beta). An id, or `{id, checkout: shared\|dedicated}` (2.4+). |
+| `skillsScope` | `project` | No | Records that the team keeps OpenSpec's skills in this repo, so `openspec update` stops asking. |
+| `lifecycle` | object | No | Agent actions attached to workflow hooks (2.3+). Strict. |
+| `presets` | array | No | Shared setups this project links (2.4+). Strict. Older CLIs ignore the key silently. |
 | `githubCopilot` | object | No | `cloudAgent: true\|false`. Set by `openspec init`'s prompt. |
 
 A representative file:
@@ -100,9 +105,47 @@ References are read-only context. They add an index of the referenced store's sp
 store: team-plans
 ```
 
-The `store:` pointer is a fallback, never an override: `--store` wins, and a directory with real planning folders ignores the pointer with a warning. `openspec init` refuses to scaffold while the pointer is present.
+The `store:` pointer is a fallback, never an override: `--store` wins, and a directory with real planning folders ignores the pointer with a warning. While it is in force, every key except `store`, `skillsScope`, and `githubCopilot` is read from the store's config instead of this one. `openspec init` there installs skills and leaves the config and planning folders alone. `stores-and-worksets.md` covers the rest.
 
 Do not confuse the `context:` **field** (project background injected into instructions) with the `openspec context` **command** (which assembles the working set of root plus referenced stores).
+
+## Lifecycle actions
+
+Named instructions the agent follows at a checkpoint. Use one when *timing* matters; use `context`, `rules`, or `operations` for how work is done.
+
+```yaml
+lifecycle:
+  actions:
+    start-issue:                       # kebab-case id
+      title: Mark issue as In Progress # optional; so is description
+      instructions: |                  # required
+        Find the issue linked in the proposal. If none is linked, skip this.
+        Move it from Todo to In Progress only. Report any failure and continue.
+  triggers:
+    - on: change.apply.before
+      action: start-issue
+      mode: auto                       # auto = follow; suggest = ask first
+```
+
+- **Hooks:** `change.{create,apply,archive}.{before,completed}`, plus your own `custom.<name>`, which only your own tooling asks for.
+- **Not enforcement.** The agent carries these out, they can repeat when Apply resumes, and direct CLI commands (`openspec archive`, `openspec new change`) skip them. Use CI or a hook for anything that must happen.
+- **Strict.** One bad key invalidates the whole block. Other commands keep working, so check it with `openspec lifecycle actions`, which exits 1 and lists each problem. `openspec validate --all` reports it too.
+
+## Presets
+
+One OpenSpec setup, used by many projects. A preset collection is a repo or folder with `presets/<name>.yaml` (a required `schema`, plus optional `context`, `rules`, `operations`, `lifecycle`) and, for custom schemas, `schemas/`.
+
+```bash
+openspec preset add strict-tdd https://github.com/acme/openspec-presets   # links it at a pinned commit
+openspec preset update                                                     # moves to the latest commit
+openspec preset extract strict-tdd ../openspec-presets                     # makes one from this project
+```
+
+- **Linking changes the default.** New changes use the first linked preset instead of `schema:`. Pass `--schema <name>` for no preset, or `--preset <name>` for another. The two cannot be combined.
+- **It combines with project config:** the preset's `context`, `rules`, `operations`, and `lifecycle` come first, then the project's. An action id in both is an error.
+- **A broken link stops commands**, with a `preset_*` error code. Never unlink a preset that an open change uses.
+- **Read a preset before linking it.** The agent follows its instructions, and runs its `auto` actions without asking.
+- **Upgrade everyone and CI to 2.4+ first.** Older versions ignore `presets:` without a word.
 
 ## How context and rules are injected
 
@@ -146,6 +189,8 @@ Consequences worth stating to users:
 | Invalid `references` entry | Dropped, warning; valid entries kept |
 | File is unparseable YAML | Whole config ignored with a warning; commands continue with defaults |
 
+`lifecycle` and `presets` are the exceptions: both are validated strictly, as described above.
+
 Because a malformed pointer would silently move where work lands, the `store:` key is read by a separate strict path that reports rather than drops it.
 
 **Diagnostic move:** when a config appears ignored, run a command in a plain terminal (not piped) and read stderr, then confirm with `openspec instructions <artifact> --change <name> --json` that `context` and `rules` are present in the payload.
@@ -156,13 +201,15 @@ Lives inside a change folder. Created by `openspec new change`; edited by hand f
 
 | Field | Type | Notes |
 |---|---|---|
-| `schema` | string | Required. Which workflow schema this change uses. |
+| `schema` | string | Which workflow schema this change uses. Required unless `preset` is set. |
+| `preset` | string | The linked preset this change uses. Wins over `schema` when both are present. |
 | `created` | string | `YYYY-MM-DD`. |
 | `goal` | string | Non-empty when present. |
 | `affected_areas` | string[] | Non-empty strings. |
 | `initiative` | `{store, id}` | Both kebab-case. Strict object — no extra keys. |
 | `skip_specs` | boolean | This change intentionally has no spec deltas. |
 | `retire_capabilities` | boolean | Allow archive to delete a capability's spec file. |
+| `x-*` | any | Yours, for data such as a tracker id. Never read or validated. |
 
 ```yaml
 schema: spec-driven
@@ -188,7 +235,7 @@ openspec config profile core               # fast preset
 openspec config reset --all --yes
 ```
 
-Recognized keys include `profile` (`core` | `custom`), `delivery` (accepted but ignored since 2.0, which installs skills only), `workflows` (string array), `defaultStore`, `openers` (workset launchers), and `telemetry`.
+Recognized keys include `profile` (`core` | `custom`), `delivery` (accepted but ignored since 2.0, which installs skills only), `workflows` (string array), `defaultStore`, `skillsScope` (`global` | `project`, where `init` puts skills in a new project), `openers` (workset launchers), and `telemetry`.
 
 Telemetry is opt-out and collects command name and version only. `OPENSPEC_TELEMETRY=0`, `DO_NOT_TRACK=1`, and a truthy `CI` override the config value. The same signals disable the `openspec update` version check.
 
@@ -200,12 +247,13 @@ Telemetry is opt-out and collects command name and version only. `OPENSPEC_TELEM
 
 1. `--schema <name>` on the command
 2. The change's `.openspec.yaml`
-3. `openspec/config.yaml`
-4. `spec-driven`
+3. The first preset linked in `openspec/config.yaml`
+4. `schema:` in `openspec/config.yaml`
+5. `spec-driven`
 
 **Where a schema's files are found:**
 
-1. Project: `openspec/schemas/<name>/`
+1. Project: `openspec/schemas/<name>/`, in the root OpenSpec resolves. For a repo that plans in a store, that is the store
 2. User: `~/.local/share/openspec/schemas/<name>/`
 3. Package built-ins
 
@@ -251,7 +299,7 @@ Use when the CLI is unavailable:
 
 - [ ] The file is at `openspec/config.yaml` (or `.yml`), not the repo root
 - [ ] It parses as YAML and the root is a mapping
-- [ ] Only the seven known top-level keys are present
+- [ ] Only the ten known top-level keys are present
 - [ ] `schema` names a schema that exists (`openspec schemas` when available)
 - [ ] `context` is a single string (block scalar `|`) and comfortably under 50KB
 - [ ] Every `rules` key matches an artifact id in the schema that change will use

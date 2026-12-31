@@ -25,6 +25,19 @@ export interface PlanDetectionOpenspec {
 	 * still type-checks; absent is treated as "not checked", which keeps every retired schema.
 	 */
 	changeSchemas?: Record<string, string | null>;
+	configKeys?: string[];
+}
+
+/** See `PlanningDetection` in detect.d.mts. Absent is treated as `repo`. */
+export interface PlanDetectionPlanning {
+	kind: 'repo' | 'store' | 'unresolved';
+	isStore?: boolean;
+	storeId?: string | null;
+	root?: string | null;
+	schemas?: string[];
+	schemaHashes?: Record<string, string>;
+	pointerIgnored?: boolean;
+	error?: { code?: string | null; message: string; fix?: string | null } | null;
 }
 
 export interface PlanDetectionAgents {
@@ -67,6 +80,7 @@ export interface PlanDetectionOpenspecCli {
 	 */
 	profile: string | null;
 	workflows: string[];
+	defaultStore?: string | null;
 }
 
 export interface PlanDetectionHumanArtifacts {
@@ -77,6 +91,7 @@ export interface PlanDetectionHumanArtifacts {
 export interface PlanDetection {
 	repoRoot: string;
 	openspec: PlanDetectionOpenspec;
+	planning?: PlanDetectionPlanning;
 	agents?: PlanDetectionAgents;
 	settings: PlanDetectionSettings;
 	runtime: PlanDetectionRuntime;
@@ -126,8 +141,17 @@ export interface PlanRetirement {
 }
 
 export interface PlanConfig {
-	action: 'create' | 'replace';
+	/** `keep`: the repository plans in a store, whose config is the one that counts. */
+	action: 'create' | 'replace' | 'keep';
 	backupTo: string | null;
+}
+
+/** The store this repository plans in, and which shipped schemas it lacks or holds a different copy of. */
+export interface PlanStore {
+	id: string | null;
+	root: string;
+	missing: string[];
+	differs: string[];
 }
 
 export interface PlanPluginsSkip {
@@ -166,6 +190,8 @@ export interface Plan {
 	schemas: PlanEntries;
 	agents: PlanEntries;
 	retire: PlanRetirement;
+	/** `null` unless detection resolved a store for this repository. */
+	store: PlanStore | null;
 	config: PlanConfig;
 	plugins: PlanPlugins;
 	humanSteps: string[];

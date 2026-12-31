@@ -1,5 +1,5 @@
 name: upgrade-flow
-version: 2
+version: 3
 description: >
   A dependency, framework, or platform version change, where success
   means behaviour does not change. inventory -> surfaces -> tasks ->
@@ -17,8 +17,9 @@ artifacts:
 
       Call the Skill tool with "research". Point it at primary sources only:
       official release notes, changelogs, migration guides, and source code
-      for every version between current and target. Save its file at
-      openspec/changes/<change>/research/<package>-<from>-<to>.md. It runs
+      for every version between current and target. Save its file as
+      research/<package>-<from>-<to>.md in the change folder, at the
+      absolute path the openspec CLI reports. It runs
       as a background agent; wait for the file before writing any verdict.
       Facts are the agent's job, never the user's.
 
@@ -69,6 +70,12 @@ artifacts:
       5. Delete the compatibility shims once nothing needs them.
       6. The Ship group.
 
+      When the change spans repositories, keep each group inside one of
+      them and start its title with that repository's name in brackets, as
+      in "## 2. [api] <title>". Put the side that provides a contract
+      before the side that consumes it, and give the Ship group one Shipped
+      box per repository.
+
       Fill the template's Rollback section: the revert procedure, usually
       the lockfile, and any point of no return, such as a migrated data
       format. Write the session shape on the Session line. Single-session
@@ -93,6 +100,13 @@ apply:
     issue for the acceptance criteria. Take the first group whose blockers
     are done. Before the first group, write the current commit on
     tasks.md's Base line.
+
+    When titles name repositories, work each group in the one it names: run
+    git, the tests, and the review there, write that repository's commit
+    on the Base line before its first group, and give each repository its own
+    pull request. When you cannot read or write a repository a group names,
+    stop and ask the human to add it with /add-dir <path>. Never guess at
+    the other side of a contract.
 
     For each group:
     1. Note the start commit. For a behavioural surface, call the Skill

@@ -40,8 +40,9 @@ Skill tool with "domain-modeling" for the ADR format and its three-part test.
 Return three parts, clearly separated.
 
 **1. design.md**, following the schema's design template. The change directory
-holds no template: run `openspec templates --schema <schema>` through Bash and
-read the path it prints for `design`.
+holds no template: run `openspec instructions design --change <change> --json`
+through Bash, where <change> is the change directory's name, and use its
+`template` field. When your prompt names a store, add `--store <id>`.
 
 For feature-flow:
 

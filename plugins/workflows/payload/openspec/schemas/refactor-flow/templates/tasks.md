@@ -1,5 +1,5 @@
 **Session:** <!-- single-session | multi-session -->
-**Base:** <!-- the commit before the first slice; apply fills it -->
+**Base:** <!-- the commit before the first slice, one per repository; apply fills it -->
 
 ## 1. Guard tests (<!-- tracker reference, or local -->)
 <!-- Delete this group when the guard tests already exist. -->

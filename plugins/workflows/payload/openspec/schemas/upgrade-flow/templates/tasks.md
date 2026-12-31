@@ -1,5 +1,5 @@
 **Session:** <!-- single-session | multi-session -->
-**Base:** <!-- the commit before the first group; apply fills it -->
+**Base:** <!-- the commit before the first group, one per repository; apply fills it -->
 
 ## 1. Bump to <!-- version --> (<!-- tracker reference, or local -->)
 

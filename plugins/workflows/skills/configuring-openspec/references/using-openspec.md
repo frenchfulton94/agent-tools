@@ -17,7 +17,7 @@ Contents:
 
 ```
 TERMINAL   npm install -g @fission-ai/openspec@latest
-TERMINAL   cd your-project && openspec init
+TERMINAL   cd your-project && openspec init --scope project
 CHAT       /openspec-explore                    (optional: think it through first)
 CHAT       /openspec-new-change add dark mode          (scaffolds; shows the first template)
 CHAT       /openspec-continue-change add-dark-mode     (one artifact per call; repeat)
@@ -52,7 +52,9 @@ openspec config profile     # interactive picker; `core` is the only preset
 openspec update             # apply the selection to this project
 ```
 
-Each workflow is one skill under `.agents/skills/openspec-*/SKILL.md`, linked from the tool's own folder (`.claude/skills/` for Claude Code). OpenSpec 2.0 installs skills only: the `delivery` key (`both` | `skills` | `commands`) is still accepted in `config.json` but ignored, and the per-tool command files (`/opsx:*`) are gone.
+Every profile also gets `openspec`, the router skill added in 2.2.
+
+Each workflow is one skill, `openspec-*/SKILL.md`, installed in `~/.agents/skills/` for the whole machine (the default since 2.1) or in the project's `.agents/skills/` (`openspec init --scope project`), and linked from the tool's own folder (`.claude/skills/` for Claude Code). OpenSpec 2.0 installs skills only: the `delivery` key (`both` | `skills` | `commands`) is still accepted in `config.json` but ignored, and the per-tool command files (`/opsx:*`) are gone.
 
 ## Skill spelling by tool
 
@@ -88,8 +90,9 @@ Skill names are not the old command ids. `/opsx:` users translate like this:
 
 | Skill | What it does |
 |---|---|
-| `/openspec-explore` | Thinking partner. Reads the codebase, compares options, creates no artifacts and writes no code |
-| `/openspec-propose [name-or-description]` | Creates the change and drafts every planning artifact the schema requires |
+| `/openspec <anything>` | The router. Answers questions about the project, or hands the request to the right skill below. Stops and says so when that skill is not installed |
+| `/openspec-explore` | Thinking partner. Reads the codebase and compares options. Never writes code, and asks before it writes planning files |
+| `/openspec-propose [name-or-description]` | Creates the change and drafts every planning artifact the schema requires. Asks first when something unclear would change the plan |
 | `/openspec-apply-change [name]` | Works through `tasks.md`, writing code and checking items off |
 | `/openspec-update-change [name]` | Revises existing planning artifacts and keeps them coherent. Planning only — never edits code, never creates missing artifacts |
 | `/openspec-sync-specs [name]` | Merges delta specs into main specs without archiving |
@@ -98,7 +101,7 @@ Skill names are not the old command ids. `/opsx:` users translate like this:
 | `/openspec-continue-change [name]` | Expanded: creates the next ready artifact, one at a time. Also how you resume a change in a fresh session — it reads the filesystem, not the conversation |
 | `/openspec-ff-change [name]` | Expanded: creates all planning artifacts at once |
 | `/openspec-verify-change [name]` | Expanded: checks completeness, correctness, coherence against the code. Does not block archive |
-| `/openspec-bulk-archive-change` | Expanded: archives several changes, resolving spec conflicts by inspecting what shipped |
+| `/openspec-bulk-archive-change` | Expanded: archives several changes, resolving spec conflicts by inspecting what shipped. Always waits for confirmation |
 | `/openspec-onboard` | Expanded: narrated end-to-end tutorial on the user's real codebase |
 
 `/openspec-ff-change` when the scope is clear; `/openspec-continue-change` when you want to review each artifact.
@@ -196,7 +199,7 @@ Practical guidance: pick a small, real change you needed anyway; use `/openspec-
 
 Existing PRDs and SRS documents are source material for exploration, not specs to bulk-convert. Point the assistant at the relevant section when starting a change.
 
-For a monorepo, one `openspec/` at the root with domains mapping to packages covers most teams. Work genuinely spanning repos is what the beta stores feature addresses.
+For a monorepo, one `openspec/` at the root with domains mapping to packages covers most teams. Work genuinely spanning repos is what the beta stores feature addresses: see `stores-and-worksets.md`.
 
 A pure refactor with no behavior change has nothing to add to specs — declare `skip_specs: true` in `.openspec.yaml` rather than inventing a requirement to satisfy validation.
 
@@ -204,7 +207,7 @@ A pure refactor with no behavior change has nothing to add to specs — declare 
 
 OpenSpec never touches git. Commit `openspec/` like any source.
 
-The convention that works: one change per branch, per pull request. The PR then carries both the delta spec and the code, so a reviewer reads the proposal, then the delta, then the diff — and can disagree with the *approach* cheaply instead of relitigating it across 300 lines.
+The convention that works, when plans live beside the code: one change per branch, per pull request. (In a store, the plan and the code are reviewed as separate pull requests.) The PR then carries both the delta spec and the code, so a reviewer reads the proposal, then the delta, then the diff — and can disagree with the *approach* cheaply instead of relitigating it across 300 lines.
 
 Archive after the PR merges (keeps shared `specs/` moving forward only with work that shipped), or inside the PR for small teams (simpler, noisier diff). Pick one and be consistent.
 

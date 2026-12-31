@@ -105,6 +105,27 @@ Where CONSTRAINTS.md exists it is the bar: never reach green by suppressing a
 check, skipping or deleting a test, weakening an assertion, or lowering a
 threshold.
 
+## Work that spans repositories
+
+One behaviour change is one change, however many repositories it touches. When
+those repositories plan in a shared OpenSpec store, create the change there:
+
+- Where `openspec/config.yaml` has a `store:` line, every command already goes
+  to the store. Create the change as usual.
+- Where the repository has its own `openspec/specs/`, name the store in the
+  sentence: `/openspec-new-change <the work>, using <schema>, in the <id> store`.
+  Then name it again after every `/clear`; the CLI takes it as `--store <id>`.
+- Pick the schema from the whole change, not from one repository's share of it.
+- Each slice in tasks.md names the one repository it is built in. Apply needs
+  every named repository readable: open them together as a workset in VS Code or
+  Cursor, or add each one in Claude Code with `/add-dir <path>`.
+- The change and its code are committed in different repositories. Push the
+  store, or nobody else sees the plan. Archive once every repository's part has
+  merged.
+
+With no shared store, open one change per repository, and name the others in each
+proposal. `configuring-openspec` covers creating and joining a store.
+
 ## Guardrails
 
 - `rapid-flow` → `feature-flow` when a contract appears or a decision grows real

@@ -165,6 +165,11 @@ there, and every apply ends by offering `/openspec-archive-change`.
   made inside a full window still drags that window along, and with the name, because
   clearing is exactly what removes what `apply` would have inferred it from. Nothing is
   lost: status is filesystem existence.
+- **Planning files may live in another repository.** In a store, `tasks.md` and the rest
+  are committed there and the code here. Write them at the absolute paths the CLI returns:
+  creating `openspec/changes/` beside a `store:` line silently turns the store off. In a
+  `feature-flow`, `refactor-flow`, or `upgrade-flow` change that spans repositories, each
+  slice names its one repository in brackets, and the Base line holds a commit for each.
 - **Do not clear between planning artifacts.** Re-picking model and effort at an artifact
   boundary is always free. Clearing there is not: the flows want their planning artifacts
   in one unbroken window and, at a phase boundary, prefer continuing, then `/clear`,

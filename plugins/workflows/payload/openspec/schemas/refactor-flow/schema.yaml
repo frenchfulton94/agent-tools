@@ -1,5 +1,5 @@
 name: refactor-flow
-version: 2
+version: 3
 description: >
   Structure changes while behaviour at the external seam does not:
   deepening a module, in codebase-design's deep-module vocabulary.
@@ -110,6 +110,12 @@ artifacts:
          every batch.
       4. The Ship group.
 
+      When the change spans repositories, keep each slice inside one of
+      them and start its title with that repository's name in brackets, as
+      in "## 2. [api] <title>". Put the side that provides a contract
+      before the side that consumes it, and give the Ship group one Shipped
+      box per repository.
+
       Every slice's last criterion is "Guard tests green, no guard
       assertion changed". Present the slices as a numbered list and get
       them approved through AskUserQuestion. Checkboxes take the exact
@@ -129,6 +135,13 @@ apply:
     issue for the acceptance criteria. Take any slice whose blockers are
     done. Before the first slice, write the current commit on tasks.md's
     Base line.
+
+    When titles name repositories, work each slice in the one it names: run
+    git, the tests, and the review there, write that repository's commit
+    on the Base line before its first slice, and give each repository its own
+    pull request. When you cannot read or write a repository a slice names,
+    stop and ask the human to add it with /add-dir <path>. Never guess at
+    the other side of a contract.
 
     For each slice:
     1. Note the start commit. Call the Skill tool with "tdd" for new tests

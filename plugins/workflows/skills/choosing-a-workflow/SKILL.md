@@ -5,7 +5,7 @@ license: MIT
 compatibility: Requires the openspec CLI and a repository configured by /workflows:setup.
 metadata:
   author: workflows
-  version: "2.0"
+  version: "2.1"
 ---
 
 # Choosing a workflow
@@ -24,7 +24,11 @@ Route only to a schema this repository actually has:
 openspec schemas
 ```
 
-- **The command is missing or errors** → the repository is not set up. Say so and point at `/workflows:setup`, then stop.
+The list comes from wherever this repository plans, which may be a store: a separate repository named on a `Using OpenSpec root` line. When the user names a store, or the work belongs in one while this repository also has its own `openspec/specs/`, add `--store <id>`.
+
+- **It errors about a store** (`unknown_store`, `store_checkout_unbound`) → show OpenSpec's fix and stop. `configuring-openspec` covers stores.
+- **Only `spec-driven` is listed, and the root is a store** → setup has not run in the store. Point at `/workflows:setup`, run there, then stop.
+- **The command is missing or errors otherwise** → the repository is not set up. Say so and point at `/workflows:setup`, then stop.
 - **The seven `-flow` schemas are present** → route below.
 - **Only other schemas are present** (`feature`, `hotfix`, `craft-driven`, and the like) → the repository was set up by a release before 0.10.0, which shipped two more levels. Those schemas still work and this skill no longer routes to them. Say so, and point at `/workflows:setup` to install the seven flows.
 - **A schema you were about to recommend is absent** → recommend the nearest one that is present and say which is missing, rather than naming a schema that does not exist here.
@@ -69,7 +73,7 @@ Answer in five lines and stop. Longer than that and the person stops reading bef
    ```
    /openspec-new-change <the work, in a sentence>, using <schema>
    ```
-   Chat-native, because the rest of the chain lives there too. `/openspec-new-change` takes a kebab-case name **or** a description it derives one from, and passes `--schema` through only when a schema is named — so naming it in the sentence is what makes this routing decision stick. Give the terminal equivalent, `openspec new change <slug> --schema <schema>`, only when they are scripting or already have the slug; slugs are lowercase kebab-case, and a leading number is allowed.
+   Chat-native, because the rest of the chain lives there too. `/openspec-new-change` takes a kebab-case name **or** a description it derives one from, and passes `--schema` through only when a schema is named — so naming it in the sentence is what makes this routing decision stick. Give the terminal equivalent, `openspec new change <slug> --schema <schema>`, only when they are scripting or already have the slug; slugs are lowercase kebab-case, and a leading number is allowed. When the change belongs in a store that a plain command would not reach, end the sentence with `, in the <id> store` (`--store <id>` in the terminal).
 3. **The chain**, as artifact ids in order, so they can see what they are committing to.
 4. **The gate** — the one artifact that blocks the rest, named in `references/chains.md`.
 5. **The guardrail most likely to fire**, from the list below.
@@ -77,6 +81,8 @@ Answer in five lines and stop. Longer than that and the person stops reading bef
 For work that never becomes a change, the answer is shorter: where it goes, the command, and what would turn it into a change.
 
 Then offer the next step rather than taking it: creating the change is one command, and it is theirs to run. If they ask what follows, it is `/openspec-continue-change <change>` once per artifact — one line, not a walkthrough.
+
+**Work that spans repositories is still one change with one schema.** Classify the whole behaviour, not each repository's share, and create it in the store those repositories share. Say that apply needs every named repository open: a workset in VS Code or Cursor, or `/add-dir` in Claude Code. With no shared store, it becomes one change per repository, each naming the others.
 
 When two branches genuinely both match, ask **one** multiple-choice question naming the two candidates and what distinguishes them, then route. Do not route on a guess and do not present a survey.
 

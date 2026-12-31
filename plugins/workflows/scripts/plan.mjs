@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { backupPath } from './config-facts.mjs';
 import { isMain } from './lib/cli.mjs';
 import { mergeManifests, planInstalls } from './lib/settings.mjs';
+import { hashEntry } from './lib/tree.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PAYLOAD = join(HERE, '..', 'payload');
@@ -17,6 +18,9 @@ export const PROBE_CHANGE = 'zz-workflows-setup-probe';
  * reads the same way.
  */
 export const LEVEL = 'minimal';
+
+/** The config keys OpenSpec still reads from a repository that plans in a store. Every other key comes from the store. */
+const POINTER_REPO_KEYS = new Set(['store', 'skillsScope', 'githubCopilot']);
 
 /** The levels 0.10.0 removed. A repository recorded at one of them gets told, in the plan. */
 const REMOVED_LEVELS = new Set(['standard', 'advanced']);
@@ -101,8 +105,13 @@ function classify(shipped, existingNames, hashes, recorded) {
  * An open change whose schema detection could not read (`null`) might be any of them, and
  * a detection with no `changeSchemas` at all never looked; both keep every retired schema.
  * Retired agents stay while any retired schema stays, because the old schemas dispatch them.
+ *
+ * `storeSchemas` is set for a repository that plans in a store. OpenSpec resolves no schema
+ * from such a repository, so the flows a release before 0.11.0 copied into it are as dead
+ * as a retired name, and no open change can need them. The schemas that could still
+ * dispatch a retired agent are the store's.
  */
-function planRetirement(payloadRoot, detection) {
+function planRetirement(payloadRoot, detection, { shipped = [], storeSchemas = null } = {}) {
 	const retired = readJson(join(payloadRoot, 'retired.json'));
 	const changes = detection.openspec?.changeSchemas;
 
@@ -121,11 +130,12 @@ function planRetirement(payloadRoot, detection) {
 	};
 
 	const schemas = sweep(
-		retired.schemas,
+		storeSchemas ? [...(retired.schemas ?? []), ...shipped] : retired.schemas,
 		detection.openspec?.schemas,
 		detection.openspec?.schemaHashes,
 		detection.prior?.schemas,
 		(name) => {
+			if (storeSchemas) return null;
 			if (!changes) return 'open changes were not checked, so one may use it';
 			const open = Object.values(changes);
 			if (open.includes(name)) return 'an open change uses it';
@@ -133,9 +143,12 @@ function planRetirement(payloadRoot, detection) {
 			return null;
 		},
 	);
-	const agents = sweep(retired.agents, detection.agents?.files, detection.agents?.hashes, detection.prior?.agents, () =>
-		schemas.keep.length > 0 ? 'a retired schema it serves is being kept' : null,
-	);
+	const agents = sweep(retired.agents, detection.agents?.files, detection.agents?.hashes, detection.prior?.agents, () => {
+		if (storeSchemas) {
+			return storeSchemas.some((name) => (retired.schemas ?? []).includes(name)) ? 'the store still ships a retired schema it serves' : null;
+		}
+		return schemas.keep.length > 0 ? 'a retired schema it serves is being kept' : null;
+	});
 	return { schemas, agents };
 }
 
@@ -190,6 +203,53 @@ export function buildPlan(detection, { payloadRoot = PAYLOAD } = {}) {
 		);
 	}
 
+	// A repository that plans in a store gets the half that lives beside the code: the agent,
+	// the plugins, the router. The other half (schemas, config) belongs to the store, which is
+	// someone else's repository as far as this run is concerned, so the plan names what is
+	// missing there and never writes it. `unresolved` takes the same path: the pointer is in
+	// force, so planning a local setup would write files OpenSpec never reads.
+	const planning = detection.planning;
+	const plansInStore = planning?.kind === 'store' || planning?.kind === 'unresolved';
+	const configKeys = detection.openspec.configKeys ?? [];
+
+	if (planning?.kind === 'unresolved') {
+		warnings.unshift(
+			`This repository plans in a store that OpenSpec cannot reach from here: ${planning.error?.message ?? 'no reason given'} ` +
+				`${planning.error?.fix ? `OpenSpec's fix: ${planning.error.fix} ` : ''}` +
+				'Resolve this and re-run setup before approving anything: until then no OpenSpec command works in this repository.',
+		);
+	}
+	if (planning?.pointerIgnored) {
+		warnings.push(
+			'`openspec/config.yaml` has a `store:` line, and OpenSpec is ignoring it: this repository also has an ' +
+				'`openspec/specs/` or `openspec/changes/` folder, so planning happens here. This plan follows OpenSpec and sets ' +
+				'up this repository. If it should plan in the store, move those folders into the store first; otherwise delete the line.',
+		);
+	}
+	if (plansInStore) {
+		const dead = configKeys.filter((key) => !POINTER_REPO_KEYS.has(key));
+		if (dead.length > 0) {
+			warnings.push(
+				`\`openspec/config.yaml\` here sets ${dead.map((key) => `\`${key}\``).join(', ')}, which OpenSpec reads only from the ` +
+					"store's config while the `store:` line is in force. Setup leaves the file as it is; move what still matters into the store's config." +
+					(dead.includes('presets') ? ' `presets` is urgent: OpenSpec commands stop with an error here until it is moved.' : ''),
+			);
+		}
+	} else if (configKeys.includes('presets')) {
+		warnings.push(
+			'`openspec/config.yaml` links a preset. A change created without naming a schema uses the first linked preset, not ' +
+				'`feature-flow`, so always create changes with the schema the router picks. The link is carried over unchanged.',
+		);
+	}
+	if (!detection.openspec.present && detection.openspecCli.defaultStore) {
+		const id = detection.openspecCli.defaultStore;
+		warnings.push(
+			`This machine's default store is \`${id}\`, so OpenSpec currently plans this repository's work there. This plan runs ` +
+				'`openspec init`, which gives the repository its own planning folders and ends that. To keep planning in the store, stop ' +
+				`here, create \`openspec/config.yaml\` holding the one line \`store: ${id}\`, and re-run setup.`,
+		);
+	}
+
 	// One manifest: the plugins the flows call. Nothing else is installed.
 	const merged = mergeManifests([readJson(join(payloadRoot, 'settings.json'))]);
 	const plugins = planInstalls(merged, new Set(detection.settings.decided));
@@ -201,7 +261,24 @@ export function buildPlan(detection, { payloadRoot = PAYLOAD } = {}) {
 	// `collide`: a file the user wrote, or one of ours they have since changed, and neither is
 	// ever replaced without being named in the plan and approved individually.
 	const shippedSchemas = subdirs(shippedSchemasDir);
-	const schemas = classify(shippedSchemas, detection.openspec.schemas, detection.openspec.schemaHashes, detection.prior?.schemas);
+	const schemas = plansInStore
+		? { copy: [], update: [], collide: [] }
+		: classify(shippedSchemas, detection.openspec.schemas, detection.openspec.schemaHashes, detection.prior?.schemas);
+
+	let store = null;
+	if (planning?.kind === 'store') {
+		const present = new Set(planning.schemas ?? []);
+		store = {
+			id: planning.storeId,
+			root: planning.root,
+			missing: shippedSchemas.filter((name) => !present.has(name)),
+			// Edited in the store, or installed there by another release. Which one is for a run
+			// in the store to say, because only its own record knows.
+			differs: shippedSchemas.filter(
+				(name) => planning.schemaHashes?.[name] && planning.schemaHashes[name] !== hashEntry(join(shippedSchemasDir, name)),
+			),
+		};
+	}
 
 	const agentFilesIn = (dir) =>
 		existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.md')) : [];
@@ -224,12 +301,30 @@ export function buildPlan(detection, { payloadRoot = PAYLOAD } = {}) {
 	}
 
 	const humanSteps = [];
+	if (store?.missing.length > 0) {
+		humanSteps.push(
+			`Run \`/workflows:setup\` in the store, \`${store.root}\`, then commit and push it. It is missing ${store.missing.join(', ')}, ` +
+				'and this repository cannot use the workflow until it has them. Setup writes only to the repository it runs in, so it does not do this for you.',
+		);
+	} else if (store?.differs.length > 0) {
+		humanSteps.push(
+			`In the store, \`${store.root}\`, ${store.differs.join(', ')} differ from what this release ships: either edited there or installed ` +
+				'by another release. To take updates, run `/workflows:setup` in the store.',
+		);
+	}
+	if (planning?.isStore) {
+		humanSteps.push(
+			'This repository is a store. Commit and push what setup wrote, so teammates get it when they pull, then run ' +
+				'`/workflows:setup` once in each code repository that plans here.',
+		);
+	}
 	if (!detection.humanArtifacts.issueTracker) {
 		humanSteps.push(
 			'Run `/mattpocock-skills:setup-matt-pocock-skills` — an interview only you can answer. It writes docs/agents/issue-tracker.md.',
 		);
 	}
-	if (!detection.humanArtifacts.product) {
+	// A store holds plans, not a user interface.
+	if (!detection.humanArtifacts.product && !planning?.isStore) {
 		humanSteps.push(
 			'If this project has a user interface, run `/impeccable init` — an interview that writes PRODUCT.md. ' +
 				'The flows send all surface work through impeccable, and it asks for this first. Skip it otherwise.',
@@ -247,14 +342,20 @@ export function buildPlan(detection, { payloadRoot = PAYLOAD } = {}) {
 		openspecInit: !detection.openspec.present,
 		schemas,
 		agents,
-		retire: planRetirement(payloadRoot, detection),
+		retire: planRetirement(payloadRoot, detection, {
+			shipped: shippedSchemas,
+			storeSchemas: plansInStore ? (planning.schemas ?? []) : null,
+		}),
+		// Set only for a repository that plans in a store: where it is and what it lacks.
+		store,
 		config: {
-			action: configExists ? 'replace' : 'create',
+			// `keep`: the file's one job is the `store:` line, and everything else in it is inert.
+			action: plansInStore ? 'keep' : configExists ? 'replace' : 'create',
 			// `backupPath` (config-facts.mjs) owns the collision-resistance guarantee — a
 			// timestamp plus a per-process monotonic counter, so a re-run can never overwrite
 			// a prior backup even within the same millisecond. Computed here, not re-derived
 			// by hand, so this plan and the one function that guards the invariant agree.
-			backupTo: configExists ? backupPath(detection.openspec.configPath) : null,
+			backupTo: configExists && !plansInStore ? backupPath(detection.openspec.configPath) : null,
 		},
 		plugins,
 		humanSteps,
