@@ -1,9 +1,11 @@
 # design-engineering
 
-Interface craft and motion, on the Svelte stack. Seven skills covering the whole
-loop — deciding whether something should animate, building it, reviewing it,
-auditing a codebase of it, finding what is missing, naming what you can only
-describe, and the judgement underneath all of that.
+Interface craft and motion, on the Svelte stack. Seven skills cover the whole
+motion loop — deciding whether something should animate, building it, reviewing
+it, auditing a codebase of it, finding what is missing, naming what you can only
+describe, and the judgement underneath all of that. An eighth covers the
+interface of AI products: what a chat, copilot, or agent surface has to show and
+let the user control.
 
 ## Install
 
@@ -31,10 +33,12 @@ claude plugin validate plugins/design-engineering --strict
 | `animation-vocabulary` | Skill | Reverse-lookup glossary: a description of an effect in, the exact term out |
 | `design-engineering` | Skill | The judgement layer — taste, which details are worth it, defaults over options, cohesion, when to stop |
 | `fluid-interfaces` | Skill | Gestures and spring physics, velocity handoff and momentum projection, translucent materials, typography, Apple's eight principles |
+| `designing-ai-interfaces` | Skill | The interface of an AI product or feature: composer, run states and their six endings, citations and confidence, output refinement, memory and privacy, and approval and oversight of agents that act — plus a review checklist. Stack-neutral |
 
 ## Which one fires
 
-All seven sit in one domain, so the boundaries are worth knowing:
+Seven sit in one domain and the eighth borders it, so the boundaries are worth
+knowing:
 
 - A request to **make** motion goes to `animating-interfaces`.
 - A request to **judge** motion goes to `reviewing-animations` for one diff, or
@@ -45,8 +49,12 @@ All seven sit in one domain, so the boundaries are worth knowing:
 - A request about a component or interface **as a whole** goes to
   `design-engineering`.
 - Anything **gesture-driven, physical, or translucent** goes to `fluid-interfaces`.
+- The interface of an **AI product or feature** goes to
+  `designing-ai-interfaces`. It decides which states exist and what each must
+  say; how a streaming or loading state moves still goes to
+  `animating-interfaces`.
 
-`skills/design-engineering/evals/` holds a routing battery covering all seven,
+`skills/design-engineering/evals/` holds a routing battery covering all eight,
 plus the behaviour cases used while adapting them. Rerun it after editing any of
 the descriptions — they compete for the same triggers, so a change to one can
 pull requests away from another.
@@ -104,14 +112,25 @@ be installed together, and the skills here name `bits-ui`,
 **Against a general code reviewer.** `reviewing-animations` looks only at
 motion. Asked for a general review it declines rather than widening.
 
+**Against prompt and API skills.** `designing-ai-interfaces` is about what the
+user sees and controls. Writing the prompt behind the feature belongs to
+`improving-prompts`; calling the model belongs to the API skills.
+
 ## Attribution
 
-Adapted from [emilkowalski/skills](https://github.com/emilkowalski/skills) by
+The seven motion and craft skills are adapted from
+[emilkowalski/skills](https://github.com/emilkowalski/skills) by
 Emil Kowalski, MIT licensed. See `NOTICE.md` for the mapping from upstream skill
 names to the ones here, and what was changed. The underlying philosophy is
 documented at [emilkowal.ski](https://emilkowal.ski/) and
 [animations.dev](https://animations.dev/); `fluid-interfaces` additionally draws on
 Apple's public WWDC design talks.
+
+`designing-ai-interfaces` is original to this catalogue. It was informed by
+reading three public references on AI interface design —
+[The Shape of AI](https://www.shapeof.ai), [AI UX Playground](https://aiuxplayground.com),
+and the [AI Interaction Atlas](https://ai-interaction.com/atlas) — and
+reproduces none of their text. `NOTICE.md` has the detail.
 
 ## License
 

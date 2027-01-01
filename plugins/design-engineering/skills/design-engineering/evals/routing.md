@@ -1,11 +1,12 @@
 # Routing battery
 
-This plugin ships seven skills whose descriptions all contain the word
-"animation". That makes routing, not triggering, the failure mode worth testing:
+This plugin ships eight skills. Seven have descriptions that all contain the
+word "animation"; the eighth, `designing-ai-interfaces`, shares the words
+"designing", "critiquing", and "loading state" with them. That makes routing, not triggering, the failure mode worth testing:
 a query that should build gets reviewed, a codebase audit gets answered as a
 single-diff review, a naming question gets answered with an implementation.
 
-Run by giving a clean-context agent the **descriptions only** — all seven, plus
+Run by giving a clean-context agent the **descriptions only** — all eight, plus
 the distractors — one query at a time, asking which single skill applies or
 "none". Score each row against its expected target. A run is a pass when every
 row routes correctly; anything else names the description that needs narrowing.
@@ -14,7 +15,7 @@ Useful distractors from this catalogue: `bits-ui` (headless component wiring),
 `styling-with-tailwind` (utility classes), `bem-css` (class naming),
 `reviewing-code-security` (OWASP review), `authoring-skills`.
 
-## Routing (25)
+## Routing (29)
 
 Build — expect `animating-interfaces`:
 
@@ -76,7 +77,16 @@ Gestures, physics, materials, type — expect `fluid-interfaces`:
 | R24 | "How do I do frosted-glass chrome without the text going unreadable?" |
 | R25 | "Our headings look loose at large sizes. What's the tracking supposed to be?" |
 
-## Should not trigger (10)
+The interface of an AI product — expect `designing-ai-interfaces`:
+
+| # | Query |
+| --- | --- |
+| R26 | "Design the composer for our assistant — it has search, uploads, and three models." |
+| R27 | "Our agent sent an email without asking. What should the approval flow look like?" |
+| R28 | "Review this chat screen spec before we build it." |
+| R29 | "Users don't trust the answers our support bot gives. What would help?" |
+
+## Should not trigger (12)
 
 Near-misses that share vocabulary or surface with the positives.
 
@@ -92,10 +102,17 @@ Near-misses that share vocabulary or surface with the positives.
 | N8 | "Convert this animation config file from JS to TypeScript." | `refactoring-typescript` |
 | N9 | "Add a `prefers-color-scheme` dark theme to the app." | `styling-with-tailwind` |
 | N10 | "Make the video autoplay muted on mobile." | none |
+| N11 | "Rewrite this system prompt so the model stops hedging." | `improving-prompts` |
+| N12 | "How do I stream tokens from the model API into the page?" | none |
 
 N2, N8, and N9 are the valuable ones: each contains a motion word in a request
 that is not about motion. If any of them fires a skill from this plugin, the
 description doing it is too greedy.
+
+N11 and N12 are about AI products without being about their interface. The
+fuller battery for that skill, including the seam where a streaming or loading
+state is a motion question, is in
+`../../designing-ai-interfaces/evals/triggers.md`.
 
 ## Known ambiguity
 
