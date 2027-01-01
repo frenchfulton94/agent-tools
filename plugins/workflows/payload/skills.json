@@ -1,0 +1,16 @@
+{
+	"sources": [
+		{
+			"repo": "jamiemill/layers-skills",
+			"readAt": "a201dc8c2011940b9d93934abb0f40c3b226c7ca",
+			"called": ["layers-intro", "layers-conceptual-model", "layers-interaction-flow"],
+			"routed": ["layers-orient", "layers-observed-behaviour", "layers-user-needs", "layers-product-strategy"]
+		},
+		{
+			"repo": "bradfrost/skills",
+			"readAt": "1b757ff0ac1f5f34530702ddc73c059f7f329524",
+			"called": [],
+			"routed": ["ds-adoption-plan", "ds-ai-rails", "ds-inspection", "ds-token-architecture"]
+		}
+	]
+}

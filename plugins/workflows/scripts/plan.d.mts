@@ -90,6 +90,8 @@ export interface PlanDetectionHumanArtifacts {
 
 export interface PlanDetection {
 	repoRoot: string;
+	/** Absent on an older detection: every skill is then planned for install. */
+	skills?: { present: string[] };
 	openspec: PlanDetectionOpenspec;
 	planning?: PlanDetectionPlanning;
 	agents?: PlanDetectionAgents;
@@ -183,6 +185,24 @@ export interface PlanPlugins {
 	marketplaces: PlanPluginsMarketplace[];
 }
 
+export interface PlanSkillsSource {
+	/** `owner/repo` on GitHub, as the `skills` CLI takes it. */
+	repo: string;
+	skills: string[];
+}
+
+/** Skills from repositories that are not plugins. `skip` names the ones already in the repository. */
+export interface PlanSkills {
+	install: PlanSkillsSource[];
+	skip: Array<{ name: string; reason: string }>;
+}
+
+export interface SkillsManifest {
+	sources?: Array<{ repo: string; readAt?: string; called?: string[]; routed?: string[] }>;
+}
+
+export function planSkills(manifest: SkillsManifest, present: string[]): PlanSkills;
+
 export interface Plan {
 	mode: 'fresh' | 'reconcile';
 	level: 'minimal';
@@ -194,6 +214,7 @@ export interface Plan {
 	store: PlanStore | null;
 	config: PlanConfig;
 	plugins: PlanPlugins;
+	skills: PlanSkills;
 	humanSteps: string[];
 	probeChange: string;
 	warnings: string[];

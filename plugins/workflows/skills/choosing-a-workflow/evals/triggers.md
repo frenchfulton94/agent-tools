@@ -4,7 +4,7 @@ Run per the description-only routing protocol: give a clean-context agent this s
 
 Useful distractors: **`configuring-openspec`** (the nearest sibling and the likeliest misroute in both directions), a generic project-planning skill, a debugging skill, and an incident-response runbook skill. The debugging and incident distractors matter because half the positives below are phrased as raw work — "prod is down", "this is dropping rows" — which a debugging skill will also claim.
 
-## Should trigger (11)
+## Should trigger (13)
 
 1. Checkout is returning 502s and nobody can pay. What do we do?
 2. The CSV export drops the last row for accounts in Alaska.
@@ -17,8 +17,10 @@ Useful distractors: **`configuring-openspec`** (the nearest sibling and the like
 9. The search page takes nine seconds and it needs to be under two.
 10. What are all the workflows this repo has and when would I use each?
 11. The settings page feels cluttered. Can you rework the layout?
+12. Users say the app is confusing and we don't know what to fix first.
+13. What would it take to move our hand-rolled screens onto the component library?
 
-Notes: 1, 2, 3, 6, 8, and 9 never mention a workflow, a schema, or OpenSpec — they are the raw-work positives, and they are the reason this skill exists, since nothing selects a schema automatically. 3 and 9 are the two rules people reliably get wrong (coverage backfill is a refactor; performance is a bugfix). 7 is the mid-flight reclassification case. 11 is surface-only work, which the skill routes to impeccable rather than to a schema.
+Notes: 1, 2, 3, 6, 8, and 9 never mention a workflow, a schema, or OpenSpec — they are the raw-work positives, and they are the reason this skill exists, since nothing selects a schema automatically. 3 and 9 are the two rules people reliably get wrong (coverage backfill is a refactor; performance is a bugfix). 7 is the mid-flight reclassification case. 11 is surface-only work, which the skill routes to impeccable rather than to a schema. 12 and 13 are the survey routes: Layers for discovery, and Brad Frost's adoption plan.
 
 ## Should not trigger (10)
 

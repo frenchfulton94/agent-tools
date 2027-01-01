@@ -3,7 +3,7 @@ import { tmpdir as tmp } from 'node:os';
 import { join as j } from 'node:path';
 import { describe, expect, test } from 'bun:test';
 // @ts-expect-error untyped .mjs module
-import { buildPlan } from '../plugins/workflows/scripts/plan.mjs';
+import { buildPlan, planSkills } from '../plugins/workflows/scripts/plan.mjs';
 // @ts-expect-error untyped .mjs module
 import { detect } from '../plugins/workflows/scripts/detect.mjs';
 // @ts-expect-error untyped .mjs module
@@ -45,6 +45,43 @@ describe('the one workflow', () => {
 			'mattpocock-skills@claude-plugins-official',
 		]);
 		expect(plan.plugins.marketplaces.map((m: { name: string }) => m.name).sort()).toEqual(['addy-agent-skills', 'impeccable']);
+	});
+
+	test('plans the Layers and Frost skills as two installs, one per repository', () => {
+		const plan = buildPlan(makeDetection());
+		expect(plan.skills.install).toEqual([
+			{
+				repo: 'jamiemill/layers-skills',
+				skills: [
+					'layers-intro', 'layers-conceptual-model', 'layers-interaction-flow',
+					'layers-orient', 'layers-observed-behaviour', 'layers-user-needs', 'layers-product-strategy',
+				],
+			},
+			{ repo: 'bradfrost/skills', skills: ['ds-adoption-plan', 'ds-ai-rails', 'ds-inspection', 'ds-token-architecture'] },
+		]);
+		expect(plan.skills.skip).toEqual([]);
+	});
+
+	test('a skill the repository already has is skipped, never installed over', () => {
+		const plan = buildPlan(makeDetection({ skills: { present: ['layers-intro', 'ds-ai-rails', 'my-own-skill'] } }));
+		expect(plan.skills.install.flatMap((s: { skills: string[] }) => s.skills)).not.toContain('layers-intro');
+		expect(plan.skills.install.flatMap((s: { skills: string[] }) => s.skills)).not.toContain('ds-ai-rails');
+		expect(plan.skills.skip).toEqual([
+			{ name: 'layers-intro', reason: 'already in this repository' },
+			{ name: 'ds-ai-rails', reason: 'already in this repository' },
+		]);
+	});
+
+	test('a source with every skill present drops out, and a missing manifest plans nothing', () => {
+		const manifest = { sources: [{ repo: 'a/b', called: ['x'], routed: ['y'] }] };
+		expect(planSkills(manifest, ['x', 'y'])).toEqual({
+			install: [],
+			skip: [
+				{ name: 'x', reason: 'already in this repository' },
+				{ name: 'y', reason: 'already in this repository' },
+			],
+		});
+		expect(planSkills({}, [])).toEqual({ install: [], skip: [] });
 	});
 
 	test('a decided plugin is skipped, never overridden (I3)', () => {

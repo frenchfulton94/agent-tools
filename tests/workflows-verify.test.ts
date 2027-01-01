@@ -158,3 +158,32 @@ describe('the probe change', () => {
 		expect(existsSync(precious)).toBe(true);
 	});
 });
+
+describe('skills installed', () => {
+	const run = runner([]);
+	const skill = (root: string, dir: string, name: string) => {
+		mkdirSync(join(root, dir, 'skills', name), { recursive: true });
+		writeFileSync(join(root, dir, 'skills', name, 'SKILL.md'), '---\nname: x\n---\n');
+	};
+
+	test('no check when the plan installed none', () => {
+		const r = verify(repo(), { before: { specs: '', changes: '' }, run });
+		expect(r.checks.map((c: Check) => c.name)).not.toContain('skills installed');
+	});
+
+	test('passes when every planned skill has its SKILL.md, in either folder', () => {
+		const root = repo();
+		skill(root, '.claude', 'layers-intro');
+		skill(root, '.agents', 'ds-ai-rails');
+		const r = verify(root, { before: { specs: '', changes: '' }, expectSkills: ['layers-intro', 'ds-ai-rails'], run });
+		expect(check(r, 'skills installed')).toEqual({ name: 'skills installed', ok: true, detail: '' });
+	});
+
+	test('names each planned skill that did not land', () => {
+		const root = repo();
+		skill(root, '.claude', 'layers-intro');
+		const r = verify(root, { before: { specs: '', changes: '' }, expectSkills: ['layers-intro', 'layers-orient', 'ds-ai-rails'], run });
+		expect(check(r, 'skills installed')).toEqual({ name: 'skills installed', ok: false, detail: 'not installed: layers-orient, ds-ai-rails' });
+		expect(r.ok).toBe(false);
+	});
+});

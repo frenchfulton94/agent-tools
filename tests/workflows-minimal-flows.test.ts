@@ -39,6 +39,34 @@ const AGENT_SKILLS = {
 const IMPECCABLE = { version: '4.10.0', skill: 'impeccable' };
 
 /**
+ * Skills from two repositories that are not plugins, so setup installs them with the `skills`
+ * CLI and `payload/skills.json` is the manifest. Neither publishes a version: `readAt` is the
+ * commit each was read at. `called` is what a flow may call through the Skill tool, and only
+ * feature-flow's grill does. `routed` is what ROUTING.md sends work to and no flow calls.
+ * Everything else the two repositories ship is left out on purpose: see payload/openspec/README.md.
+ */
+const LAYERS = {
+	repo: 'jamiemill/layers-skills',
+	readAt: 'a201dc8c2011940b9d93934abb0f40c3b226c7ca',
+	called: ['layers-intro', 'layers-conceptual-model', 'layers-interaction-flow'],
+	routed: ['layers-orient', 'layers-observed-behaviour', 'layers-user-needs', 'layers-product-strategy'],
+};
+const FROST = {
+	repo: 'bradfrost/skills',
+	readAt: '1b757ff0ac1f5f34530702ddc73c059f7f329524',
+	called: [] as string[],
+	routed: ['ds-adoption-plan', 'ds-ai-rails', 'ds-inspection', 'ds-token-architecture'],
+};
+/** Every skill a person can be pointed at by slash command: all of Layers, and Frost's four. */
+const ROUTED_COMMANDS = new Set([...LAYERS.called, ...LAYERS.routed, ...FROST.routed]);
+/** Skills the two sources ship that would be a second tool at a step, or would edit a surface. */
+const LEFT_OUT = [
+	'layers-domain', 'layers-surface', 'ds-ascii', 'product-inspection', 'vibe-killer',
+	'product-to-storybook', 'storybook-to-product', 'setup-brad-frost-skills',
+	'limits-setup', 'limits-sessions', 'limits-quiet-hours', 'limits-endings', 'limits-energy',
+];
+
+/**
  * Claude Code ships a built-in skill also named code-review, so the bare name can reach the
  * wrong one. Flows call Pocock's by its full name, and the bare name is not callable.
  */
@@ -47,10 +75,11 @@ const CALLABLE = [
 	...ROSTER.modelInvoked.map((s) => (s === 'code-review' ? POCOCK_CODE_REVIEW : s)),
 	...AGENT_SKILLS.called,
 	IMPECCABLE.skill,
+	...LAYERS.called,
 ];
 const STAMP = `Written against mattpocock-skills ${ROSTER.version}, agent-skills ${AGENT_SKILLS.version}, and impeccable ${IMPECCABLE.version}.`;
 
-/** Harness built-ins a flow may offer the human; every other command is a Pocock skill, OpenSpec, or impeccable. */
+/** Harness built-ins a flow may offer the human; every other command is a Pocock skill, OpenSpec, impeccable, or a routed skill. */
 const HARNESS_COMMANDS = new Set(['clear', 'compact', 'model', 'effort', 'add-dir']);
 /** Names upstream renamed or this level retired. Their presence means an instruction rotted. */
 const RETIRED_TERMS = ['CONTEXT.md', 'CONTEXT-MAP.md', 'to-prd', 'to-issues', '/diagnose', 'mattpocock-bridge'];
@@ -148,7 +177,11 @@ const OPENSPEC_SKILLS = new Set([
 function isAllowedCommand(cmd: string): boolean {
 	const bare = cmd.replace(/^mattpocock-skills:/, '');
 	return (
-		ROSTER.userInvoked.includes(bare) || OPENSPEC_SKILLS.has(cmd) || HARNESS_COMMANDS.has(cmd) || cmd === 'impeccable'
+		ROSTER.userInvoked.includes(bare) ||
+		OPENSPEC_SKILLS.has(cmd) ||
+		HARNESS_COMMANDS.has(cmd) ||
+		cmd === 'impeccable' ||
+		ROUTED_COMMANDS.has(cmd)
 	);
 }
 
@@ -189,6 +222,12 @@ describe('the scanners themselves', () => {
 		expect(
 			slashCommands('Offer `/retro`, then /openspec-apply-change <change>. Not docs/adr/, <change>/research/, or https://x.dev/a.'),
 		).toEqual(['retro', 'openspec-apply-change']);
+	});
+
+	test('isAllowedCommand accepts the installed Layers and Frost skills and none that were left out', () => {
+		expect(isAllowedCommand('layers-orient')).toBe(true);
+		expect(isAllowedCommand('ds-adoption-plan')).toBe(true);
+		expect(LEFT_OUT.filter(isAllowedCommand)).toEqual([]);
 	});
 
 	test('isAllowedCommand accepts only the exact OpenSpec 2.0 skill names', () => {
@@ -278,11 +317,21 @@ describe.each(flows)('%s', (name) => {
 		expect(bare.map((m) => m[0])).toEqual([]);
 	});
 
+	test('calls Layers only from the feature grill, and never a skill that was left out', () => {
+		const schemaCalls = skillCalls(schemaText(name));
+		expect(schemaCalls.filter((s) => LEFT_OUT.includes(s))).toEqual([]);
+		for (const a of schema.artifacts) {
+			const layers = skillCalls(a.instruction).filter((s) => LAYERS.called.includes(s));
+			expect(layers).toEqual(name === 'feature-flow' && a.id === 'grill' ? LAYERS.called : []);
+		}
+		expect(skillCalls(schema.apply.instruction).filter((s) => LAYERS.called.includes(s))).toEqual([]);
+	});
+
 	test('hands no surface work to a human', () => {
 		expect(schemaText(name).match(/hand-off/gi) ?? []).toEqual([]);
 	});
 
-	test('offers only Pocock user-invoked commands, OpenSpec, harness built-ins, or impeccable', () => {
+	test('offers only Pocock user-invoked commands, OpenSpec, harness built-ins, impeccable, or a routed skill', () => {
 		expect(slashCommands(schemaText(name)).filter((c) => !isAllowedCommand(c))).toEqual([]);
 	});
 
@@ -368,7 +417,58 @@ describe('minimal level as shipped', () => {
 	});
 
 	test('the payload holds nothing but the workflow', () => {
-		expect(readdirSync(MINIMAL).filter((n) => !n.startsWith('.')).sort()).toEqual(['agents', 'openspec', 'retired.json', 'settings.json']);
+		expect(readdirSync(MINIMAL).filter((n) => !n.startsWith('.')).sort()).toEqual([
+			'agents', 'openspec', 'retired.json', 'settings.json', 'skills.json',
+		]);
+	});
+
+	test('skills.json names exactly the Layers and Frost skills the flows call or the router offers', () => {
+		const manifest = JSON.parse(readFileSync(join(MINIMAL, 'skills.json'), 'utf8'));
+		expect(manifest).toEqual({ sources: [LAYERS, FROST] });
+		const all = manifest.sources.flatMap((s: { called: string[]; routed: string[] }) => [...s.called, ...s.routed]);
+		expect(new Set(all).size).toBe(all.length);
+		expect(all.filter((s: string) => LEFT_OUT.includes(s))).toEqual([]);
+	});
+
+	test('the feature grill settles the model and flow before impeccable shapes the surface', () => {
+		const grill = flatten(readSchema('feature-flow').artifacts[0].instruction);
+		expect(grill.indexOf('"layers-intro"')).toBeGreaterThan(-1);
+		expect(grill.indexOf('"layers-intro"')).toBeLessThan(grill.indexOf('"impeccable"'));
+		expect(grill.indexOf('"impeccable"')).toBeLessThan(grill.indexOf('"grilling"'));
+		expect(readSchema('feature-flow').description).toContain(`layers-skills commit ${LAYERS.readAt.slice(0, 7)}`);
+		const template = (file: string) => readFileSync(join(SCHEMAS, 'feature-flow', 'templates', file), 'utf8');
+		expect(template('grill.md')).toContain('## Model and flow');
+		expect(grill).toContain('docs/layers/conceptual-model.md');
+		expect(grill).toContain('docs/layers/interaction-flow.md');
+		expect(template('tasks.md')).toContain("grill.md's breadboard");
+		expect(flatten(readFileSync(join(AGENTS, 'flow-design.md'), 'utf8'))).toContain('Model and flow and Surface sections');
+	});
+
+	test('the router offers every routed skill, and every Layers route loads layers-intro first', () => {
+		const text = readFileSync(join(MINIMAL, 'openspec', 'ROUTING.md'), 'utf8');
+		const offered = new Set(slashCommands(text));
+		expect([...LAYERS.routed, ...FROST.routed].filter((s) => !offered.has(s))).toEqual([]);
+		for (const row of text.split('\n').filter((l) => l.startsWith('|') && l.includes('/layers-orient') && !l.includes('docs/layers/'))) {
+			expect(row.indexOf('/layers-intro')).toBeGreaterThan(-1);
+			expect(row.indexOf('/layers-intro')).toBeLessThan(row.indexOf('/layers-orient'));
+		}
+	});
+
+	test('the router gives every Layers skill that produces decisions a file under docs/layers/', () => {
+		const text = readFileSync(join(MINIMAL, 'openspec', 'ROUTING.md'), 'utf8');
+		const saving = [...LAYERS.called, ...LAYERS.routed].filter((s) => s !== 'layers-intro');
+		for (const skill of saving) {
+			expect(text).toContain(`| \`/${skill}\` | \`docs/layers/${skill.replace('layers-', '')}.md\``);
+		}
+	});
+
+	test('no shipped file names a skill that was left out as something to call or run', () => {
+		const hits: string[] = [];
+		for (const p of [...filesUnder(SCHEMAS), ...filesUnder(AGENTS), join(MINIMAL, 'openspec', 'ROUTING.md')]) {
+			const text = readFileSync(p, 'utf8');
+			for (const s of LEFT_OUT) if (slashCommands(text).includes(s) || skillCalls(text).includes(s)) hits.push(`${relative(MINIMAL, p)}: ${s}`);
+		}
+		expect(hits).toEqual([]);
 	});
 
 	test('ships exactly the flow-design agent', () => {

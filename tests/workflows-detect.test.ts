@@ -135,3 +135,24 @@ describe('where planning lives', () => {
 		expect(detect(root, { run: stubRun, inspect: never }).planning).toMatchObject({ kind: 'repo', isStore: true, storeId: 'team-plans' });
 	});
 });
+
+describe('skills already in the repository', () => {
+	const skill = (root: string, dir: string, name: string, file = 'SKILL.md') => {
+		mkdirSync(join(root, dir, 'skills', name), { recursive: true });
+		writeFileSync(join(root, dir, 'skills', name, file), '---\nname: x\n---\n');
+	};
+
+	test('none when neither skills folder exists', () => {
+		expect(detect(repo(), { run: stubRun }).skills).toEqual({ present: [] });
+	});
+
+	test('reads both folders, once per name, and ignores a folder with no SKILL.md', () => {
+		const root = repo((r) => {
+			skill(r, '.claude', 'layers-intro');
+			skill(r, '.agents', 'layers-intro');
+			skill(r, '.agents', 'ds-ai-rails');
+			skill(r, '.claude', 'half-made', 'notes.md');
+		});
+		expect(detect(root, { run: stubRun }).skills).toEqual({ present: ['ds-ai-rails', 'layers-intro'] });
+	});
+});

@@ -13,7 +13,8 @@
 
 - [ ] 2.1 Built through impeccable against design.md's Presentation seam block
 - [ ] 2.2 Every emitted state renders from its fixture
-- [ ] 2.3 impeccable audit findings resolved, then impeccable polish run
+- [ ] 2.3 Every affordance in grill.md's breadboard is present and reaches its named destination
+- [ ] 2.4 impeccable audit findings resolved, then impeccable polish run
 
 ## Ship
 

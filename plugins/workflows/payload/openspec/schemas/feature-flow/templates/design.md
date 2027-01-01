@@ -30,8 +30,8 @@
 ## Presentation seam
 
 <!-- Only when a surface consumes this module; delete otherwise. Impeccable builds
-     the surface against this block, so it lists every state the surface brief
-     names. -->
+     the surface against this block, so it lists every state grill.md's
+     breadboard and the surface brief name. -->
 
 - **Interface:**
 - **Emitted states:**

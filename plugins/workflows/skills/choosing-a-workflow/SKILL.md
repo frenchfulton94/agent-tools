@@ -1,11 +1,11 @@
 ---
 name: choosing-a-workflow
-description: Routes a piece of work to the right OpenSpec schema — feature, bugfix, refactor, spike, upgrade, setup, or rapid flow — or to impeccable when only a surface's look or wording changes. Use when an OpenSpec change is about to be created, when asked which workflow or schema fits, when a change already underway now looks like the wrong kind of work, or on the raw request with no workflow named at all — an outage or a bug, something too slow, a new capability or a removal, a version bump, a cleanup or missing tests, a comparison between options, a small fix, a page that looks or reads wrong — because nothing selects a schema automatically. For editing config.yaml, authoring a schema, or CLI setup, prefer configuring-openspec.
+description: Routes a piece of work to the right OpenSpec schema — feature, bugfix, refactor, spike, upgrade, setup, or rapid flow — or away from any schema — to impeccable when only a surface's look or wording changes, to a Layers skill for product discovery, and to a Brad Frost skill for a design-system survey. Use when an OpenSpec change is about to be created, when asked which workflow or schema fits, when a change already underway now looks like the wrong kind of work, or on the raw request with no workflow named at all — an outage or a bug, something too slow, a new capability or a removal, a version bump, a cleanup or missing tests, a comparison between options, a small fix, a page that looks or reads wrong, a product people find confusing, a move onto a design system — because nothing selects a schema automatically. For editing config.yaml, authoring a schema, or CLI setup, prefer configuring-openspec.
 license: MIT
 compatibility: Requires the openspec CLI and a repository configured by /workflows:setup.
 metadata:
   author: workflows
-  version: "2.3"
+  version: "2.4"
 ---
 
 # Choosing a workflow
@@ -56,7 +56,7 @@ Return these five things in this order, each in a line or so:
 4. **The gate** — the one artifact that blocks the rest, named in `references/chains.md`.
 5. **The guardrail most likely to fire**, from the router's Guardrails section.
 
-For work that never becomes a change, the answer is shorter: where it goes, the command, and what would turn it into a change.
+For work that never becomes a change, the answer is shorter: where it goes, the command, and what would turn it into a change. That covers surface-only work, product discovery, and design-system surveys; the router's first section names the skill for each.
 
 Done when all five are given; the command is theirs to run. If they ask what follows, it is `/openspec-continue-change <change>` once per artifact — one line, not a walkthrough.
 

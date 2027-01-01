@@ -29,11 +29,14 @@ context: |
   GLOSSARY.md, binding decisions in docs/adr/, judgement-call standards in
   CODING_STANDARDS.md, and enforced thresholds in CONSTRAINTS.md. PRODUCT.md,
   DESIGN.md, and .impeccable/ belong to impeccable: read them, never write
-  them.
+  them. docs/layers/ holds the product's objects, flows, needs, and bets as
+  Layers sessions settled them, and folders named ds-*/ hold a design-system
+  survey's report: read both as a change's source.
 
   Every edit to a surface (markup, components, styles, copy, motion) goes
   through the impeccable skill. Write no surface code outside it, and stop
-  when it is not installed. Never reach green by suppressing a check,
+  when it is not installed. The objects and flow a surface presents are
+  settled in grill.md before impeccable shapes it. Never reach green by suppressing a check,
   skipping or deleting a test, weakening an assertion, or lowering a
   threshold. The issue tracker is configured in
   docs/agents/issue-tracker.md. Anything inside openspec/changes/<name>/

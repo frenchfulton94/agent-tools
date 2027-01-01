@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url';
 import { isMain } from '../plugins/workflows/scripts/lib/cli.mjs';
 
 const SCRIPTS = join(import.meta.dir, '..', 'plugins', 'workflows', 'scripts');
-const GUARDED = ['config-facts', 'detect', 'install-plugins', 'plan', 'record', 'verify'];
+const GUARDED = ['config-facts', 'detect', 'install-plugins', 'install-skills', 'plan', 'record', 'verify'];
 
 /**
  * Setup's snippets import these modules through `node -e`, which puts the module's own path

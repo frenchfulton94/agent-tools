@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Sets up, updates, or checks this project's OpenSpec workflow — seven schemas, a router, a design subagent, openspec/config.yaml, and the three plugins the flows call. Use when a repository first adopts the workflow or takes an update; --check reports drift without writing.
+description: Sets up, updates, or checks this project's OpenSpec workflow — seven schemas, a router, a design subagent, openspec/config.yaml, the three plugins the flows call, and eleven design skills. Use when a repository first adopts the workflow or takes an update; --check reports drift without writing.
 disable-model-invocation: true
 license: MIT
 ---
@@ -12,8 +12,9 @@ the plan JSON). There is one workflow and no level to choose. If `$ARGUMENTS` na
 `standard` or `advanced`, say that those levels were removed in 0.10.0 and that setup now
 installs the one workflow, then carry on.
 
-Setup installs OpenSpec's project files, the workflow, and the three plugins its flows
-call. It installs nothing else: no general-purpose plugins, no stack-specific layers.
+Setup installs OpenSpec's project files, the workflow, the three plugins its flows call,
+and the eleven Layers and Brad Frost skills `payload/skills.json` names. It installs
+nothing else: no general-purpose plugins, no stack-specific layers.
 
 **Nothing is written before the user approves the plan.** No schemas, no agents, no
 config, no settings, no scratch files in the repo. This command replaces a file the user
@@ -49,7 +50,7 @@ run happened and at what level. Do not re-derive any of it by hand, and do not a
 user about anything already in it.
 
 Capture the two tree hashes now, while nothing has touched them. Verification (section 3,
-step 8) needs this before-picture to prove setup left the user's specs and changes alone:
+step 9) needs this before-picture to prove setup left the user's specs and changes alone:
 
 ```bash
 node -e 'const {join}=require("node:path"),{pathToFileURL}=require("node:url");import(pathToFileURL(process.argv[1]).href).then(({hashTree})=>console.log(JSON.stringify({specs:hashTree(join(process.argv[2],"openspec","specs")),changes:hashTree(join(process.argv[2],"openspec","changes"))})))' \
@@ -77,7 +78,9 @@ message and stop rather than proceeding on a guess.
 
 Render the plan for a human — not as raw JSON. Cover the mode (`fresh` or `reconcile`),
 every file that would be created or replaced, the `config.yaml`
-backup path, which plugins install and which are skipped **with the reason**, the status
+backup path, which plugins install and which are skipped **with the reason**, which skills
+install from which repository and which are skipped because the repository already has one
+of that name, the status
 line decision, the probe change verification will create and remove, the human steps that
 will remain, and every warning.
 
@@ -201,7 +204,7 @@ does.
    rm "$REPO/.claude/agents/${NAME:?}"          # an approved retired agent file
    ```
 
-   Step 7 drops the deleted names from the record by itself.
+   Step 8 drops the deleted names from the record by itself.
 4. **`openspec/config.yaml`.** The one destructive step: it replaces a file the user wrote.
    Read `references/rewriting-config.md` in full first, then follow it. Where it says
    `<plugin-root>`, use `${CLAUDE_PLUGIN_ROOT}`. Done when the backup
@@ -230,7 +233,20 @@ does.
    This installs at project scope and records anything a managed marketplace blocks
    instead of failing the run — read its `installed` / `blocked` / `skipped` output and
    carry it into the report.
-7. **Record the run.** This writes `.claude/workflows.json`: this plugin's
+7. **Skills.** Layers and Brad Frost's skills are plain skill repositories, not plugins,
+   so this step uses the `skills` installer through `npx`:
+
+   ```bash
+   node "${CLAUDE_PLUGIN_ROOT}/scripts/install-skills.mjs" "$REPO" < "$PLAN"
+   ```
+
+   It runs one `skills add` for each repository in `plan.skills.install`, naming each
+   skill, at project scope and with telemetry off. The skills land in `.claude/skills/`
+   and `skills-lock.json` records where each came from; the user commits both. Never add
+   `-g`: that installs into the home directory for every project. Read its `installed` /
+   `blocked` / `skipped` output and carry it into the report. A blocked repository does
+   not stop the run.
+8. **Record the run.** This writes `.claude/workflows.json`: this plugin's
    version, the date, and the hash of every schema and agent **this run owns**. It reads
    the approved plan on stdin and derives that set itself — `copy` plus `update`, for
    schemas and agents alike — so a mistyped list cannot make a file ours that the plan
@@ -260,12 +276,12 @@ does.
    managed-marketplace repo would apply the whole payload and then never record it, and
    every file this run wrote would come back next time as the user's. The record states
    what we wrote; that is true whether or not the config reaches the model.
-8. **Verify**, with the hashes from section 1 — file presence proves nothing here, because
+9. **Verify**, with the hashes from section 1 — file presence proves nothing here, because
    OpenSpec drops fields that fail validation and warns only to stderr:
 
    ```bash
-   node -e 'const {pathToFileURL}=require("node:url");import(pathToFileURL(process.argv[1]).href).then(({verify})=>{const r=verify(process.argv[2],{before:JSON.parse(process.argv[3]),expectRules:JSON.parse(process.argv[4]),expectPlugins:JSON.parse(process.argv[5])});console.log(JSON.stringify(r,null,2));process.exit(r.ok?0:1)})' \
-     "${CLAUDE_PLUGIN_ROOT}/scripts/verify.mjs" "$REPO" "$BEFORE_HASHES" "$EXPECT_RULES" "$EXPECT_PLUGINS"
+   node -e 'const {pathToFileURL}=require("node:url");import(pathToFileURL(process.argv[1]).href).then(({verify})=>{const r=verify(process.argv[2],{before:JSON.parse(process.argv[3]),expectRules:JSON.parse(process.argv[4]),expectPlugins:JSON.parse(process.argv[5]),expectSkills:JSON.parse(process.argv[6])});console.log(JSON.stringify(r,null,2));process.exit(r.ok?0:1)})' \
+     "${CLAUDE_PLUGIN_ROOT}/scripts/verify.mjs" "$REPO" "$BEFORE_HASHES" "$EXPECT_RULES" "$EXPECT_PLUGINS" "$EXPECT_SKILLS"
    ```
 
    `$BEFORE_HASHES` is section 1's hash JSON verbatim, `$EXPECT_RULES` a JSON array of rule
@@ -275,7 +291,9 @@ does.
    assert that what install said it installed is installed, which cannot fail for the case
    it exists to catch: a plugin a managed marketplace blocked never enters that list. A
    blocked plugin failing this check is the correct outcome, and a failing check is a
-   result to report, not an obstacle to route around.
+   result to report, not an obstacle to route around. `$EXPECT_SKILLS` follows the same
+   rule: a JSON array of every skill name in the plan's `skills.install`, flattened across
+   repositories, never the names the installer reported.
 
    Pass `[]` for `$EXPECT_RULES` when the plan's `store` is set, since this run wrote no
    config. Verification then only reads the store: it checks that the flows resolve from it
@@ -291,6 +309,8 @@ State plainly:
 - each `config.yaml` line dropped as "dropped: shipped by a previous release", verbatim;
 - on a repository that was set up at a removed level: which of its schemas and agents
   were retired, which were kept and why, and that the plugins it enabled were left alone;
+- which skills installed, which were skipped because the repository already had one of
+  that name, and which repository was blocked, with the installer's own last line;
 - which plugins installed, which were skipped and why, and which were blocked and why —
   `install-plugins.mjs` reports the CLI's own stderr as the reason, not a guess, so pass it
   through verbatim rather than paraphrasing it into "blocked by managed settings";
@@ -307,6 +327,10 @@ State plainly:
     `PRODUCT.md`. The flows send all surface work through impeccable, and it asks for
     this first. A project with no user interface skips it.
   - `/reload-plugins` to activate newly installed plugins in this session.
+  - Commit `.claude/skills/` and `skills-lock.json`, so teammates get the skills by
+    pulling.
+  - On a project that consumes a design system: `/ds-ai-rails`, when they want agents
+    held to it. Optional, and theirs to start.
 - the teammate line: "Anyone else cloning this repo should install the `workflows` plugin
   and run `/workflows:setup` — a committed `.claude/settings.json` does not install
   plugins for them." On a repository that plans in a store, add: "Clone the store first and

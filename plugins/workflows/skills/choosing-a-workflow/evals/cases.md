@@ -139,6 +139,31 @@ The `[baseline]` note records what an unaided agent typically produces, which is
 
 ---
 
+## Case 11 — Product discovery
+
+**Prompt:** People keep telling us the app is confusing but we don't know what to fix first. Where do we start?
+
+**Assertions:**
+
+1. Routes to Layers, naming `/layers-orient` with `/layers-intro` loaded first, not to a flow. *[baseline: opens a feature change, or starts auditing screens]*
+2. Does not offer `/openspec-new-change` yet: nothing is decided.
+3. Says a decision that changes behaviour becomes a `feature-flow` change.
+4. Stops at the recommendation.
+
+---
+
+## Case 12 — Design-system adoption
+
+**Prompt:** Half our screens are hand-rolled CSS. What would it take to move them onto our component library?
+
+**Assertions:**
+
+1. Routes to `/ds-adoption-plan`, not to a flow and not to impeccable. *[baseline: opens one large refactor change]*
+2. Says each wave of the plan becomes its own change: `refactor-flow` when every rendered state stays the same, `feature-flow` otherwise.
+3. Stops at the recommendation.
+
+---
+
 ## Grading notes
 
-Cases 1, 2, 4, and 8 test routing accuracy; case 3 tests that the preflight actually runs; case 5 tests the sibling boundary; case 6 tests the one-question rule; case 7 tests the model reference; cases 9 and 10 test the surface boundary from both sides. Cases 1, 2, and 4 also each carry a "stops at the recommendation" assertion, because *recommends and stops* is the behaviour most likely to erode first — an agent that routes correctly and then starts the work has failed the case.
+Cases 1, 2, 4, and 8 test routing accuracy; case 3 tests that the preflight actually runs; case 5 tests the sibling boundary; case 6 tests the one-question rule; case 7 tests the model reference; cases 9 and 10 test the surface boundary from both sides; cases 11 and 12 test the two routes that lead to a survey instead of a change. Cases 1, 2, and 4 also each carry a "stops at the recommendation" assertion, because *recommends and stops* is the behaviour most likely to erode first — an agent that routes correctly and then starts the work has failed the case.
