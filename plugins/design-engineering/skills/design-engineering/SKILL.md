@@ -1,6 +1,6 @@
 ---
 name: design-engineering
-description: 'Craft judgement, or taste, applied to a component or interface as a whole. Use when one works but feels generic, templated, or unpolished; when designing or critiquing one; when choosing a shared component''s defaults and props; or when deciding whether a detail is worth the effort. For building one animation use animating-interfaces; for gestures, materials, and typography use fluid-interfaces.'
+description: 'Craft judgement, or taste, applied to a component or interface as a whole. Use when one works but feels generic, templated, or unpolished; when designing or critiquing one; when choosing a shared component''s defaults and props; or when deciding whether a detail is worth the effort. For building one animation use animating-interfaces; for gestures, materials, and typography use fluid-interfaces; for the interface of an AI product or feature, such as a chat UI or agent surface, use designing-ai-interfaces.'
 license: MIT
 ---
 

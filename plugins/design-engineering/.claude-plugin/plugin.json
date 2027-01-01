@@ -2,8 +2,8 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "design-engineering",
   "displayName": "Design Engineering",
-  "version": "0.2.1",
-  "description": "Interface craft and motion on the Svelte stack — building an animation from the decisions that determine whether it feels right, reviewing motion against a strict bar, auditing a codebase's motion into executable plans, finding the places that should animate and rejecting the ones that should not, naming an effect you can only describe, the component-craft philosophy underneath all of it, and Apple's fluid-interface principles for gestures, springs, materials, and type.",
+  "version": "0.3.0",
+  "description": "Interface craft and motion on the Svelte stack — building an animation from the decisions that determine whether it feels right, reviewing motion against a strict bar, auditing a codebase's motion into executable plans, finding the places that should animate and rejecting the ones that should not, naming an effect you can only describe, the component-craft philosophy underneath all of it, Apple's fluid-interface principles for gestures, springs, materials, and type, and the interface of AI products: composers, run states, citations, memory, and oversight of agents that act.",
   "author": {
     "name": "Agent Tools",
     "email": "michael@frenchfultonjr.dev"
@@ -17,6 +17,9 @@
     "springs",
     "gestures",
     "accessibility",
-    "apple"
+    "apple",
+    "ai-ux",
+    "agents",
+    "chat-ui"
   ]
 }
