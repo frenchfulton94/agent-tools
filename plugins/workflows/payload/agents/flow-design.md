@@ -16,7 +16,9 @@ The prompt that started you names the change directory and its schema,
 feature-flow or refactor-flow. Read, in order:
 
 1. `grill.md`: decisions already settled. Carry each forward with its
-   reasoning; never re-argue one.
+   reasoning; never re-argue one. Where it has a Model and flow section, the
+   objects, their states, and the breadboard are settled too: design the
+   module that serves them, and use the object names as given.
 2. For feature-flow only: `proposal.md` for scope and capabilities, then every
    file under `specs/`. Every scenario must land in the Seams table.
 3. `GLOSSARY.md`, or `GLOSSARY-MAP.md` and the relevant `GLOSSARY.md`, and the
@@ -57,8 +59,9 @@ For feature-flow:
 - Presentation seam, only when a user interface consumes this module: the
   interface, every state the module emits, the error kinds, one fixture per
   emitted state, and the consumer surface with its brief. List every state
-  `grill.md`'s Surface section names; a state the module cannot emit is a
-  caller action. Flow slices stop at this seam, and a surface slice has
+  `grill.md`'s Model and flow and Surface sections name, the breadboard's
+  failure, empty, and loading paths included; a state the module cannot emit
+  is a caller action. Flow slices stop at this seam, and a surface slice has
   impeccable build the surface against it.
 - Risks / Trade-offs as `[Risk] -> Mitigation`. Migration, for schema or data
   changes, as expand, migrate, contract with the rollback. Open Questions only

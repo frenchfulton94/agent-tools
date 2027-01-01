@@ -1,11 +1,13 @@
 name: feature-flow
-version: 5
+version: 6
 description: >
   A new capability or an intentional behaviour change, removals included.
   grill -> proposal -> specs -> design -> tasks -> apply. The config
-  default. Impeccable does all surface work, on the far side of a
-  presentation seam. Written against mattpocock-skills 1.3.2,
-  agent-skills 0.6.17, and impeccable 4.10.0.
+  default. A change with a surface settles what the surface is of
+  with Layers, and impeccable then does all surface work, on the far
+  side of a presentation seam. Written against mattpocock-skills 1.3.2,
+  agent-skills 0.6.17, and impeccable 4.10.0. Layers is read at
+  layers-skills commit a201dc8.
 
 artifacts:
   - id: grill
@@ -23,17 +25,40 @@ artifacts:
       - too big and foggy for one change: stop and offer the human
         /wayfinder. Its cleared map re-enters this flow at the proposal.
       Read the source the change started from before asking anything: a
-      /triage agent brief, a wayfinder map, or an impeccable surface brief.
+      /triage agent brief, a wayfinder map, an impeccable surface brief,
+      or what a Layers session or a ds-adoption-plan wave already decided.
 
-      A change with a surface starts in impeccable. A surface is anything a
-      person sees or touches: a page, a screen, a component, its copy, its
-      motion. Unless a confirmed brief for this surface already exists,
-      call the Skill tool with "impeccable", passing `shape <surface>`,
-      before the behaviour rounds. Its brief settles the audience, the
-      states, the content ranges, and the direction. Record it under
-      Surface. Every state the brief names is a state the module must
-      emit, so carry each into the rounds as a behaviour question. Ask
-      nothing about look and feel yourself.
+      A change with a surface settles two things before the behaviour
+      rounds: what the surface is of, then how it looks. A surface is
+      anything a person sees or touches: a page, a screen, a component,
+      its copy, its motion.
+
+      First the model and the flow. Read docs/layers/ when it exists:
+      conceptual-model.md and interaction-flow.md hold what earlier
+      sessions settled, and this change starts from them. Unless they, or
+      the change's source, already settle what this change needs, call the Skill tool three times, for "layers-intro",
+      "layers-conceptual-model", and "layers-interaction-flow". They are
+      libraries of techniques, not scripts: work only the decisions this
+      change leaves open, and write "nothing open" when none is. Settle
+      the objects a person acts on, with each one's states and actions.
+      Then breadboard the flow: the places, every affordance with its
+      destination, and the failure, empty, loading, and cancel paths.
+      Record the result under Model and flow, which is this change's
+      record. Then save what outlives the change: add or update the
+      objects in docs/layers/conceptual-model.md and this flow's section
+      in docs/layers/interaction-flow.md, creating either file when it is
+      missing. That answers the skills' question about where to save, so
+      do not ask the user. Name
+      objects in GLOSSARY.md's terms. A new term goes through
+      domain-modeling below, never into a second vocabulary.
+
+      Then the brief. Unless a confirmed brief for this surface already
+      exists, call the Skill tool with "impeccable", passing
+      `shape <surface>`, and give it Model and flow. Its brief settles the
+      audience, the states, the content ranges, and the direction. Record
+      it under Surface. Every state the breadboard or the brief names is
+      a state the module must emit, so carry each into the rounds as a
+      behaviour question. Ask nothing about look and feel yourself.
 
       Call the Skill tool twice, for "grilling" and "domain-modeling". Ask
       in grilling's own rounds. Write each term to GLOSSARY.md, and each ADR
@@ -60,8 +85,10 @@ artifacts:
       confirms it. Where the reply leaves a line open, or hands the choice
       back to you ("whatever you think"), ask about that line only.
 
-      Done when the user confirms the Intent, and Domain terms settled
-      matches the git diff of GLOSSARY.md and docs/adr/, or says "none".
+      Done when the user confirms the Intent, Domain terms settled
+      matches the git diff of GLOSSARY.md and docs/adr/, or says "none",
+      and every object and place under Model and flow is also in
+      docs/layers/.
       The human may run /grill-with-docs instead; save what it settles
       here. Where the user waives the interview, write grill.md as one line
       holding the reason and the date.
@@ -196,7 +223,7 @@ artifacts:
          or adjust. tdd writes tests only at agreed seams.
       6. Where a surface consumes this change, confirm the Presentation seam
          block names the consumer surface and its brief, and lists every
-         state grill.md's Surface section names.
+         state grill.md's Model and flow and Surface sections name.
 
       If the agent is missing or fails, say so, call the Skill tool with
       "codebase-design", and draft the same sections inline.
@@ -311,18 +338,23 @@ apply:
     1. Note the start commit. Call the Skill tool with "impeccable",
        passing the surface as the target and a request to build it against
        design.md's Presentation seam block: the interface, every emitted
-       state, the error kinds, and the fixtures. Give it the surface brief.
-       It consumes the seam as it stands.
+       state, the error kinds, and the fixtures. Give it the surface brief
+       and grill.md's Model and flow. It consumes the seam as it stands.
     2. When impeccable needs behaviour the seam does not emit (a state, a
        retry, validation, persistence), stop the slice. Add the scenario
        to the specs and the state to the seam, build it in a slice behind
        the seam, then resume. Never let the surface invent behaviour.
-    3. Call the Skill tool with "impeccable", passing `audit <surface>`,
+    3. Walk grill.md's breadboard against the built surface in both
+       directions. An affordance the surface lacks, or one that leads
+       somewhere other than its named destination, goes back to
+       impeccable. A control with no affordance behind it is behaviour
+       nobody decided: stop as in step 2.
+    4. Call the Skill tool with "impeccable", passing `audit <surface>`,
        and fix what it reports through impeccable. Then pass
        `polish <surface>`.
-    4. Run the full suite and commit. Call the Skill tool with
+    5. Run the full suite and commit. Call the Skill tool with
        "mattpocock-skills:code-review" as above; the spec source adds the surface brief.
-    5. Tick the slice's boxes and update its issue.
+    6. Tick the slice's boxes and update its issue.
 
     After the last slice, review the whole change once for defects. Call
     the Skill tool with "code-review-and-quality" over the diff from the

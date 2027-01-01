@@ -9,11 +9,23 @@
      ✅ <the user's answer>
      ↩ <alternatives ruled out, and why> -->
 
+## Model and flow
+
+<!-- Only when a person sees or touches the result; delete otherwise. From the
+     Layers skills, or "nothing open". Objects: each one a person acts on, with
+     its states and actions; mark one provisional when it rests on an untested
+     bet. Breadboard, one block per place:
+       Place name
+       - affordance -> destination place
+       [ content shown here ]
+     Include the failure, empty, loading, and cancel paths. Saved to
+     docs/layers/conceptual-model.md and docs/layers/interaction-flow.md too. -->
+
 ## Surface
 
 <!-- Only when a person sees or touches the result; delete otherwise. The surface,
      the states and content ranges its impeccable brief names, and where the
-     brief lives. -->
+     brief lives. The brief was shaped from Model and flow above. -->
 
 ## Domain terms settled
 

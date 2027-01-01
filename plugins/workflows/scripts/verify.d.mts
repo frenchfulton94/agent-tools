@@ -34,6 +34,11 @@ export interface VerifyOptions {
 	 * list, so the check could not fail for the case it exists to catch.
 	 */
 	expectPlugins?: string[];
+	/**
+	 * Skill names expected to have a SKILL.md under `.claude/skills/` or `.agents/skills/`:
+	 * every name in `plan.skills.install`. Empty adds no check.
+	 */
+	expectSkills?: string[];
 	/** Injectable subprocess runner, for testing without shelling out to `openspec` or `claude`. */
 	run?: VerifyRunner;
 }

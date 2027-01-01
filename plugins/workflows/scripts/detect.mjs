@@ -251,6 +251,18 @@ function planningRoot(repoRoot, openspecDir, configKeys, inspect) {
 	};
 }
 
+/** Every skill folder holding a SKILL.md under the two places Claude Code and the skills CLI use. */
+export function installedSkills(repoRoot) {
+	const found = new Set();
+	for (const dir of [join(repoRoot, '.claude', 'skills'), join(repoRoot, '.agents', 'skills')]) {
+		if (!existsSync(dir)) continue;
+		for (const name of readdirSync(dir)) {
+			if (existsSync(join(dir, name, 'SKILL.md'))) found.add(name);
+		}
+	}
+	return [...found].sort();
+}
+
 /**
  * `inspect` is the same seam for the one call whose failure detail matters: `run` answers
  * `null` for any failure, and an unresolved store is only useful with the CLI's own fix.
@@ -302,6 +314,9 @@ export function detect(repoRoot, { run = defaultRun, inspect = runCommand } = {}
 			bun,
 		},
 		openspecCli: openspecCli(run),
+		// Skills the `skills` CLI (or anyone) already put in this repository. A name found here
+		// is the user's: the plan skips it instead of installing over it.
+		skills: { present: installedSkills(repoRoot) },
 		humanArtifacts: {
 			issueTracker: existsSync(join(repoRoot, 'docs', 'agents', 'issue-tracker.md')),
 			product: existsSync(join(repoRoot, 'PRODUCT.md')),

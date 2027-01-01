@@ -122,7 +122,7 @@ function installedHere(p, repoRoot) {
 	return true;
 }
 
-export function verify(repoRoot, { before, expectRules = [], expectPlugins = [], run = defaultRun } = {}) {
+export function verify(repoRoot, { before, expectRules = [], expectPlugins = [], expectSkills = [], run = defaultRun } = {}) {
 	const checks = [];
 	const add = (name, ok, detail = '') => checks.push({ name, ok, detail });
 
@@ -172,6 +172,7 @@ export function verify(repoRoot, { before, expectRules = [], expectPlugins = [],
 				missing.length === 0 ? store : `missing ${missing.join(', ')} — run /workflows:setup in ${store}`);
 		}
 		addPlugins();
+		addSkills();
 		return { checks, ok: checks.every((c) => c.ok) };
 	}
 
@@ -252,6 +253,7 @@ export function verify(repoRoot, { before, expectRules = [], expectPlugins = [],
 		add('probe change removed', removed, detail);
 	}
 	addPlugins();
+	addSkills();
 
 	return { checks, ok: checks.every((c) => c.ok) };
 
@@ -262,6 +264,17 @@ export function verify(repoRoot, { before, expectRules = [], expectPlugins = [],
 	// a check that cannot fail for the one case it exists to catch. Exiting 0 only proves
 	// the CLI ran, so this checks each expected id shows up installed in the parsed listing
 	// and names the gaps. A blocked plugin failing here is the correct, reportable outcome.
+	// Every skill the plan set out to install has its SKILL.md in the repository. The planned
+	// names again, for the same reason as the plugins: an install that failed never reports
+	// itself as installed. Nothing planned means nothing to check.
+	function addSkills() {
+		if (expectSkills.length === 0) return;
+		const missing = expectSkills.filter(
+			(name) => !['.claude', '.agents'].some((dir) => existsSync(join(repoRoot, dir, 'skills', name, 'SKILL.md'))),
+		);
+		add('skills installed', missing.length === 0, missing.length === 0 ? '' : `not installed: ${missing.join(', ')}`);
+	}
+
 	function addPlugins() {
 		const listed = safeRun(run, 'claude', ['plugin', 'list', '--json'], repoRoot);
 		if (listed.status !== 0) {

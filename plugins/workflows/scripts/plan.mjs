@@ -153,6 +153,26 @@ function planRetirement(payloadRoot, detection, { shipped = [], storeSchemas = n
 }
 
 /**
+ * Splits the payload's skills manifest against the skills the repository already has.
+ * `install` keeps one entry per source repository, because the installer takes a repository
+ * and a list of names. A source with nothing left to install is dropped.
+ */
+export function planSkills(manifest, present) {
+	const have = new Set(present);
+	const install = [];
+	const skip = [];
+	for (const source of manifest?.sources ?? []) {
+		const wanted = [...(source.called ?? []), ...(source.routed ?? [])];
+		const missing = wanted.filter((name) => !have.has(name));
+		for (const name of wanted.filter((n) => have.has(n))) {
+			skip.push({ name, reason: 'already in this repository' });
+		}
+		if (missing.length > 0) install.push({ repo: source.repo, skills: missing });
+	}
+	return { install, skip };
+}
+
+/**
  * Consumes `Detection` (Task 7) and produces the single artifact a user approves before setup
  * writes anything. Computes schema collisions from `detection.openspec.schemas` directly, never
  * touching the filesystem itself, so this stays pure and testable.
@@ -250,9 +270,14 @@ export function buildPlan(detection, { payloadRoot = PAYLOAD } = {}) {
 		);
 	}
 
-	// One manifest: the plugins the flows call. Nothing else is installed.
+	// One manifest: the plugins the flows call. No other plugin is installed.
 	const merged = mergeManifests([readJson(join(payloadRoot, 'settings.json'))]);
 	const plugins = planInstalls(merged, new Set(detection.settings.decided));
+
+	// The skills the flows call or the router sends work to, from repositories that are not
+	// plugins. A name already in the repository is skipped, never installed over: it may be
+	// the user's own skill, or a copy they edited.
+	const skills = planSkills(readJson(join(payloadRoot, 'skills.json')), detection.skills?.present ?? []);
 
 	// I2 and I6, together. `copy` is what is not there yet. Of the names that ARE there, the
 	// ones a previous run of this plugin installed and nobody has edited since are `update` —
@@ -358,6 +383,7 @@ export function buildPlan(detection, { payloadRoot = PAYLOAD } = {}) {
 			backupTo: configExists && !plansInStore ? backupPath(detection.openspec.configPath) : null,
 		},
 		plugins,
+		skills,
 		humanSteps,
 		probeChange: PROBE_CHANGE,
 		warnings,

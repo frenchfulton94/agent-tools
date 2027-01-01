@@ -4,7 +4,10 @@ OpenSpec owns which documents a change has, validates them, and merges
 behaviour into `openspec/specs/`. Matt Pocock's skills (mattpocock-skills 1.3.2)
 own how a change is decided, named, designed, sliced, tested, and diagnosed.
 Addy Osmani's agent-skills (0.6.17) do the six jobs Pocock's set has no skill
-for. Impeccable (4.10.0) does all surface work.
+for. Jamie Mill's Layers settles what a surface is of: its objects and its
+flow. Impeccable (4.10.0) does all surface work after that. Brad Frost's
+design-system skills survey and plan outside a change, and the router sends
+work to them.
 
 | Schema | Use when | Chain |
 |---|---|---|
@@ -22,9 +25,12 @@ for. Impeccable (4.10.0) does all surface work.
 ## Prerequisites
 
 1. The mattpocock-skills, agent-skills, and impeccable plugins.
-   `/workflows:setup` enables all three, and nothing else.
-2. `/setup-matt-pocock-skills`, run once by a human, so `docs/agents/` exists.
-3. On a project with a user interface: `/impeccable init`, once. A flow stops
+   `/workflows:setup` enables all three, and no other plugin.
+2. Seven Layers skills and four of Brad Frost's, which are plain skills and
+   not plugins. `/workflows:setup` installs them into `.claude/skills/` and
+   records them in `skills-lock.json`. Commit both.
+3. `/setup-matt-pocock-skills`, run once by a human, so `docs/agents/` exists.
+4. On a project with a user interface: `/impeccable init`, once. A flow stops
    rather than build a surface without impeccable.
 
 ## What the flows call
@@ -53,13 +59,40 @@ The rest of agent-skills is deliberately not called. Its interview, planning,
 TDD, and debugging skills overlap Pocock's stronger ones, and two skills at one
 step compete.
 
+From Layers, through the Skill tool, at one point: the `feature-flow` grill of
+a change with a surface calls layers-intro, layers-conceptual-model, and
+layers-interaction-flow before impeccable's `shape`. They settle the objects,
+their states, and a breadboard of places and failure paths, recorded in
+grill.md's Model and flow section and saved to `docs/layers/`, where the next
+change starts from them. The brief, the specs, and the Presentation
+seam all inherit those states, and the surface slice is checked against the
+breadboard. Pocock's domain-modeling still owns every term, and impeccable
+still makes every surface edit.
+
+Routed to, never called by a flow. Each Layers session saves its decisions to
+one file per layer under `docs/layers/`; `ROUTING.md` lists the file names.
+
+| Skill | When `ROUTING.md` sends work there |
+|---|---|
+| layers-orient, then layers-observed-behaviour, layers-user-needs, or layers-product-strategy | Product discovery before a change exists, or an existing product that confuses people |
+| ds-adoption-plan | Moving bespoke UI onto a design system; each wave becomes a change |
+| ds-inspection, ds-token-architecture | A health check of a design system or its tokens |
+| ds-ai-rails | Getting agents to build from the design system the project has |
+
+The rest of both sets is deliberately not installed. layers-domain repeats
+domain-modeling. layers-surface, ds-ascii, and product-inspection repeat
+impeccable's `shape` and `audit` and the three reviews. vibe-killer,
+product-to-storybook, and storybook-to-product edit surfaces or ship outside a
+flow. Frost's limits skills write hooks into the home directory and forbid the
+closing offers every flow makes.
+
 From impeccable, through the Skill tool: `shape`, the surface build, `audit`,
 `polish`, `extract`, `generate`, and `init`:
 
 | When | Call |
 |---|---|
-| A `feature-flow` grill, for a change with a surface | `shape <surface>`: the brief names the states the module must emit |
-| A surface slice at apply | build the surface against design.md's Presentation seam block, then `audit`, then `polish` |
+| A `feature-flow` grill, for a change with a surface | `shape <surface>`, given the Model and flow section: the brief names the states the module must emit |
+| A surface slice at apply | build the surface against design.md's Presentation seam block, check it against the breadboard, then `audit`, then `polish` |
 | A `bugfix-flow` fix that adds a state | present the state from its fixture, then `audit` |
 | A `refactor-flow` slice that restructures surface files | `extract`, with every rendered state unchanged |
 | An `upgrade-flow` surface classed rendered | `audit` before the bump and after it |

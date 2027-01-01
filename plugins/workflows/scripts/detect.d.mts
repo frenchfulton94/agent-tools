@@ -76,6 +76,11 @@ export interface OpenspecCliDetection {
 	defaultStore: string | null;
 }
 
+export interface SkillsDetection {
+	/** Skill folders with a SKILL.md under `.claude/skills/` or `.agents/skills/`, sorted. */
+	present: string[];
+}
+
 export interface HumanArtifactsDetection {
 	issueTracker: boolean;
 	product: boolean;
@@ -89,6 +94,7 @@ export interface Detection {
 	settings: SettingsDetection;
 	runtime: RuntimeDetection;
 	openspecCli: OpenspecCliDetection;
+	skills: SkillsDetection;
 	humanArtifacts: HumanArtifactsDetection;
 	/** `.claude/workflows.json` exists — this repo has been set up before, whatever the file says. */
 	priorRun: boolean;
@@ -126,3 +132,6 @@ export const CORE_WORKFLOWS: string[];
 export function machineConfigPath(): string;
 
 export function detect(repoRoot: string, options?: DetectOptions): Detection;
+
+/** Every skill folder holding a SKILL.md under `.claude/skills/` or `.agents/skills/`. */
+export function installedSkills(repoRoot: string): string[];

@@ -20,10 +20,41 @@ time.
 | Raw bug reports and feature requests | `/triage`. Its `ready-for-agent` briefs become changes |
 | A decision only someone else can answer | `/to-questionnaire` |
 | Which Pocock skill fits | `/ask-matt` |
+| Product discovery, before anyone knows what to build: who uses it, what they need, which bet to make | `/layers-intro`, then `/layers-orient`. It rates seven layers and names the skill for the weakest: `/layers-observed-behaviour`, `/layers-user-needs`, or `/layers-product-strategy`. A chosen bet becomes a `feature-flow` change |
+| An existing product whose objects, names, or flows confuse people | `/layers-intro`, then `/layers-orient`, which usually points at `/layers-conceptual-model` or `/layers-interaction-flow`. Each decision that changes behaviour becomes a `feature-flow` change |
+| Moving a product's bespoke UI onto its design system | `/ds-adoption-plan`. Each wave of its schedule becomes a change: `refactor-flow` when every rendered state stays the same, `feature-flow` when one changes |
+| A health check of a design system, or of its tokens | `/ds-inspection`, or `/ds-token-architecture` in its assess mode. Each work-order item becomes a change |
+| Getting agents to build from the design system the project already has | `/ds-ai-rails`: assess, set up, then verify |
 
 `/wayfinder`, `/improve-codebase-architecture`, `/triage`, `/to-questionnaire`,
 and `/ask-matt` are user-invoked: offer them, because only the user can run them.
 Tickets a flow published are agent-ready already and skip `/triage`.
+
+The skills named `layers-` are Jamie Mill's Layers, and the ones named `ds-`
+are Brad Frost's. Both sets survey and plan; neither edits a surface.
+
+A Layers session saves what it decided. Layers asks where to save and
+otherwise keeps everything in the conversation, so answer for the user: write
+one Markdown file per layer under `docs/layers/`, named for the layer, and
+update it in place on later sessions:
+
+| Skill | File |
+|---|---|
+| `/layers-orient` | `docs/layers/orient.md`: the layer table and the bottleneck, dated |
+| `/layers-observed-behaviour` | `docs/layers/observed-behaviour.md` |
+| `/layers-user-needs` | `docs/layers/user-needs.md` |
+| `/layers-product-strategy` | `docs/layers/product-strategy.md` |
+| `/layers-conceptual-model` | `docs/layers/conceptual-model.md` |
+| `/layers-interaction-flow` | `docs/layers/interaction-flow.md`, one section per flow |
+
+Keep each file to decisions, open questions, and the diagrams that encode a
+decision, as Layers itself asks. Terms still go to GLOSSARY.md, never into a
+second list here. A change that starts from a Layers session names the file in
+its grill. Frost's skills write their own folders
+(`ds-adoption-plan/`, `ds-inspection/`, `ds-token-architecture/`,
+`ds-ai-rails/`) and fetch a public lesson list from learn.bradfrost.com once a
+run; ask them to leave lessons out to stop that. Where one is not installed,
+say so: re-running the workflows plugin's setup installs it.
 
 ## 2. Decision tree (first match wins)
 
@@ -69,9 +100,17 @@ does everything in front of it: components, layout, presentation-only state,
 copy, accessibility, and motion.
 
 **Every surface edit is an impeccable call.** A flow makes that call at the
-points its schema names: a `feature-flow` grill opens with `shape`, and the
-surface is built in a slice of its own, after the behaviour behind it. Where
-impeccable is not installed, stop and say so.
+points its schema names: a `feature-flow` grill shapes the surface with
+`shape`, and the surface is built in a slice of its own, after the behaviour
+behind it. Where impeccable is not installed, stop and say so.
+
+**What the surface is of comes first, and Layers settles it.** Before `shape`,
+a `feature-flow` grill works Layers' conceptual model and interaction flow: the
+objects a person acts on, their states, and a breadboard of places,
+affordances, and failure paths. Layers decides what exists and where each
+action leads. Impeccable decides and builds everything a person sees. Layers'
+own surface skill and Frost's page-converting and Storybook skills are left
+out on purpose, because each would be a second tool editing the surface.
 
 - A behavioural state, such as "permission denied returns an error", is a spec
   scenario. How that state looks and reads is impeccable's.
@@ -81,6 +120,8 @@ impeccable is not installed, stop and say so.
   validation, persistence, analytics), the surface work stops. Add the
   scenario and the state behind the seam first. Impeccable presents only what
   the seam already emits.
+- Every place, failure path, and empty state in the breadboard is a state the
+  seam emits, so each one is a spec scenario before it is a screen.
 - A change a surface consumes carries a Presentation seam block in design.md and
   one fixture per emitted state. The surface slice is blocked by the slice that
   builds the seam.
@@ -127,6 +168,9 @@ chain done under the wrong discipline.
 - `spike-flow` code is throwaway and never merges. What it taught graduates
   through a new `feature-flow` change.
 - Any flow → impeccable for the surface. See "The surface boundary".
+- A design-system survey never edits. When `/ds-token-architecture` or
+  `/ds-adoption-plan` reaches the point of changing a component, that work is a
+  change, and impeccable makes the edit.
 - De-escalate as readily: a feature grill that shrinks to one decision becomes
   `rapid-flow`, and one that turns into a question becomes `spike-flow`.
 
